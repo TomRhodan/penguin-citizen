@@ -63,10 +63,29 @@ pub async fn telemetry_set_enabled(
     Ok(state_of(&app.state::<TelemetryManager>(), enabled))
 }
 
-/// Placeholder until Task 5 adds the Cockpit window.
+/// Label of the Cockpit window (matches `capabilities/cockpit.json`).
+const COCKPIT_LABEL: &str = "cockpit";
+
+/// Opens the Cockpit window, or focuses it if it already exists.
 #[tauri::command]
-pub async fn open_cockpit_window(_app: AppHandle) -> Result<(), String> {
-    Err("Cockpit window not available yet".into())
+pub async fn open_cockpit_window(app: AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(COCKPIT_LABEL) {
+        window.show().map_err(|e| e.to_string())?;
+        window.set_focus().map_err(|e| e.to_string())?;
+        return Ok(());
+    }
+    let window = tauri::WebviewWindowBuilder::new(
+        &app,
+        COCKPIT_LABEL,
+        tauri::WebviewUrl::App("cockpit.html".into()),
+    )
+    .title("Penguin Citizen – Cockpit")
+    .inner_size(420.0, 320.0)
+    .decorations(true)
+    .build()
+    .map_err(|e| e.to_string())?;
+    crate::restore_window_state(&window);
+    Ok(())
 }
 
 #[cfg(test)]

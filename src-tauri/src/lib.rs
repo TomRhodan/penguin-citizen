@@ -408,7 +408,7 @@ fn save_window_state_from(window: &tauri::WebviewWindow) {
 /// to physical pixels for positioning. The window size is clamped to the
 /// monitor size to prevent the window from being larger than the screen
 /// (e.g. after a monitor change).
-fn restore_window_state(window: &tauri::WebviewWindow) {
+pub(crate) fn restore_window_state(window: &tauri::WebviewWindow) {
     if let Some(state) = load_window_state(window.label()) {
         let comp = *XWAYLAND_COMPENSATION.get().unwrap_or(&1.0);
         let mut width = state.width;

@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Cockpit window shell (second Vite page). Opened by the backend command
+     open_cockpit_window; uses normal OS window decorations. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Penguin Citizen – Cockpit</title>
+    <link rel="stylesheet" href="/styles/main.css" />
+    <link rel="stylesheet" href="/styles/cockpit.css" />
+  </head>
+  <body class="cockpit">
+    <header class="cockpit-header">
+      <span id="cockpit-status" class="cockpit-pill"></span>
+    </header>
+    <main id="cockpit-tiles" class="cockpit-tiles"></main>
+    <p id="cockpit-hint" class="cockpit-hint"></p>
+    <script type="module" src="/cockpit.js"></script>
+  </body>
+</html>

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -34,6 +35,11 @@ export default defineConfig({
     // under the 500 kB warn threshold and lets the browser cache vendor
     // chunks across rebuilds (they change much less often than app code).
     rollupOptions: {
+      // Multi-page: main app + Cockpit window (opened by the backend).
+      input: {
+        main: resolve(__dirname, 'src/index.html'),
+        cockpit: resolve(__dirname, 'src/cockpit.html'),
+      },
       output: {
         manualChunks: {
           'vendor-tauri': [

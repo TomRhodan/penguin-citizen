@@ -1,0 +1,18 @@
+{
+  "title": "Penguin Citizen – Cockpit",
+  "status.off": "Telemetrie aus",
+  "status.waiting": "Warte auf Spiel",
+  "status.connected": "Verbunden",
+  "status.stale": "Keine Daten",
+  "status.wrongPassphrase": "Falsche Passphrase",
+  "tile.vehicle": "Fahrzeug",
+  "tile.speed": "Geschwindigkeit",
+  "tile.hydrogen": "Wasserstoff",
+  "tile.quantum": "Quantum-Treibstoff",
+  "tile.shields": "Schilde",
+  "tile.health": "Gesundheit",
+  "tile.oxygen": "Sauerstoff",
+  "tile.location": "Ort",
+  "hint.off": "Die Spiel-Telemetrie ist ausgeschaltet. Aktiviere sie in den Einstellungen.",
+  "hint.noData": "Verbunden – gerade keine Fahrzeug- oder Charakterdaten."
+}
