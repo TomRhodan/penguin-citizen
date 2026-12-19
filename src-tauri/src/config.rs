@@ -364,6 +364,12 @@ pub struct AppConfig {
     pub ui_scale: f64,
     /// UI language override (e.g. "en", "de"). None = auto-detect from system.
     pub language: Option<String>,
+    /// Opt-in: write the SC telemetry cvars into USER.cfg before launch (Cockpit window).
+    #[serde(default)]
+    pub telemetry_enabled: bool,
+    /// Passphrase for the SC telemetry stream; generated once, see `ensure_passphrase`.
+    #[serde(default)]
+    pub telemetry_passphrase: Option<String>,
 }
 
 /// Defaults: Empty installation path (must be set by the user),
@@ -386,8 +392,19 @@ impl Default for AppConfig {
             install_mode: "full".to_string(),
             ui_scale: 1.0,
             language: None,
+            telemetry_enabled: false,
+            telemetry_passphrase: None,
         }
     }
+}
+
+/// Returns the telemetry passphrase, generating (and storing in `cfg`) a
+/// 32-char hex one on first use. The caller is responsible for persisting `cfg`.
+#[allow(dead_code)] // consumed by the telemetry command in Task 4
+pub fn ensure_passphrase(cfg: &mut AppConfig) -> String {
+    cfg.telemetry_passphrase
+        .get_or_insert_with(|| uuid::Uuid::new_v4().simple().to_string())
+        .clone()
 }
 
 /// Returns the first installed runner (alphabetically) under `runners_dir`.
@@ -1648,6 +1665,23 @@ pub async fn import_lug_helper_sources() -> Result<AddRunnerSourceResult, AppErr
 mod tests {
     use super::*;
 
+    #[test]
+    fn old_config_without_telemetry_keys_deserialises() {
+        let cfg: AppConfig = serde_json::from_str(r#"{"install_path":"/x"}"#).unwrap();
+        assert!(!cfg.telemetry_enabled);
+        assert_eq!(cfg.telemetry_passphrase, None);
+    }
+
+    #[test]
+    fn ensure_passphrase_is_32_hex_and_stable() {
+        let mut cfg = AppConfig::default();
+        let a = ensure_passphrase(&mut cfg);
+        assert_eq!(a.len(), 32);
+        assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_eq!(ensure_passphrase(&mut cfg), a);
+        assert_eq!(cfg.telemetry_passphrase.as_deref(), Some(a.as_str()));
+    }
+
     fn make_profile(name: &str, runner: &str) -> LaunchProfile {
         LaunchProfile {
             id: uuid::Uuid::new_v4().to_string(),
@@ -1713,6 +1747,8 @@ mod tests {
             install_mode: "quick".into(),
             ui_scale: 1.25,
             language: Some("de".into()),
+            telemetry_enabled: true,
+            telemetry_passphrase: Some("abc123".into()),
         };
 
         let json = serde_json::to_string_pretty(&config).unwrap();
@@ -1724,6 +1760,8 @@ mod tests {
         assert_eq!(restored.launch_working_state.runner_name, "wine-ge-proton8-25");
         assert_eq!(restored.fallback_runner.as_deref(), Some("wine-ge-proton9-1"));
         assert!(restored.has_seen_profile_intro);
+        assert!(restored.telemetry_enabled);
+        assert_eq!(restored.telemetry_passphrase.as_deref(), Some("abc123"));
         assert_eq!(restored.github_token, config.github_token);
         assert_eq!(restored.log_level, "debug");
         assert_eq!(restored.runner_sources.len(), 1);

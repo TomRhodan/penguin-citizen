@@ -52,6 +52,7 @@ static XWAYLAND_COMPENSATION: OnceLock<f64> = OnceLock::new();
 // ── Module Declarations ──
 // Each module encapsulates a self-contained functional area of the application.
 pub(crate) mod error;
+mod telemetry;
 mod util;
 mod config;
 mod dashboard;

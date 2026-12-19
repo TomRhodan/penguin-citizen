@@ -333,6 +333,16 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
         return Err("RSI Launcher not found - please run installation first".to_string());
     }
 
+    // --- Telemetry cvars (opt-in): best effort, must never fail or delay the launch ---
+    if config.telemetry_enabled {
+        if let Some(pass) = config.telemetry_passphrase.as_deref() {
+            let channels = crate::telemetry::user_cfg::apply_to_all_channels(&install_path, pass);
+            log::info!("telemetry: USER.cfg updated for channels {:?}", channels);
+        } else {
+            log::warn!("telemetry enabled but no passphrase set; skipping USER.cfg update");
+        }
+    }
+
     // --- Log: Header for the launch console in the frontend ---
     let _ = app.emit("launch-log", "────────────────────────────────────────");
     let _ = app.emit("launch-log", "  Penguin Citizen - Launch");
