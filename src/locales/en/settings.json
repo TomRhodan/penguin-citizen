@@ -57,7 +57,7 @@
   "notification.resetting": "Resetting...",
 
   "section.telemetry": "Game Telemetry",
-  "telemetry.description": "Reads ship and character status (e.g. vehicle name, speed, health) from Star Citizen's official game telemetry and shows it in a separate Cockpit window. Display only. The data stays on this computer and is never sent anywhere.",
+  "telemetry.description": "Reads ship and character status (e.g. vehicle name, speed, health) from Star Citizen's official game telemetry and shows it in the Cockpit window – and, if \"Tablet & phone\" is on, on paired devices in your home network. The data never leaves your home network.",
   "telemetry.enable": "Enable game telemetry",
   "telemetry.nextStart": "Takes effect on the next game start.",
   "telemetry.statusLabel": "Status",
