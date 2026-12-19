@@ -13,3 +13,10 @@ pub mod settings;
 
 #[cfg(feature = "deck-demo")]
 pub mod demo;
+
+// used from Task 6
+#[allow(dead_code)]
+pub mod access;
+// used from Task 6
+#[allow(dead_code)]
+pub mod pairing;

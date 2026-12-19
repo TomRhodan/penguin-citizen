@@ -43,6 +43,7 @@ uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
 similar = "2"
 base64 = "0.22"
+getrandom = "0.3"
 notify = "6"
 clap = { version = "4", features = ["derive"] }
 # RSI's official Game Telemetry client (display-only Cockpit prototype).
