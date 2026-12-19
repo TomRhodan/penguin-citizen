@@ -22,7 +22,7 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 use super::layout::default_layout;
 use super::pairing::new_device_token;
 use super::server::{start, AssetSource, ServerHandle};
-use super::session::DeckHub;
+use super::session::{DeckHub, HubEvent};
 use super::settings::{DeckSettings, DeckSettingsStore, PairedDevice};
 
 type Ws = WebSocketStream<MaybeTlsStream<TcpStream>>;
@@ -505,4 +505,52 @@ async fn health_echoes_nonce() {
     let body = out.split("\r\n\r\n").nth(1).unwrap();
     let body: Value = serde_json::from_str(body).unwrap();
     assert_eq!(body, json!({"app": "penguin-citizen", "nonce": "abc123"}));
+}
+
+async fn next_event(rx: &mut tokio::sync::broadcast::Receiver<HubEvent>) -> HubEvent {
+    tokio::time::timeout(WAIT, rx.recv()).await.expect("hub event").unwrap()
+}
+
+#[tokio::test]
+async fn hub_reports_pairing_presence_rename_and_removal() {
+    let rig = Rig::new().await;
+    let mut events = rig.hub.events();
+
+    // an existing device comes online, then goes offline when its socket drops
+    let mut ws = rig.ws().await;
+    send(&mut ws, json!({"type": "auth", "token": rig.token})).await;
+    assert_eq!(recv(&mut ws, WAIT).await.unwrap()["type"], "hello");
+    assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged);
+    assert_eq!(rig.hub.online_devices(), vec![rig.device_id.clone()]);
+    drop(ws);
+    assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged);
+    assert!(rig.hub.online_devices().is_empty());
+
+    // pairing announces the new device by name
+    let offer = rig.hub.start_pairing();
+    let mut ws = rig.ws().await;
+    send(&mut ws, json!({"type": "pair", "secret_or_code": offer.code, "device_name": "Pad"})).await;
+    let device_id = recv(&mut ws, WAIT).await.unwrap()["device_id"].as_str().unwrap().to_owned();
+    assert_eq!(
+        next_event(&mut events).await,
+        HubEvent::Paired {
+            device_id: device_id.clone(),
+            name: "Pad".into()
+        }
+    );
+    assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged); // list
+    assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged); // online
+
+    // rename is sanitised and persisted
+    assert_eq!(rig.hub.rename_device(&device_id, "  Wand\u{7}tablet "), Ok(true));
+    assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged);
+    let stored = rig.store.get();
+    assert_eq!(stored.devices.iter().find(|d| d.id == device_id).unwrap().name, "Wandtablet");
+    assert_eq!(rig.hub.rename_device("nope", "x"), Ok(false));
+
+    // removal: list change, then offline as the socket closes
+    assert_eq!(rig.hub.revoke_device(&device_id), Ok(true));
+    assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged);
+    assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged);
+    assert!(rig.hub.online_devices().is_empty());
 }

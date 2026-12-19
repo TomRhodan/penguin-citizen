@@ -56,15 +56,23 @@ fn settings_path() -> Option<PathBuf> {
 
 /// Loads settings from `path`. Missing or corrupt files give the defaults.
 pub fn load_from(path: &Path) -> DeckSettings {
+    load_checked(path).0
+}
+
+/// Like [`load_from`], plus whether the file exists but could not be parsed.
+fn load_checked(path: &Path) -> (DeckSettings, bool) {
     match std::fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
-            log::warn!("deck: {} is corrupt, using defaults: {e}", path.display());
-            DeckSettings::default()
-        }),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => DeckSettings::default(),
+        Ok(text) => match serde_json::from_str(&text) {
+            Ok(s) => (s, false),
+            Err(e) => {
+                log::warn!("deck: {} is corrupt, using defaults: {e}", path.display());
+                (DeckSettings::default(), true)
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (DeckSettings::default(), false),
         Err(e) => {
             log::warn!("deck: cannot read {}, using defaults: {e}", path.display());
-            DeckSettings::default()
+            (DeckSettings::default(), false)
         }
     }
 }
@@ -94,24 +102,26 @@ pub fn load() -> DeckSettings {
     }
 }
 
-pub fn save(s: &DeckSettings) -> Result<(), String> {
-    let p = settings_path().ok_or_else(|| "no config directory available".to_string())?;
-    save_to(&p, s)
-}
-
 /// The live deck settings plus the file they persist to. Shared by the deck
 /// server, the sessions and (Task 7) the settings commands.
 #[derive(Debug)]
 pub struct DeckSettingsStore {
     path: PathBuf,
     current: std::sync::Mutex<DeckSettings>,
+    /// The file existed but did not parse: copy it aside before the first save
+    /// overwrites it, so paired devices are not silently lost.
+    corrupt: std::sync::atomic::AtomicBool,
 }
 
 impl DeckSettingsStore {
     /// Loads `path` (defaults when missing or corrupt).
     pub fn open(path: PathBuf) -> Self {
-        let current = std::sync::Mutex::new(load_from(&path));
-        Self { path, current }
+        let (settings, corrupt) = load_checked(&path);
+        Self {
+            path,
+            current: std::sync::Mutex::new(settings),
+            corrupt: std::sync::atomic::AtomicBool::new(corrupt),
+        }
     }
 
     /// Opens `~/.config/penguin-citizen/deck.json`.
@@ -130,12 +140,34 @@ impl DeckSettingsStore {
         self.lock().clone()
     }
 
+    /// Copies a corrupt file to `deck.json.corrupt-<timestamp>` once (caller holds the lock).
+    fn keep_corrupt_copy(&self) {
+        use std::sync::atomic::Ordering;
+        if !self.corrupt.load(Ordering::Relaxed) {
+            return;
+        }
+        let name = self.path.file_name().and_then(|n| n.to_str()).unwrap_or("deck.json");
+        let backup = self
+            .path
+            .with_file_name(format!("{name}.corrupt-{}", Utc::now().format("%Y%m%d-%H%M%S")));
+        match std::fs::copy(&self.path, &backup) {
+            Ok(_) => {
+                log::warn!("deck: kept the unreadable settings file as {}", backup.display());
+                self.corrupt.store(false, Ordering::Relaxed);
+            }
+            // Gone in the meantime: nothing left to keep.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.corrupt.store(false, Ordering::Relaxed),
+            Err(e) => log::warn!("deck: cannot copy corrupt {} aside: {e}", self.path.display()),
+        }
+    }
+
     /// Applies `edit` and saves. All or nothing: on a save error the change
     /// is rolled back and the error returned.
     pub fn update<T>(&self, edit: impl FnOnce(&mut DeckSettings) -> T) -> Result<T, String> {
         let mut current = self.lock();
         let mut next = current.clone();
         let out = edit(&mut next);
+        self.keep_corrupt_copy();
         save_to(&self.path, &next)?;
         *current = next;
         Ok(out)
@@ -210,6 +242,33 @@ mod tests {
         let store = DeckSettingsStore::open(blocker.join("deck.json"));
         assert!(store.update(|s| s.port = 4100).is_err());
         assert_eq!(store.get().port, DEFAULT_PORT);
+    }
+
+    #[test]
+    fn corrupt_file_is_kept_aside_before_the_first_save() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("deck.json");
+        std::fs::write(&path, "{ not json").unwrap();
+        let store = DeckSettingsStore::open(path.clone());
+        store.update(|s| s.port = 4100).unwrap();
+        store.update(|s| s.port = 4200).unwrap();
+        let backups: Vec<_> = std::fs::read_dir(tmp.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .filter(|n| n.starts_with("deck.json.corrupt-"))
+            .collect();
+        assert_eq!(backups.len(), 1, "{backups:?}");
+        assert_eq!(std::fs::read_to_string(tmp.path().join(&backups[0])).unwrap(), "{ not json");
+        assert_eq!(load_from(&path).port, 4200);
+    }
+
+    #[test]
+    fn healthy_file_gets_no_corrupt_copy() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("deck.json");
+        DeckSettingsStore::open(path.clone()).update(|s| s.port = 4100).unwrap();
+        DeckSettingsStore::open(path).update(|s| s.port = 4200).unwrap();
+        assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
     }
 
     #[test]

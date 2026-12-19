@@ -5,7 +5,7 @@
 //! client runs one session task: it authenticates remote clients, then sends
 //! `hello` and only what changed, and passes presses to the action gateway.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
@@ -40,6 +40,15 @@ const MAX_PRESS_ID_LEN: usize = 64;
 const MAX_ACTION_LEN: usize = 128;
 const MAX_DEVICE_NAME: usize = 64;
 const PRESS_QUEUE: usize = 32;
+
+/// Changes the settings UI shows live.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HubEvent {
+    /// A device completed pairing.
+    Paired { device_id: String, name: String },
+    /// The device list changed, or a device came online or went offline.
+    DevicesChanged,
+}
 
 /// Who is connecting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,6 +96,9 @@ struct Hub {
     layout: Arc<Layout>,
     field_meta: Vec<FieldMeta>,
     revoked: broadcast::Sender<String>,
+    events: broadcast::Sender<HubEvent>,
+    /// Live authenticated sessions per paired device.
+    online: StdMutex<HashMap<String, usize>>,
     /// Bumped when settings that `hello` carries change.
     hello_epoch: watch::Sender<u64>,
     pump: JoinHandle<()>,
@@ -123,6 +135,8 @@ impl DeckHub {
                 field_meta: field_meta(&layout),
                 layout,
                 revoked: broadcast::channel(16).0,
+                events: broadcast::channel(32).0,
+                online: StdMutex::default(),
                 hello_epoch: watch::channel(0).0,
                 pump,
             }),
@@ -156,8 +170,35 @@ impl DeckHub {
         if removed {
             log::info!("deck: device {device_id} revoked");
             let _ = self.inner.revoked.send(device_id.to_owned());
+            self.inner.event(HubEvent::DevicesChanged);
         }
         Ok(removed)
+    }
+
+    /// Renames a paired device (sanitised like a name sent at pairing). Returns whether it existed.
+    pub fn rename_device(&self, device_id: &str, name: &str) -> Result<bool, String> {
+        let name = device_name_from(name);
+        let renamed = self.inner.settings.update(|s| {
+            s.devices
+                .iter_mut()
+                .find(|d| d.id == device_id)
+                .map(|d| d.name = name)
+                .is_some()
+        })?;
+        if renamed {
+            self.inner.event(HubEvent::DevicesChanged);
+        }
+        Ok(renamed)
+    }
+
+    /// Ids of paired devices with at least one live session.
+    pub fn online_devices(&self) -> Vec<String> {
+        self.inner.online().keys().cloned().collect()
+    }
+
+    /// Pairing and device-list changes, for the settings UI.
+    pub fn events(&self) -> broadcast::Receiver<HubEvent> {
+        self.inner.events.subscribe()
     }
 
     /// Makes every session resend `hello` (e.g. after `actions_enabled` changed).
@@ -177,6 +218,32 @@ impl DeckHub {
 }
 
 impl Hub {
+    fn event(&self, event: HubEvent) {
+        // No receiver (settings UI not wired yet) is fine.
+        let _ = self.events.send(event);
+    }
+
+    fn online(&self) -> std::sync::MutexGuard<'_, HashMap<String, usize>> {
+        self.online.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Marks a device online until the returned guard drops.
+    fn go_online(self: &Arc<Self>, device_id: &str) -> Online {
+        let first = {
+            let mut online = self.online();
+            let n = online.entry(device_id.to_owned()).or_default();
+            *n += 1;
+            *n == 1
+        };
+        if first {
+            self.event(HubEvent::DevicesChanged);
+        }
+        Online {
+            hub: self.clone(),
+            device_id: device_id.to_owned(),
+        }
+    }
+
     fn pairing(&self) -> std::sync::MutexGuard<'_, Pairing> {
         self.pairing.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -218,10 +285,16 @@ impl Hub {
             last_seen: Some(now),
         };
         log::info!("deck: paired device {id} ({})", device.name);
+        let name = device.name.clone();
         self.settings.update(|s| s.devices.push(device)).map_err(|e| {
             log::error!("deck: cannot save paired device: {e}");
             AuthFailure::Internal
         })?;
+        self.event(HubEvent::Paired {
+            device_id: id.clone(),
+            name,
+        });
+        self.event(HubEvent::DevicesChanged);
         Ok((token, id))
     }
 
@@ -234,6 +307,34 @@ impl Hub {
         });
         if let Err(e) = result {
             log::warn!("deck: cannot save last_seen: {e}");
+        }
+    }
+}
+
+/// One live session of a paired device; going offline when the last one drops.
+struct Online {
+    hub: Arc<Hub>,
+    device_id: String,
+}
+
+impl Drop for Online {
+    fn drop(&mut self) {
+        let last = {
+            let mut online = self.hub.online();
+            match online.get_mut(&self.device_id) {
+                Some(n) if *n > 1 => {
+                    *n -= 1;
+                    false
+                }
+                Some(_) => {
+                    online.remove(&self.device_id);
+                    true
+                }
+                None => false,
+            }
+        };
+        if last {
+            self.hub.event(HubEvent::DevicesChanged);
         }
     }
 }
@@ -403,6 +504,8 @@ async fn run_session(
             None => return,
         },
     };
+    // Online for the settings UI until the session ends (any exit path).
+    let _online = remote.then(|| hub.go_online(&client_id));
     let session = Session {
         feed: hub.feed.clone(),
         hello_epoch: hub.hello_epoch.subscribe(),

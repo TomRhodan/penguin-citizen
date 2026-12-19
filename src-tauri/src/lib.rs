@@ -583,6 +583,10 @@ pub fn run() {
                 });
             }
 
+            // Remote Deck: after the TelemetryManager (the hub follows its session);
+            // starts the LAN server when the user left it enabled.
+            deck::commands::setup(app);
+
             // Restore window state in a separate thread.
             // The short delay (200ms) is needed so the window is fully
             // created before size and position are set.
@@ -614,6 +618,19 @@ pub fn run() {
                 telemetry::commands::telemetry_get_state,
                 telemetry::commands::telemetry_set_enabled,
                 telemetry::commands::open_cockpit_window,
+                // Remote Deck ("Tablet & Handy")
+                deck::commands::deck_get_state,
+                deck::commands::deck_set_enabled,
+                deck::commands::deck_set_actions_enabled,
+                deck::commands::deck_set_network,
+                deck::commands::deck_set_public_host,
+                deck::commands::deck_start_pairing,
+                deck::commands::deck_cancel_pairing,
+                deck::commands::deck_rename_device,
+                deck::commands::deck_remove_device,
+                deck::commands::deck_firewall_status,
+                deck::commands::deck_open_firewall,
+                deck::commands::deck_check_proxy,
                 app_log,
                 get_log_file_path,
                 get_display_info,

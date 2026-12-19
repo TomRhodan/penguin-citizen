@@ -1,35 +1,30 @@
 //! Remote Deck: serves a context-aware telemetry/action deck to tablets in the LAN.
 
-// used from Task 6
+// `press`/`allowlist` are used by tests only
 #[allow(dead_code)]
 pub mod actions;
 pub mod context;
 pub mod fields;
 pub mod layout;
 
-// used from Task 7 commands
-#[allow(dead_code)]
 pub mod settings;
 
 #[cfg(feature = "deck-demo")]
 pub mod demo;
 
-// used from Task 6
-#[allow(dead_code)]
 pub mod access;
-// used from Task 6
-#[allow(dead_code)]
 pub mod pairing;
 
-// used by session/server, wired in Task 7
-#[allow(dead_code)]
 pub mod protocol;
-// wired into lib.rs in Task 7
+// drain-guard field and `local_addr` (tests)
 #[allow(dead_code)]
 pub mod server;
-// wired into lib.rs in Task 7
+// `Transport::Local` is wired by the Cockpit bridge (Task 8)
 #[allow(dead_code)]
 pub mod session;
+
+pub mod commands;
+pub mod net;
 
 #[cfg(test)]
 mod server_tests;

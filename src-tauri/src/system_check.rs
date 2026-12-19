@@ -79,6 +79,16 @@ pub struct FixResult {
     message: String,
 }
 
+impl FixResult {
+    /// A success that needed no change.
+    pub(crate) fn ok(message: &str) -> Self {
+        Self {
+            success: true,
+            message: message.into(),
+        }
+    }
+}
+
 // --- Individual checks ---
 
 /// Minimum physical RAM in GiB. Below this Star Citizen crashes no matter how
@@ -1120,7 +1130,7 @@ pub async fn run_system_check(install_path: String) -> Result<SystemCheckResult,
 ///
 /// `manual_hint` is what the user is told when pkexec is not installed - it
 /// should contain the equivalent commands to run by hand.
-fn run_pkexec_fix(script: &str, manual_hint: &str, success_message: &str) -> FixResult {
+pub(crate) fn run_pkexec_fix(script: &str, manual_hint: &str, success_message: &str) -> FixResult {
     // pkexec is the graphical sudo alternative; without it there is no way to
     // ask for a password from a GUI app.
     if !Path::new("/usr/bin/pkexec").exists() {

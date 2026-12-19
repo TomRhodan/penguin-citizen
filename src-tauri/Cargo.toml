@@ -47,6 +47,9 @@ getrandom = "0.3"
 notify = "6"
 # Remote Deck LAN server (HTTP + WebSocket).
 axum = { version = "0.8", features = ["ws"] }
+# Remote Deck pairing QR code (SVG only) and LAN address discovery.
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+if-addrs = "0.15"
 clap = { version = "4", features = ["derive"] }
 # RSI's official Game Telemetry client (display-only Cockpit prototype).
 # Pinned to the SDK tag; needs `protoc` at build time.

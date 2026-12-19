@@ -40,26 +40,56 @@ pub async fn telemetry_get_state(
     Ok(state_of(&manager, enabled))
 }
 
-#[tauri::command]
-pub async fn telemetry_set_enabled(
-    app: AppHandle,
-    manager: State<'_, TelemetryManager>,
-    enabled: bool,
-) -> Result<TelemetryState, String> {
+/// Demo mode (feature `deck-demo` + `PENGUIN_DECK_DEMO=1`): the mock game feeds the
+/// telemetry manager, so enabling/disabling must not replace it with the real client.
+pub(crate) fn demo_active() -> bool {
+    #[cfg(feature = "deck-demo")]
+    {
+        crate::deck::demo::enabled()
+    }
+    #[cfg(not(feature = "deck-demo"))]
+    {
+        false
+    }
+}
+
+/// Persists the flag and starts/stops the client. `only_if_off`: when enabling and
+/// telemetry already was on, the running client is left alone (no reconnect).
+async fn set_enabled(app: &AppHandle, enabled: bool, only_if_off: bool) -> Result<(), String> {
     let mut cfg = config::load_config()
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "Configuration not found".to_string())?;
+    let was_on = cfg.telemetry_enabled && cfg.telemetry_passphrase.is_some();
+    if enabled && only_if_off && was_on {
+        return Ok(());
+    }
     apply_enabled(&mut cfg, enabled);
     let passphrase = cfg.telemetry_passphrase.clone();
     config::save_config(cfg).await.map_err(|e| e.to_string())?;
 
+    if demo_active() {
+        log::warn!("telemetry: demo mode, not touching the mock connection (enabled = {enabled})");
+        return Ok(());
+    }
+    let manager = app.state::<TelemetryManager>();
     if enabled {
         let passphrase = passphrase.ok_or_else(|| "Passphrase missing".to_string())?;
         manager.start(app.clone(), &passphrase);
     } else {
         manager.stop();
     }
+    Ok(())
+}
+
+/// Turns telemetry on through the normal path unless it already is (Remote Deck).
+pub(crate) async fn ensure_enabled(app: &AppHandle) -> Result<(), String> {
+    set_enabled(app, true, true).await
+}
+
+#[tauri::command]
+pub async fn telemetry_set_enabled(app: AppHandle, enabled: bool) -> Result<TelemetryState, String> {
+    set_enabled(&app, enabled, false).await?;
     Ok(state_of(&app.state::<TelemetryManager>(), enabled))
 }
 
