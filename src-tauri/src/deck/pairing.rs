@@ -10,11 +10,22 @@ const MAX_FAILURES: u32 = 5;
 const CODE_LEN: usize = 6;
 const CODE_ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct PairingOffer {
     pub secret: String,
     pub code: String,
     pub expires_at: DateTime<Utc>,
+}
+
+/// Redacts the secret and the code so they never end up in logs.
+impl std::fmt::Debug for PairingOffer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PairingOffer")
+            .field("secret", &"<redacted>")
+            .field("code", &"<redacted>")
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,10 +36,19 @@ pub enum PairError {
     NoOffer,
 }
 
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct Pairing {
     offer: Option<PairingOffer>,
     failures: u32,
+}
+
+impl std::fmt::Debug for Pairing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pairing")
+            .field("offer", &self.offer) // redacted by PairingOffer's Debug
+            .field("failures", &self.failures)
+            .finish()
+    }
 }
 
 fn random_bytes<const N: usize>() -> [u8; N] {
@@ -197,6 +217,17 @@ mod tests {
         assert_eq!(p.redeem(&old.secret, t0()), Err(PairError::Invalid));
         p.cancel();
         assert_eq!(p.redeem(&new.secret, t0()), Err(PairError::NoOffer));
+    }
+
+    #[test]
+    fn debug_redacts_secret_and_code() {
+        let mut p = Pairing::default();
+        let o = p.start(t0());
+        for text in [format!("{o:?}"), format!("{p:?}")] {
+            assert!(!text.contains(&o.secret), "{text}");
+            assert!(!text.contains(&o.code), "{text}");
+            assert!(text.contains("<redacted>"), "{text}");
+        }
     }
 
     #[test]

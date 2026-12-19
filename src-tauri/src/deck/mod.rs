@@ -20,3 +20,16 @@ pub mod access;
 // used from Task 6
 #[allow(dead_code)]
 pub mod pairing;
+
+// used by session/server, wired in Task 7
+#[allow(dead_code)]
+pub mod protocol;
+// wired into lib.rs in Task 7
+#[allow(dead_code)]
+pub mod server;
+// wired into lib.rs in Task 7
+#[allow(dead_code)]
+pub mod session;
+
+#[cfg(test)]
+mod server_tests;

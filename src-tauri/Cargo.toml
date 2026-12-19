@@ -45,6 +45,8 @@ similar = "2"
 base64 = "0.22"
 getrandom = "0.3"
 notify = "6"
+# Remote Deck LAN server (HTTP + WebSocket).
+axum = { version = "0.8", features = ["ws"] }
 clap = { version = "4", features = ["derive"] }
 # RSI's official Game Telemetry client (display-only Cockpit prototype).
 # Pinned to the SDK tag; needs `protoc` at build time.
@@ -64,6 +66,10 @@ starbreaker-datacore = { git = "https://github.com/diogotr7/StarBreaker.git", re
 
 [dev-dependencies]
 tempfile = "3"
+# paused-time tests (Remote Deck rate limit)
+tokio = { version = "1", features = ["test-util"] }
+# WebSocket test client for the deck server (same version axum uses)
+tokio-tungstenite = "0.29"
 # only for tonic::Code in gateway tests (same version the SDK uses)
 tonic = "0.14"
 sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }

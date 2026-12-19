@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex as StdMutex};
 
 use sc_telemetry_client::trigger_game_action;
 use sc_telemetry_client::stream::Receivers;
-use sc_telemetry_proto::v1::TriggerGameActionStatus;
+use sc_telemetry_proto::v1::{TriggerGameActionStatus, TriggerableAction};
 use serde::Serialize;
 use tokio::sync::{watch, Mutex};
 
@@ -35,9 +35,9 @@ pub enum PressStatus {
     UnknownAction,
     /// The game refused a hold on a non-holdable action.
     NotHoldable,
-    /// Reserved: the game has no distinct status for "Game Telemetry Actions" being off, so
-    /// this is currently never produced (such a press maps to `NotAvailable` or `Error`).
-    #[allow(dead_code)]
+    /// Actions are switched off in Penguin Citizen's deck settings; nothing was sent. (The game
+    /// itself has no distinct status for "Game Telemetry Actions" being off: such a press maps
+    /// to `NotAvailable` or `Error`.)
     ActionsDisabled,
     /// There is no live connection to the game.
     NoGame,
@@ -172,19 +172,19 @@ impl ActionGateway {
             return Vec::new();
         };
         let actions = receivers.actions.borrow().clone();
-        actions
-            .as_deref()
-            .map(|list| {
-                list.iter()
-                    .map(|a| AllowedAction {
-                        name: a.action_name.clone(),
-                        category: a.category.clone(),
-                        holdable: a.holdable,
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
+        actions.as_deref().map(allowed_from).unwrap_or_default()
     }
+}
+
+/// The deck's view of the game's allowlist.
+pub fn allowed_from(list: &[TriggerableAction]) -> Vec<AllowedAction> {
+    list.iter()
+        .map(|a| AllowedAction {
+            name: a.action_name.clone(),
+            category: a.category.clone(),
+            holdable: a.holdable,
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -193,7 +193,6 @@ mod tests {
     use sc_telemetry_client::connect;
     use sc_telemetry_client::stream::channels;
     use sc_telemetry_mock::{ListActions, MockServer};
-    use sc_telemetry_proto::v1::TriggerableAction;
     use std::time::Duration;
 
     fn act(name: &str, holdable: bool) -> TriggerableAction {
