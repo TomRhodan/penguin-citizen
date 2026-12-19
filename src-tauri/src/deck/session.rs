@@ -500,8 +500,11 @@ impl Session {
             return;
         }
         let mut revoked_live = true;
+        // A display-only tablet sends nothing; keep its last_seen fresh anyway.
+        let mut seen = tokio::time::interval_at(Instant::now() + LAST_SEEN_EVERY, LAST_SEEN_EVERY);
         loop {
             tokio::select! {
+                _ = seen.tick(), if self.remote => self.touch(),
                 msg = rx.recv() => match msg {
                     None => break,
                     Some(msg) => {
