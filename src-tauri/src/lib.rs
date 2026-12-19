@@ -281,9 +281,22 @@ fn greet(name: &str) -> String {
 // The window state is saved on close and restored on start,
 // so the window always appears at the same position and size.
 
-/// Returns the path to the window state file (`~/.config/penguin-citizen/window-state.json`).
-fn window_state_path() -> Option<std::path::PathBuf> {
-    dirs::config_dir().map(|p| p.join("penguin-citizen").join("window-state.json"))
+/// Returns the path to the window state file for a window label.
+///
+/// `main` keeps the historical `window-state.json` so existing users keep their
+/// state; every other window gets `window-state-<label>.json`.
+fn window_state_path_for(label: &str) -> Option<std::path::PathBuf> {
+    let file = if label == "main" {
+        "window-state.json".to_string()
+    } else {
+        format!("window-state-{label}.json")
+    };
+    dirs::config_dir().map(|p| p.join("penguin-citizen").join(file))
+}
+
+/// Only closing the main window shuts the whole app (and the game) down.
+fn should_exit_on_close(label: &str) -> bool {
+    label == "main"
 }
 
 /// Represents the saved window state.
@@ -318,8 +331,8 @@ fn default_scale() -> f64 {
 ///
 /// Returns `None` if the file does not exist (first launch)
 /// or cannot be read/parsed.
-fn load_window_state() -> Option<WindowState> {
-    let path = window_state_path()?;
+fn load_window_state(label: &str) -> Option<WindowState> {
+    let path = window_state_path_for(label)?;
     let data = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(&data).ok()
 }
@@ -330,7 +343,7 @@ fn load_window_state() -> Option<WindowState> {
 /// The Tauri API returns physical pixels, which are converted here to logical units,
 /// so the values can be correctly restored across different scale factors.
 fn save_window_state_from(window: &tauri::WebviewWindow) {
-    if let Some(path) = window_state_path() {
+    if let Some(path) = window_state_path_for(window.label()) {
         // Query current window data – abort on errors
         let Ok(size) = window.inner_size() else {
             return;
@@ -395,7 +408,7 @@ fn save_window_state_from(window: &tauri::WebviewWindow) {
 /// monitor size to prevent the window from being larger than the screen
 /// (e.g. after a monitor change).
 fn restore_window_state(window: &tauri::WebviewWindow) {
-    if let Some(state) = load_window_state() {
+    if let Some(state) = load_window_state(window.label()) {
         let comp = *XWAYLAND_COMPENSATION.get().unwrap_or(&1.0);
         let mut width = state.width;
         let mut height = state.height;
@@ -762,6 +775,9 @@ pub fn run() {
                 if let Some(ww) = window.app_handle().get_webview_window(window.label()) {
                     save_window_state_from(&ww);
                 }
+                if !should_exit_on_close(window.label()) {
+                    return;
+                }
                 // Kill all child processes (game, wineserver) to prevent orphans
                 installer::cleanup_child_processes();
                 // SAFETY: _exit(0) is used intentionally to bypass GTK/WebKitGTK
@@ -853,5 +869,26 @@ mod log_rotation_tests {
         ));
         rotate_log_file(&path, 2);
         assert!(!path.exists());
+    }
+}
+
+#[cfg(test)]
+mod window_close_tests {
+    use super::{should_exit_on_close, window_state_path_for};
+
+    #[test]
+    fn window_state_file_per_label() {
+        assert!(window_state_path_for("main")
+            .unwrap()
+            .ends_with("penguin-citizen/window-state.json"));
+        assert!(window_state_path_for("cockpit")
+            .unwrap()
+            .ends_with("penguin-citizen/window-state-cockpit.json"));
+    }
+
+    #[test]
+    fn only_main_window_exits_app() {
+        assert!(should_exit_on_close("main"));
+        assert!(!should_exit_on_close("cockpit"));
     }
 }
