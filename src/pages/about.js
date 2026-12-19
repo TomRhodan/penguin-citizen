@@ -112,6 +112,10 @@ export async function renderAbout(container) {
               <a href="#" class="about-link" data-url="https://wiki.starcitizen-lug.org/">Star Citizen LUG Wiki</a>
               <span class="about-credit-desc">${t('about:desc.lugWiki')}</span>
             </div>
+            <div class="about-credit-item">
+              <a href="#" class="about-link" data-url="https://github.com/cig-oss/starcitizen-sdk">Star Citizen SDK</a>
+              <span class="about-credit-desc">${t('about:desc.scSdk')}</span>
+            </div>
           </div>
         </div>
         <!-- Legal disclaimer: Penguin Citizen is not affiliated with CIG -->

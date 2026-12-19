@@ -5,7 +5,10 @@
   "bundle": {
     "active": true,
     "targets": ["deb", "appimage"],
-    "resources": ["resources/penguin-citizen-helper.exe"],
+    "resources": [
+      "resources/penguin-citizen-helper.exe",
+      "resources/licenses/StarCitizen-Developer-Terms.txt"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
