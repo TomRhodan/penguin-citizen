@@ -132,3 +132,292 @@
   margin-bottom: 4px;
 }
 
+
+/* ---------------------------------------------------------------------------
+ * "Tablet & Handy" card (pages/settings/deck-card.js). Prefixed deck-settings-
+ * so it never collides with the deck UI's own deck-* classes (styles/deck.css).
+ */
+/* Class display rules (e.g. .btn, flex rows) would beat the hidden attribute. */
+.deck-settings [hidden] {
+  display: none !important;
+}
+
+.deck-settings .settings-group {
+  margin-top: 12px;
+  margin-bottom: 16px;
+}
+
+.deck-settings-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.deck-settings-status__text {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.deck-settings-status__text[data-state="ok"] { color: var(--success); }
+.deck-settings-status__text[data-state="error"] { color: var(--danger); }
+
+.deck-settings-error {
+  font-size: var(--font-xs);
+  color: #f87171;
+}
+
+/* Command / URL with a copy button */
+.deck-settings-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.deck-settings-cmd code,
+.deck-settings-proxy__values code {
+  font-family: var(--font-mono);
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Firewall hint: warning when blocked, neutral when unknown */
+.deck-settings-firewall {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+.deck-settings-firewall[data-kind="blocked"] {
+  border-color: rgba(234, 179, 8, 0.6);
+  background: rgba(234, 179, 8, 0.08);
+  color: var(--warning);
+}
+
+/* Pairing panel */
+.deck-settings-pair {
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.deck-settings-pair__body {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.deck-settings-pair__qr {
+  flex-shrink: 0;
+  width: 240px;
+  height: 240px;
+  padding: 8px;
+  background: #fff;
+  border-radius: var(--radius-sm);
+}
+
+.deck-settings-pair__qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.deck-settings-pair__body.is-inactive .deck-settings-pair__qr,
+.deck-settings-pair__body.is-inactive .deck-settings-pair__code {
+  opacity: 0.25;
+}
+
+.deck-settings-pair__info {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deck-settings-pair__lead {
+  font-size: var(--font-md);
+  color: var(--text-primary);
+}
+
+.deck-settings-pair__code {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+}
+
+.deck-settings-pair__countdown {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+.deck-settings-pair__problem {
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--warning);
+}
+
+.deck-settings-pair__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.deck-settings-pair__success {
+  font-size: var(--font-lg);
+  font-weight: 600;
+  color: var(--success);
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+/* Network row */
+.deck-settings-network {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.deck-settings-network select.input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.deck-settings-network__port.input {
+  width: 130px;
+  flex: 0 0 auto;
+}
+
+/* Paired devices */
+.deck-settings-devices {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deck-settings-device {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+}
+
+.deck-settings-device__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.deck-settings-device__dot.is-online { background: var(--success); }
+
+.deck-settings-device__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.deck-settings-device__name {
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.deck-settings-device__actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.deck-settings-device__remove:not(:disabled):hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Reverse-proxy section (collapsed by default) */
+.deck-settings-proxy {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+}
+
+.deck-settings-proxy summary {
+  cursor: pointer;
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.deck-settings-proxy__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.deck-settings-proxy__warning {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(234, 179, 8, 0.6);
+  background: rgba(234, 179, 8, 0.08);
+  color: var(--warning);
+  font-size: var(--font-xs);
+}
+
+.deck-settings-proxy__values {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 14px;
+  align-items: center;
+  margin: 8px 0;
+  font-size: var(--font-sm);
+}
+
+.deck-settings-proxy__values dt { color: var(--text-secondary); }
+
+.deck-settings-proxy__values dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deck-settings-proxy__test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: var(--font-sm);
+}
+
+.deck-settings-proxy__test [data-result="ok"] { color: var(--success); }
+.deck-settings-proxy__test [data-result="bad"] { color: var(--danger); }
+.deck-settings-proxy__test [data-result="pending"] { color: var(--text-secondary); }

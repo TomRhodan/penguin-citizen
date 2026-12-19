@@ -307,6 +307,7 @@ async fn forward_events(app: AppHandle, mut events: broadcast::Receiver<HubEvent
         let sent = match event {
             HubEvent::Paired { device_id, name } => app.emit("deck-paired", PairedEvent { device_id, name }),
             HubEvent::DevicesChanged => app.emit("deck-devices", deck.devices()),
+            HubEvent::PairingLocked => app.emit("deck-pairing-locked", ()),
         };
         if let Err(e) = sent {
             log::warn!("deck: cannot emit device event: {e}");

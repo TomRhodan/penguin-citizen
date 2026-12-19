@@ -618,3 +618,21 @@ async fn hub_reports_pairing_presence_rename_and_removal() {
     assert_eq!(next_event(&mut events).await, HubEvent::DevicesChanged);
     assert!(rig.hub.online_devices().is_empty());
 }
+
+#[tokio::test]
+async fn hub_reports_pairing_lock() {
+    let rig = Rig::new().await;
+    let mut events = rig.hub.events();
+    rig.hub.start_pairing();
+    let mut ws = rig.ws().await;
+    for attempt in 1..=5 {
+        send(&mut ws, json!({"type": "pair", "secret_or_code": "WRONG2", "device_name": "x"})).await;
+        let reason = if attempt < 5 { "invalid_code" } else { "locked" };
+        assert_eq!(
+            recv(&mut ws, WAIT).await,
+            Some(json!({"type": "auth_failed", "reason": reason}))
+        );
+    }
+    // the settings card learns about the lock so it can offer a new code
+    assert_eq!(next_event(&mut events).await, HubEvent::PairingLocked);
+}

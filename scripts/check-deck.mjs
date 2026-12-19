@@ -51,11 +51,51 @@ for (const key of Object.keys(en)) if (!(key in de)) problems.push(`only in en: 
 for (const [lang, dict] of [['de', de], ['en', en]]) {
   for (const [key, text] of Object.entries(dict)) if (!String(text).trim()) problems.push(`empty in ${lang}: ${key}`);
 }
+
+// 3. The settings card "Tablet & Handy" (src/pages/settings/deck-card.js): every
+//    error code the deck commands can return, every ProxyCheck variant and every
+//    literal `settings:deck.*` key in the card has a text in settings.json (de, en).
+const sde = JSON.parse(read('src/locales/de/settings.json'));
+const sen = JSON.parse(read('src/locales/en/settings.json'));
+const cmdSrc = read('src-tauri/src/deck/commands.rs');
+const netSrc = read('src-tauri/src/deck/net.rs');
+const codes = new Set();
+for (const m of cmdSrc.matchAll(/code\("([a-z_]+)"/g)) codes.add(m[1]);
+// server_error_code() and HostError::code() return bare literals
+const serverFn = /fn server_error_code[\s\S]*?\n\}/.exec(cmdSrc)?.[0] ?? '';
+for (const m of serverFn.matchAll(/"([a-z_]+)"/g)) codes.add(m[1]);
+for (const m of netSrc.matchAll(/HostError::\w+ => "([a-z_]+)"/g)) codes.add(m[1]);
+for (const c of ['port_in_use', 'port_forbidden', 'server_error', 'invalid_host', 'host_is_ip']) {
+  assert.ok(codes.has(c), `error code ${c} no longer found in the Rust source; update this check`);
+}
+const settingsNeeded = new Set([...codes].map((c) => `deck.error.${c}`));
+settingsNeeded.add('deck.error.unknown');
+for (const v of variants('src-tauri/src/deck/net.rs', 'ProxyCheck')) settingsNeeded.add(`deck.proxy.result.${v}`);
+for (const m of read('src/pages/settings/deck-card.js').matchAll(/k\('([\w.]+)'\)|settings:(deck\.[\w.]+)'/g)) {
+  const key = m[1] ? `deck.${m[1]}` : m[2];
+  if (!key.endsWith('.')) settingsNeeded.add(key);
+}
+for (const key of settingsNeeded) {
+  if (!(key in sde)) problems.push(`missing in settings de: ${key}`);
+  if (!(key in sen)) problems.push(`missing in settings en: ${key}`);
+}
+const deckKeys = (dict) => Object.keys(dict).filter((key) => key.startsWith('deck.'));
+for (const key of deckKeys(sde)) if (!(key in sen)) problems.push(`settings only in de: ${key}`);
+for (const key of deckKeys(sen)) if (!(key in sde)) problems.push(`settings only in en: ${key}`);
+for (const key of deckKeys(sde)) if (!settingsNeeded.has(key)) problems.push(`settings key not used by the card: ${key}`);
+for (const [lang, dict] of [['de', sde], ['en', sen]]) {
+  for (const key of deckKeys(dict)) {
+    if (!String(dict[key]).trim()) problems.push(`empty in settings ${lang}: ${key}`);
+    if (/stardeck/i.test(dict[key])) problems.push(`"StarDeck" in settings ${lang}: ${key}`);
+  }
+}
+
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
 console.log(`i18n: ${needed.size} keys present in de and en (${layoutKeys} from the layout)`);
+console.log(`settings card: ${settingsNeeded.size} keys present in de and en (${codes.size} error codes)`);
 
 // ---------------------------------------------------------------------------
 // Smoke test of the view helpers

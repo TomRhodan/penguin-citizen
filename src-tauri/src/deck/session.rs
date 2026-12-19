@@ -48,6 +48,8 @@ pub enum HubEvent {
     Paired { device_id: String, name: String },
     /// The device list changed, or a device came online or went offline.
     DevicesChanged,
+    /// Too many wrong codes: the offer is locked until the user starts a new one.
+    PairingLocked,
 }
 
 /// Who is connecting.
@@ -268,9 +270,13 @@ impl Hub {
 
     /// Redeems the offer (atomically, under the pairing lock) and stores a new device.
     fn pair(&self, secret_or_code: &str, device_name: &str) -> Result<(String, String), AuthFailure> {
-        self.pairing().redeem(secret_or_code, Utc::now()).map_err(|e| match e {
+        let redeemed = self.pairing().redeem(secret_or_code, Utc::now());
+        redeemed.map_err(|e| match e {
             PairError::Expired => AuthFailure::Expired,
-            PairError::Locked => AuthFailure::Locked,
+            PairError::Locked => {
+                self.event(HubEvent::PairingLocked);
+                AuthFailure::Locked
+            }
             PairError::Invalid => AuthFailure::InvalidCode,
             PairError::NoOffer => AuthFailure::NoPairing,
         })?;

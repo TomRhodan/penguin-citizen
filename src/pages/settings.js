@@ -35,6 +35,7 @@ import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml } from '../utils.js';
 import { logError } from '../utils/error-handler.js';
 import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateStaticHtml } from '../i18n.js';
+import { renderDeckCard } from './settings/deck-card.js';
 
 /** @type {Object|null} Current application configuration, loaded during rendering */
 let config = null;
@@ -43,13 +44,19 @@ let config = null;
 let unlistenTelemetryStatus = null;
 /** Bumped on every render/cleanup so a late `listen()` resolution can detect it is stale. */
 let telemetryListenGen = 0;
+/** @type {Function|null} Cleanup of the "Tablet & Handy" card */
+let cleanupDeckCard = null;
 
-/** Releases the telemetry event listener when leaving the settings page. */
+/** Releases the telemetry and deck listeners when leaving the settings page. */
 export function cleanupSettings() {
   telemetryListenGen++;
   if (typeof unlistenTelemetryStatus === 'function') {
     unlistenTelemetryStatus();
     unlistenTelemetryStatus = null;
+  }
+  if (typeof cleanupDeckCard === 'function') {
+    cleanupDeckCard();
+    cleanupDeckCard = null;
   }
 }
 
@@ -80,6 +87,25 @@ export async function renderSettings(container) {
 
   attachSettingsEventListeners();
   initTelemetrySection();
+  const deckMount = document.getElementById('deck-card-mount');
+  if (deckMount) cleanupDeckCard = renderDeckCard(deckMount, { onTelemetryChanged: syncTelemetryAfterDeck });
+}
+
+/**
+ * Enabling the deck may switch game telemetry on (and write config.json). Refresh
+ * our config copy, so "Save Settings" does not write stale telemetry fields back,
+ * and the telemetry toggle.
+ */
+async function syncTelemetryAfterDeck() {
+  try {
+    const fresh = await invoke('load_config');
+    if (fresh) config = fresh;
+    const state = await invoke('telemetry_get_state');
+    const toggle = document.getElementById('setting-telemetry');
+    if (toggle) toggle.checked = state.enabled;
+  } catch (e) {
+    logError(e, 'settings:syncTelemetryAfterDeck');
+  }
 }
 
 /** Status values emitted by the backend (snake_case) -> locale key suffix. */
@@ -317,6 +343,8 @@ function renderAppSettings() {
       <p class="setting-hint">${t('settings:telemetry.offHint')}</p>
       <p class="setting-hint">${t('settings:telemetry.disclaimer')}</p>
     </div>
+    <!-- Tablet & phone (Remote Deck): rendered by pages/settings/deck-card.js -->
+    <div id="deck-card-mount"></div>
     <!-- Save button for path and log level changes -->
     <div class="settings-actions">
       <button class="btn btn-primary" id="btn-save-app-settings">${t('settings:button.saveSettings')}</button>
