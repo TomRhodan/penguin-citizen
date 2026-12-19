@@ -37,7 +37,8 @@ body.cockpit {
   color: var(--warning);
   border-color: var(--warning);
 }
-.cockpit-pill[data-status='wrong_passphrase'] {
+.cockpit-pill[data-status='wrong_passphrase'],
+.cockpit-pill[data-status='error'] {
   color: var(--danger);
   border-color: var(--danger);
 }

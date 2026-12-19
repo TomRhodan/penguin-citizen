@@ -70,14 +70,15 @@ function render() {
     }
   }
 
-  hint.textContent =
-    status === 'off'
-      ? t('cockpit:hint.off')
-      : status === 'error'
-        ? t('cockpit:hint.error')
-      : status === 'connected' && tiles.childElementCount === 0
-        ? t('cockpit:hint.noData')
-        : '';
+  if (status === 'off') {
+    hint.textContent = t('cockpit:hint.off');
+  } else if (status === 'error') {
+    hint.textContent = t('cockpit:hint.error');
+  } else if (status === 'connected' && tiles.childElementCount === 0) {
+    hint.textContent = t('cockpit:hint.noData');
+  } else {
+    hint.textContent = '';
+  }
 }
 
 async function init() {
@@ -97,6 +98,8 @@ async function init() {
     }),
     listen('telemetry-frame', (event) => {
       eventSeen = true;
+      // The backend only emits frames while connected.
+      status = 'connected';
       snapshot = event.payload;
       render();
     }),
