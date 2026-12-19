@@ -286,6 +286,58 @@ mod tests {
         );
     }
 
+    /// Mode-changing buttons (master mode, operator mode) can switch the page under the
+    /// player's finger. Each sits in the same cell on every page that has it, and on every
+    /// other page that cell fires nothing, so a quick re-tap never lands on another action.
+    #[test]
+    fn mode_buttons_keep_their_cell_on_every_page() {
+        let layout = default_layout();
+        let is_mode = |b: &Block| {
+            b.kind == BlockKind::Trigger
+                && matches!(b.props.field.as_deref(), Some("master_mode" | "operator_mode"))
+        };
+        let mut cells: std::collections::BTreeMap<&str, (u8, u8, u8, u8)> = Default::default();
+        for page in &layout.pages {
+            for block in page.blocks.iter().filter(|b| is_mode(b)) {
+                let action = block.props.action.as_deref().expect("mode trigger has an action");
+                let cell = (block.x, block.y, block.w, block.h);
+                let first = *cells.entry(action).or_insert(cell);
+                assert_eq!(cell, first, "page {}: `{action}` moved", page.name);
+            }
+        }
+        assert_eq!(
+            cells.keys().copied().collect::<Vec<_>>(),
+            ["v_master_mode_cycle", "v_operator_mode_cycle_forward"]
+        );
+        let covers = |b: &Block, (x, y): (u8, u8)| {
+            (b.x..b.x + b.w).contains(&x) && (b.y..b.y + b.h).contains(&y)
+        };
+        for page in &layout.pages {
+            for (action, &(x, y, _, _)) in &cells {
+                for block in page.blocks.iter().filter(|b| covers(b, (x, y))) {
+                    let same = block.props.action.as_deref() == Some(*action);
+                    let inert = matches!(block.kind, BlockKind::Value | BlockKind::Annunciator);
+                    assert!(
+                        same || inert,
+                        "page {}: `{}` sits in the cell of `{action}`",
+                        page.name,
+                        block.id
+                    );
+                }
+            }
+        }
+        // The operator mode can be cycled on every page the cycle passes through.
+        for name in ["PILOT", "SHIP", "MINE", "SALV", "SCAN"] {
+            let page = layout.pages.iter().find(|p| p.name == name).unwrap();
+            assert!(
+                page.blocks
+                    .iter()
+                    .any(|b| b.props.action.as_deref() == Some("v_operator_mode_cycle_forward")),
+                "{name} lacks the operator mode button"
+            );
+        }
+    }
+
     #[test]
     fn field_ids_are_deduplicated() {
         let layout = one_page(vec![
