@@ -228,8 +228,14 @@ impl DeckManager {
         self.running.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Stops the server if it runs, then starts it again when enabled.
-    pub async fn apply_server(&self, assets: Arc<dyn AssetSource>) -> ServerState {
+    /// Stops the server if it runs, then starts it again when enabled. `announce` gets
+    /// the new state while the server lock is still held, so concurrent applies are
+    /// announced in the order they took effect.
+    pub async fn apply_server(
+        &self,
+        assets: Arc<dyn AssetSource>,
+        announce: impl FnOnce(&ServerState),
+    ) -> ServerState {
         let mut server = self.server.lock().await;
         if let Some(old) = server.take() {
             old.stop().await;
@@ -259,6 +265,8 @@ impl DeckManager {
             }
         };
         *self.running.lock().unwrap_or_else(|e| e.into_inner()) = state.clone();
+        announce(&state);
+        drop(server);
         state
     }
 
@@ -278,11 +286,12 @@ impl DeckManager {
 
 /// Restarts (or stops) the server and announces the result as `deck-server`.
 async fn apply_and_emit(app: &AppHandle, deck: &DeckManager) -> ServerState {
-    let state = deck.apply_server(Arc::new(TauriAssets(app.clone()))).await;
-    if let Err(e) = app.emit("deck-server", &state) {
-        log::warn!("deck: cannot emit deck-server: {e}");
-    }
-    state
+    deck.apply_server(Arc::new(TauriAssets(app.clone())), |state| {
+        if let Err(e) = app.emit("deck-server", state) {
+            log::warn!("deck: cannot emit deck-server: {e}");
+        }
+    })
+    .await
 }
 
 /// Turns hub events into `deck-paired` / `deck-devices` for the settings card.
@@ -567,8 +576,11 @@ mod tests {
         let deck = manager(&dir);
         let assets: Arc<dyn AssetSource> = Arc::new(NoAssets);
 
-        // disabled: nothing runs
-        assert_eq!(deck.apply_server(assets.clone()).await, ServerState::stopped());
+        // disabled: nothing runs; the announced state is the applied one
+        let mut announced = None;
+        let state = deck.apply_server(assets.clone(), |s| announced = Some(s.clone())).await;
+        assert_eq!(state, ServerState::stopped());
+        assert_eq!(announced, Some(state));
 
         // a port someone else holds. Not from the ephemeral range (port 0): once freed, an
         // outgoing connection of a parallel test could take it as its local port.
@@ -582,21 +594,21 @@ mod tests {
                 s.port = taken;
             })
             .unwrap();
-        let state = deck.apply_server(assets.clone()).await;
+        let state = deck.apply_server(assets.clone(), |_| {}).await;
         assert_eq!(state, ServerState { ok: false, error: Some("port_in_use".into()) });
         assert_eq!(deck.state().running, state);
 
         // freed: starts; a restart on the same port does not trip over its own listener
         drop(blocker);
-        assert!(deck.apply_server(assets.clone()).await.ok);
-        assert!(deck.apply_server(assets.clone()).await.ok);
+        assert!(deck.apply_server(assets.clone(), |_| {}).await.ok);
+        assert!(deck.apply_server(assets.clone(), |_| {}).await.ok);
         assert_eq!(deck.server.lock().await.as_ref().map(|h| h.local_addr().port()), Some(taken));
         assert!(std::net::TcpStream::connect(("127.0.0.1", taken)).is_ok());
 
         // a hand-edited port 0 never binds a random port
         deck.settings.update(|s| s.port = 0).unwrap();
         assert_eq!(
-            deck.apply_server(assets.clone()).await,
+            deck.apply_server(assets.clone(), |_| {}).await,
             ServerState { ok: false, error: Some("invalid_port".into()) }
         );
         // the old server was stopped first (another test may reuse the freed port, so no connect check)
@@ -604,6 +616,6 @@ mod tests {
 
         // disabled again: stopped
         deck.settings.update(|s| s.enabled = false).unwrap();
-        assert_eq!(deck.apply_server(assets).await, ServerState::stopped());
+        assert_eq!(deck.apply_server(assets, |_| {}).await, ServerState::stopped());
     }
 }

@@ -17,8 +17,11 @@ pub struct LanAddr {
     pub default_route: bool,
 }
 
-/// Interface name prefixes of container/VM bridges and loopback; never offered.
-const EXCLUDED_IFACES: [&str; 5] = ["docker", "br-", "veth", "virbr", "lo"];
+/// Interface name prefixes of loopback and container/VM/overlay networks; never offered
+/// (a tablet cannot reach them, and the peer check refuses CGNAT/overlay ranges anyway).
+const EXCLUDED_IFACES: [&str; 12] = [
+    "docker", "br-", "veth", "virbr", "lo", "vboxnet", "vmnet", "lxdbr", "podman", "cni", "flannel", "tailscale",
+];
 
 fn excluded(iface: &str) -> bool {
     EXCLUDED_IFACES.iter().any(|p| iface.starts_with(p))
@@ -200,6 +203,53 @@ pub enum FirewallStatus {
     OpenOrInactive,
     /// The firewall is on and the port is not allowed.
     Blocked { tool: String, fix_command: String },
+    /// The firewall is on, but its rules cannot be read (e.g. ufw rule files that only
+    /// root may read): no warning, a neutral hint with the command instead.
+    Unknown { tool: String, fix_command: String },
+}
+
+/// ufw's verdict from its files, as read: `conf` (`/etc/ufw/ufw.conf`), `defaults`
+/// (`/etc/default/ufw`) and the rule files. A missing file counts as empty; any other
+/// read error makes the answer `Unknown` unless a readable file already allows the port.
+pub fn ufw_verdict(
+    port: u16,
+    conf: &std::io::Result<String>,
+    defaults: &std::io::Result<String>,
+    rules: &[std::io::Result<String>],
+) -> FirewallStatus {
+    use std::io::ErrorKind::NotFound;
+    let unreadable = |r: &std::io::Result<String>| matches!(r, Err(e) if e.kind() != NotFound);
+    let text = |r: &std::io::Result<String>| r.as_ref().map(String::as_str).unwrap_or("").to_owned();
+    let unknown = || FirewallStatus::Unknown {
+        tool: "ufw".into(),
+        fix_command: ufw_fix(port),
+    };
+    if unreadable(conf) {
+        return unknown();
+    }
+    if !ufw_conf_enabled(&text(conf)) || ufw_default_accepts(&text(defaults)) {
+        return FirewallStatus::OpenOrInactive;
+    }
+    if rules.iter().any(|r| ufw_rules_allow(&text(r), port)) {
+        return FirewallStatus::OpenOrInactive;
+    }
+    if unreadable(defaults) || rules.iter().any(unreadable) {
+        return unknown();
+    }
+    FirewallStatus::Blocked {
+        tool: "ufw".into(),
+        fix_command: ufw_fix(port),
+    }
+}
+
+async fn read_logged(path: &str) -> std::io::Result<String> {
+    let result = tokio::fs::read_to_string(path).await;
+    if let Err(e) = &result {
+        if e.kind() != std::io::ErrorKind::NotFound {
+            log::warn!("deck: cannot read {path}: {e}");
+        }
+    }
+    result
 }
 
 /// What `/etc/ufw/user.rules` (or `user6.rules`) says about `port`/tcp.
@@ -299,25 +349,13 @@ pub async fn firewall_status(port: u16) -> FirewallStatus {
         }
     }
     if program_exists("ufw") {
-        let conf = tokio::fs::read_to_string("/etc/ufw/ufw.conf").await.unwrap_or_default();
-        let defaults = tokio::fs::read_to_string("/etc/default/ufw").await.unwrap_or_default();
-        if !ufw_conf_enabled(&conf) || ufw_default_accepts(&defaults) {
-            return FirewallStatus::OpenOrInactive;
-        }
-        let mut allowed = false;
-        for file in ["/etc/ufw/user.rules", "/etc/ufw/user6.rules"] {
-            if let Ok(rules) = tokio::fs::read_to_string(file).await {
-                allowed |= ufw_rules_allow(&rules, port);
-            }
-        }
-        return if allowed {
-            FirewallStatus::OpenOrInactive
-        } else {
-            FirewallStatus::Blocked {
-                tool: "ufw".into(),
-                fix_command: ufw_fix(port),
-            }
-        };
+        let conf = read_logged("/etc/ufw/ufw.conf").await;
+        let defaults = read_logged("/etc/default/ufw").await;
+        let rules = [
+            read_logged("/etc/ufw/user.rules").await,
+            read_logged("/etc/ufw/user6.rules").await,
+        ];
+        return ufw_verdict(port, &conf, &defaults, &rules);
     }
     FirewallStatus::None
 }
@@ -658,6 +696,59 @@ mod tests {
         assert!(ufw_default_accepts("# x\nDEFAULT_INPUT_POLICY=\"ACCEPT\"\n"));
         assert!(!ufw_default_accepts("DEFAULT_INPUT_POLICY=\"DROP\"\n"));
         assert!(!ufw_default_accepts(""));
+    }
+
+    #[test]
+    fn ufw_verdict_maps_read_results() {
+        use std::io::{Error, ErrorKind};
+        let ok = |s: &str| Ok::<String, Error>(s.to_owned());
+        let denied = || Err::<String, Error>(Error::from(ErrorKind::PermissionDenied));
+        let missing = || Err::<String, Error>(Error::from(ErrorKind::NotFound));
+        let on = ok("ENABLED=yes\n");
+        let drop = ok("DEFAULT_INPUT_POLICY=\"DROP\"\n");
+        let allow = ok("### tuple ### allow tcp 2943 0.0.0.0/0 any 0.0.0.0/0 in\n");
+        let fix = ufw_fix(2943);
+        let blocked = FirewallStatus::Blocked { tool: "ufw".into(), fix_command: fix.clone() };
+        let unknown = FirewallStatus::Unknown { tool: "ufw".into(), fix_command: fix };
+
+        // root-only rule files (Debian/Ubuntu 0640): unknown, not blocked
+        assert_eq!(ufw_verdict(2943, &on, &drop, &[denied(), denied()]), unknown);
+        // readable and allowing wins over an unreadable sibling
+        assert_eq!(ufw_verdict(2943, &on, &drop, &[allow, denied()]), FirewallStatus::OpenOrInactive);
+        // readable, not allowing; missing user6.rules is fine
+        assert_eq!(ufw_verdict(2943, &on, &drop, &[ok(""), missing()]), blocked);
+        // off, or default ACCEPT
+        assert_eq!(ufw_verdict(2943, &ok("ENABLED=no\n"), &drop, &[denied()]), FirewallStatus::OpenOrInactive);
+        assert_eq!(
+            ufw_verdict(2943, &on, &ok("DEFAULT_INPUT_POLICY=\"ACCEPT\""), &[denied()]),
+            FirewallStatus::OpenOrInactive
+        );
+        // unreadable config
+        assert_eq!(ufw_verdict(2943, &denied(), &drop, &[ok("")]), unknown);
+        assert_eq!(ufw_verdict(2943, &on, &denied(), &[ok("")]), unknown);
+        assert_eq!(
+            serde_json::to_value(&unknown).unwrap(),
+            serde_json::json!({"state": "unknown", "tool": "ufw", "fix_command": "ufw allow 2943/tcp comment 'Penguin Citizen deck'"})
+        );
+    }
+
+    #[test]
+    fn rank_drops_vm_and_overlay_interfaces_without_default_route() {
+        let ranked = rank_addresses(
+            raw(&[
+                ("vboxnet0", "192.168.56.1"),
+                ("vmnet8", "192.168.200.1"),
+                ("lxdbr0", "10.10.10.1"),
+                ("podman0", "10.88.0.1"),
+                ("cni0", "10.22.0.1"),
+                ("flannel.1", "10.244.0.0"),
+                ("tailscale0", "100.101.1.2"),
+                ("wlan0", "192.168.178.30"),
+            ]),
+            None,
+        );
+        let ifaces: Vec<&str> = ranked.iter().map(|a| a.iface.as_str()).collect();
+        assert_eq!(ifaces, ["wlan0"]);
     }
 
     #[test]
