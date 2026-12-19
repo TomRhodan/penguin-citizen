@@ -547,6 +547,25 @@ pub fn run() {
         // Opener plugin: enables opening URLs in the default browser
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
+            // SC Game Telemetry (display only): manager lives in app state;
+            // the client only runs when the user opted in.
+            app.manage(telemetry::TelemetryManager::default());
+            let telemetry_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let Ok(Some(cfg)) = config::load_config().await else {
+                    return;
+                };
+                if !cfg.telemetry_enabled {
+                    return;
+                }
+                match cfg.telemetry_passphrase.as_deref() {
+                    Some(passphrase) => telemetry_handle
+                        .state::<telemetry::TelemetryManager>()
+                        .start(telemetry_handle.clone(), passphrase),
+                    None => log::warn!("telemetry: enabled but no passphrase stored, not starting"),
+                }
+            });
+
             // Restore window state in a separate thread.
             // The short delay (200ms) is needed so the window is fully
             // created before size and position are set.

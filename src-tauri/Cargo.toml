@@ -45,6 +45,10 @@ similar = "2"
 base64 = "0.22"
 notify = "6"
 clap = { version = "4", features = ["derive"] }
+# RSI's official Game Telemetry client (display-only Cockpit prototype).
+# Pinned to the SDK tag; needs `protoc` at build time.
+sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 
 # Only pulled in for the `bp-extract` dev tool, never for the app itself:
 # it sits behind the `bp-extract` feature, which the binary requires.
@@ -55,6 +59,7 @@ starbreaker-datacore = { git = "https://github.com/diogotr7/StarBreaker.git", re
 
 [dev-dependencies]
 tempfile = "3"
+sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 
 [features]
 devtools = ["tauri/devtools"]

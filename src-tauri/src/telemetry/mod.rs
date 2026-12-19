@@ -1,3 +1,545 @@
 //! SC Game Telemetry prototype (display only).
+//!
+//! [`TelemetryManager`] runs RSI's `sc-telemetry-client` game task against the
+//! local game endpoint and forwards a throttled, display-only view of it as
+//! Tauri events:
+//! - `telemetry-status` ([`TelemetryStatus`]) — immediately, only when the
+//!   mapped status changes,
+//! - `telemetry-frame` ([`CockpitSnapshot`]) — at most every 200 ms and only
+//!   when the snapshot differs from the last one sent.
+//!
+//! Display only: nothing here triggers game actions.
 
+pub mod snapshot;
 pub mod user_cfg;
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use sc_telemetry_client::stream::{self, ConnectionStatus, Dial, GameTask};
+use sc_telemetry_client::Passphrase;
+use sc_telemetry_proto::v1::TelemetryStreamResponse;
+use tauri::{AppHandle, Emitter};
+use tokio::sync::watch;
+use tokio::task::JoinHandle;
+use tokio::time::Instant;
+
+pub use snapshot::{map_status, snapshot_from_frame, CockpitSnapshot, TelemetryStatus};
+
+/// The game's telemetry endpoint (fixed by the game).
+pub const ENDPOINT: &str = "127.0.0.1:2942";
+/// Minimum gap between two `telemetry-frame` events (≤ 5 Hz).
+pub const FRAME_INTERVAL: Duration = Duration::from_millis(200);
+
+pub const EVENT_STATUS: &str = "telemetry-status";
+pub const EVENT_FRAME: &str = "telemetry-frame";
+
+/// What the forwarder hands to the UI.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TelemetryEvent {
+    Status(TelemetryStatus),
+    Frame(CockpitSnapshot),
+}
+
+type Sink = Arc<dyn Fn(TelemetryEvent) + Send + Sync>;
+
+/// Rate limiter + dedupe for frame events, with a trailing flush so the last
+/// value of a burst is not lost.
+#[derive(Default)]
+struct FrameGate {
+    last_emit: Option<Instant>,
+    last_sent: Option<CockpitSnapshot>,
+    pending: Option<CockpitSnapshot>,
+}
+
+impl FrameGate {
+    /// Offers a new snapshot; returns it if it should be emitted now.
+    fn offer(&mut self, snap: CockpitSnapshot, now: Instant) -> Option<CockpitSnapshot> {
+        if self.last_sent.as_ref() == Some(&snap) {
+            self.pending = None;
+            return None;
+        }
+        self.pending = Some(snap);
+        self.flush(now)
+    }
+
+    /// When a held-back snapshot becomes due, if any.
+    fn deadline(&self) -> Option<Instant> {
+        self.pending.as_ref()?;
+        Some(self.last_emit.map_or_else(Instant::now, |t| t + FRAME_INTERVAL))
+    }
+
+    /// Emits the held-back snapshot once it is due.
+    fn flush(&mut self, now: Instant) -> Option<CockpitSnapshot> {
+        self.pending.as_ref()?;
+        if self.last_emit.is_some_and(|t| now < t + FRAME_INTERVAL) {
+            return None;
+        }
+        let snap = self.pending.take()?;
+        self.last_emit = Some(now);
+        self.last_sent = Some(snap.clone());
+        Some(snap)
+    }
+
+    /// The session ended: forget what was sent so the next session's first
+    /// frame goes out even if it equals the old one.
+    fn reset(&mut self) {
+        self.last_sent = None;
+        self.pending = None;
+    }
+}
+
+/// Last values, for a window that opens after events were sent.
+struct Last {
+    status: TelemetryStatus,
+    snapshot: Option<CockpitSnapshot>,
+}
+
+impl Default for Last {
+    fn default() -> Self {
+        Self {
+            status: TelemetryStatus::Off,
+            snapshot: None,
+        }
+    }
+}
+
+struct Running {
+    game: GameTask,
+    forwarder: JoinHandle<()>,
+}
+
+/// Owns the telemetry client task; held in Tauri state.
+#[derive(Default)]
+pub struct TelemetryManager {
+    running: Mutex<Option<Running>>,
+    sink: Mutex<Option<Sink>>,
+    last: Arc<Mutex<Last>>,
+}
+
+impl TelemetryManager {
+    /// Starts (or restarts) the client against the game endpoint and emits
+    /// events through `app`.
+    pub fn start(&self, app: AppHandle, passphrase: &str) {
+        let sink: Sink = Arc::new(move |ev| {
+            let res = match ev {
+                TelemetryEvent::Status(s) => app.emit(EVENT_STATUS, s),
+                TelemetryEvent::Frame(f) => app.emit(EVENT_FRAME, f),
+            };
+            if let Err(e) = res {
+                log::warn!("telemetry: emit failed: {e}");
+            }
+        });
+        self.start_with(ENDPOINT, passphrase, sink);
+    }
+
+    fn start_with(&self, addr: &str, passphrase: &str, sink: Sink) {
+        self.abort_running();
+        *self.sink.lock().unwrap_or_else(|e| e.into_inner()) = Some(sink.clone());
+
+        let passphrase = match Passphrase::parse(passphrase) {
+            Ok(p) => p,
+            Err(e) => {
+                log::error!("telemetry: invalid passphrase: {e}");
+                self.publish_status(TelemetryStatus::WrongPassphrase, &sink);
+                return;
+            }
+        };
+
+        // The RSI client spawns onto the *current* tokio runtime; Tauri's
+        // setup hook isn't inside one, so enter Tauri's runtime if needed.
+        let rt = tokio::runtime::Handle::try_current()
+            .unwrap_or_else(|_| tauri::async_runtime::handle().inner().clone());
+        let _guard = rt.enter();
+
+        let (senders, receivers) = stream::channels();
+        let game = stream::spawn(
+            Dial {
+                addr: addr.to_string(),
+                passphrase,
+                after_rejection: false,
+                fast_until: None,
+            },
+            senders,
+        );
+        let forwarder = tokio::spawn(forward(
+            receivers.frames,
+            receivers.status,
+            self.last.clone(),
+            sink,
+        ));
+        log::info!("telemetry: client started for {addr}");
+        *self.running.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some(Running { game, forwarder });
+    }
+
+    /// Stops the client and reports `Off`.
+    #[allow(dead_code)] // consumed by the telemetry commands in Task 4
+    pub fn stop(&self) {
+        let was_running = self.abort_running();
+        let sink = self.sink.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if was_running {
+            log::info!("telemetry: client stopped");
+        }
+        if let Some(sink) = sink {
+            self.publish_status(TelemetryStatus::Off, &sink);
+        }
+    }
+
+    /// Last known status and snapshot.
+    #[allow(dead_code)] // consumed by the telemetry commands in Task 4
+    pub fn current(&self) -> (TelemetryStatus, Option<CockpitSnapshot>) {
+        let last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        (last.status, last.snapshot.clone())
+    }
+
+    /// Aborts client + forwarder, if any. Returns whether something ran.
+    fn abort_running(&self) -> bool {
+        let running = self.running.lock().unwrap_or_else(|e| e.into_inner()).take();
+        match running {
+            Some(r) => {
+                r.forwarder.abort();
+                r.game.abort();
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn publish_status(&self, status: TelemetryStatus, sink: &Sink) {
+        {
+            let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+            last.status = status;
+            last.snapshot = None;
+        }
+        sink(TelemetryEvent::Status(status));
+    }
+}
+
+/// Bridges the client's watch channels to the UI: status immediately on
+/// change, frames through the [`FrameGate`]. Runs until aborted or the
+/// client task ends.
+async fn forward(
+    mut frames: watch::Receiver<Option<TelemetryStreamResponse>>,
+    mut status: watch::Receiver<ConnectionStatus>,
+    last: Arc<Mutex<Last>>,
+    sink: Sink,
+) {
+    let mut sent_status: Option<TelemetryStatus> = None;
+    let mut gate = FrameGate::default();
+
+    // Only log/emit when the *mapped* status changes: the client cycles
+    // Connecting/Disconnected on every retry while the game isn't running.
+    let mut on_status = |raw: &ConnectionStatus| {
+        let mapped = map_status(raw);
+        if sent_status == Some(mapped) {
+            return;
+        }
+        sent_status = Some(mapped);
+        log::info!("telemetry: status {mapped:?} ({raw:?})");
+        last.lock().unwrap_or_else(|e| e.into_inner()).status = mapped;
+        sink(TelemetryEvent::Status(mapped));
+    };
+    on_status(&status.borrow_and_update());
+
+    loop {
+        let deadline = gate.deadline();
+        tokio::select! {
+            changed = status.changed() => {
+                // Either way the newest value is readable; a closed channel
+                // means the client task ended (e.g. after Unauthenticated).
+                on_status(&status.borrow_and_update());
+                if changed.is_err() {
+                    break;
+                }
+            }
+            changed = frames.changed() => {
+                if changed.is_err() {
+                    on_status(&status.borrow_and_update());
+                    break;
+                }
+                let snap = frames.borrow_and_update().as_ref().map(snapshot_from_frame);
+                last.lock().unwrap_or_else(|e| e.into_inner()).snapshot = snap.clone();
+                match snap {
+                    // No session: drop stale values, start fresh next session.
+                    None => gate.reset(),
+                    Some(snap) => {
+                        if let Some(out) = gate.offer(snap, Instant::now()) {
+                            sink(TelemetryEvent::Frame(out));
+                        }
+                    }
+                }
+            }
+            _ = sleep_until_opt(deadline), if deadline.is_some() => {
+                if let Some(out) = gate.flush(Instant::now()) {
+                    sink(TelemetryEvent::Frame(out));
+                }
+            }
+        }
+    }
+}
+
+async fn sleep_until_opt(deadline: Option<Instant>) {
+    if let Some(d) = deadline {
+        tokio::time::sleep_until(d).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sc_telemetry_mock::{sample_frames, MockServer};
+    use sc_telemetry_proto::v1::{ActorFrame, ActorVitals, Gauge};
+    use tokio::sync::mpsc;
+
+    fn snap(health: f32) -> CockpitSnapshot {
+        CockpitSnapshot {
+            health: Some(health),
+            ..Default::default()
+        }
+    }
+
+    // ── FrameGate ──
+
+    #[test]
+    fn gate_emits_first_frame_immediately() {
+        let mut g = FrameGate::default();
+        let t0 = Instant::now();
+        assert_eq!(g.offer(snap(0.1), t0), Some(snap(0.1)));
+        assert_eq!(g.deadline(), None);
+    }
+
+    #[test]
+    fn gate_holds_back_frames_within_interval_and_flushes_latest() {
+        let mut g = FrameGate::default();
+        let t0 = Instant::now();
+        g.offer(snap(0.1), t0);
+        assert_eq!(g.offer(snap(0.2), t0 + Duration::from_millis(50)), None);
+        assert_eq!(g.offer(snap(0.3), t0 + Duration::from_millis(100)), None);
+        assert_eq!(g.deadline(), Some(t0 + FRAME_INTERVAL));
+        assert_eq!(g.flush(t0 + Duration::from_millis(150)), None, "not due");
+        assert_eq!(g.flush(t0 + FRAME_INTERVAL), Some(snap(0.3)));
+        assert_eq!(g.deadline(), None);
+    }
+
+    #[test]
+    fn gate_emits_after_interval() {
+        let mut g = FrameGate::default();
+        let t0 = Instant::now();
+        g.offer(snap(0.1), t0);
+        assert_eq!(g.offer(snap(0.2), t0 + FRAME_INTERVAL), Some(snap(0.2)));
+    }
+
+    #[test]
+    fn gate_drops_unchanged_snapshots() {
+        let mut g = FrameGate::default();
+        let t0 = Instant::now();
+        g.offer(snap(0.1), t0);
+        assert_eq!(g.offer(snap(0.1), t0 + Duration::from_secs(1)), None);
+        // A change held back, then reverted to the sent value: nothing pending.
+        let mut g = FrameGate::default();
+        g.offer(snap(0.1), t0);
+        assert_eq!(g.offer(snap(0.2), t0 + Duration::from_millis(50)), None);
+        assert_eq!(g.offer(snap(0.1), t0 + Duration::from_millis(100)), None);
+        assert_eq!(g.deadline(), None);
+    }
+
+    #[test]
+    fn gate_reset_resends_equal_snapshot_but_keeps_rate() {
+        let mut g = FrameGate::default();
+        let t0 = Instant::now();
+        g.offer(snap(0.1), t0);
+        g.offer(snap(0.2), t0 + Duration::from_millis(50));
+        g.reset();
+        assert_eq!(g.deadline(), None, "pending dropped on reset");
+        assert_eq!(g.offer(snap(0.1), t0 + Duration::from_millis(60)), None);
+        assert_eq!(g.flush(t0 + FRAME_INTERVAL), Some(snap(0.1)));
+    }
+
+    // ── forwarder ──
+
+    fn collecting_sink() -> (Sink, mpsc::UnboundedReceiver<(Instant, TelemetryEvent)>) {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let sink: Sink = Arc::new(move |ev| {
+            let _ = tx.send((Instant::now(), ev));
+        });
+        (sink, rx)
+    }
+
+    fn drain(rx: &mut mpsc::UnboundedReceiver<(Instant, TelemetryEvent)>) -> Vec<TelemetryEvent> {
+        let mut out = Vec::new();
+        while let Ok((_, ev)) = rx.try_recv() {
+            out.push(ev);
+        }
+        out
+    }
+
+    #[tokio::test]
+    async fn forwarder_emits_status_only_on_mapped_change() {
+        let (senders, receivers) = stream::channels();
+        let (sink, mut rx) = collecting_sink();
+        let last = Arc::new(Mutex::new(Last::default()));
+        let task = tokio::spawn(forward(
+            receivers.frames,
+            receivers.status,
+            last.clone(),
+            sink,
+        ));
+        let step = || tokio::time::sleep(Duration::from_millis(20));
+        step().await;
+        // Game not running: the client cycles through these on every retry.
+        for _ in 0..3 {
+            senders.status.send_replace(ConnectionStatus::Connecting);
+            step().await;
+            senders.status.send_replace(ConnectionStatus::Disconnected {
+                last_error: Some("connection refused".into()),
+            });
+            step().await;
+        }
+        senders.status.send_replace(ConnectionStatus::Connected);
+        step().await;
+        task.abort();
+        assert_eq!(
+            drain(&mut rx),
+            vec![
+                TelemetryEvent::Status(TelemetryStatus::Waiting),
+                TelemetryEvent::Status(TelemetryStatus::Connected),
+            ]
+        );
+        assert_eq!(last.lock().unwrap().status, TelemetryStatus::Connected);
+    }
+
+    #[tokio::test]
+    async fn forwarder_clears_snapshot_when_session_ends() {
+        let (senders, receivers) = stream::channels();
+        let (sink, mut rx) = collecting_sink();
+        let last = Arc::new(Mutex::new(Last::default()));
+        let task = tokio::spawn(forward(
+            receivers.frames,
+            receivers.status,
+            last.clone(),
+            sink,
+        ));
+        senders.frames.send_replace(Some(health_frame(5.0)));
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert!(last.lock().unwrap().snapshot.is_some());
+        senders.frames.send_replace(None);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert!(last.lock().unwrap().snapshot.is_none(), "no stale values");
+        // Same frame again after reconnect is sent again.
+        tokio::time::sleep(FRAME_INTERVAL).await;
+        senders.frames.send_replace(Some(health_frame(5.0)));
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        task.abort();
+        let frames = drain(&mut rx)
+            .into_iter()
+            .filter(|e| matches!(e, TelemetryEvent::Frame(_)))
+            .count();
+        assert_eq!(frames, 2);
+    }
+
+    // ── against RSI's mock server ──
+
+    fn health_frame(current: f32) -> TelemetryStreamResponse {
+        TelemetryStreamResponse {
+            actor: Some(ActorFrame {
+                vitals: Some(ActorVitals {
+                    health: Some(Gauge {
+                        current,
+                        max: 100.0,
+                    }),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+
+    async fn wait_for(
+        rx: &mut mpsc::UnboundedReceiver<(Instant, TelemetryEvent)>,
+        timeout: Duration,
+        want: impl Fn(&TelemetryEvent) -> bool,
+    ) -> bool {
+        tokio::time::timeout(timeout, async {
+            while let Some((_, ev)) = rx.recv().await {
+                if want(&ev) {
+                    return;
+                }
+            }
+        })
+        .await
+        .is_ok()
+    }
+
+    #[tokio::test]
+    async fn streams_from_mock_and_reports_wrong_passphrase() {
+        // Right passphrase: frames flow, status connected.
+        let mock = MockServer::builder()
+            .frames(sample_frames(20))
+            .interval(Duration::from_millis(20))
+            .passphrase("test-passphrase")
+            .start()
+            .await;
+        let manager = TelemetryManager::default();
+        let (sink, mut rx) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "test-passphrase", sink);
+        assert!(
+            wait_for(&mut rx, Duration::from_secs(2), |e| matches!(
+                e,
+                TelemetryEvent::Frame(_)
+            ))
+            .await,
+            "no frame within 2 s"
+        );
+        assert_eq!(manager.current().0, TelemetryStatus::Connected);
+        assert!(manager.current().1.is_some());
+
+        manager.stop();
+        assert_eq!(manager.current(), (TelemetryStatus::Off, None));
+        assert!(drain(&mut rx).contains(&TelemetryEvent::Status(TelemetryStatus::Off)));
+
+        // Wrong passphrase: reported as such.
+        let (sink, mut rx) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "wrong", sink);
+        assert!(
+            wait_for(&mut rx, Duration::from_secs(3), |e| *e
+                == TelemetryEvent::Status(TelemetryStatus::WrongPassphrase))
+            .await,
+            "wrong passphrase not reported within 3 s"
+        );
+        assert_eq!(manager.current().0, TelemetryStatus::WrongPassphrase);
+        manager.stop();
+    }
+
+    #[tokio::test]
+    async fn mock_frames_are_throttled_to_5hz() {
+        let frames: Vec<_> = (0..30).map(|i| health_frame(i as f32)).collect();
+        let mock = MockServer::builder()
+            .frames(frames)
+            .interval(Duration::from_millis(20))
+            .start()
+            .await;
+        let manager = TelemetryManager::default();
+        let (sink, mut rx) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "", sink);
+        tokio::time::sleep(Duration::from_millis(1200)).await;
+        manager.stop();
+
+        let mut times = Vec::new();
+        while let Ok((t, ev)) = rx.try_recv() {
+            if matches!(ev, TelemetryEvent::Frame(_)) {
+                times.push(t);
+            }
+        }
+        assert!(times.len() >= 2, "expected several frames, got {}", times.len());
+        for pair in times.windows(2) {
+            // Small slack for timer granularity.
+            assert!(
+                pair[1] - pair[0] >= FRAME_INTERVAL - Duration::from_millis(5),
+                "frames {:?} apart",
+                pair[1] - pair[0]
+            );
+        }
+    }
+}
