@@ -99,7 +99,7 @@
   "deck.block.helmet": "Helmet",
   "deck.block.hull": "Hull",
   "deck.block.hunger": "Hunger",
-  "deck.block.ifcs_coupled": "Coupled",
+  "deck.block.ifcs_coupled": "Decoupled",
   "deck.block.ifcs_cruise": "Cruise control",
   "deck.block.intoxication": "Intoxication",
   "deck.block.inventory": "Inventory",
@@ -145,6 +145,6 @@
   "deck.block.veh_name": "Ship",
   "deck.block.visor_wipe": "Wipe visor",
   "deck.block.vtol": "VTOL",
-  "deck.block.wpn_gimbal": "Gimbal",
+  "deck.block.wpn_gimbal": "Gimbals free",
   "deck.block.wpn_stagger": "Stagger fire"
 }

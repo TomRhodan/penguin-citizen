@@ -100,6 +100,12 @@ const block = (kind, props, id = kind) => ({ id, kind, x: 0, y: 0, w: 1, h: 1, p
 
 let v = blockView(block('toggle', { field: 'gear', label_key: 'deck.block.gear' }), env());
 assert.deepEqual([v.state, v.action, v.reason, v.label, v.icon], ['on', 'v_toggle_landing_system', null, 'T(deck.block.gear)', 'arrow-bar-to-down']);
+assert.equal(v.text, 'T(deck.ui.on)');
+// Inverted toggle (e.g. ifcs_coupled): the raw text says the opposite of `state`; `state` wins.
+v = blockView(block('toggle', { field: 'gear' }), env({ values: { gear: { text: 'ON', value: null, state: 'off' } } }));
+assert.deepEqual([v.state, v.text], ['off', 'T(deck.ui.off)']);
+v = blockView(block('toggle', { field: 'gear' }), env({ values: { gear: { text: 'N/I', value: null, state: null } } }));
+assert.deepEqual([v.state, v.text], [null, 'N/I']);
 v = blockView(block('toggle', { field: 'gear' }), env({ values: { gear: { text: 'DEPLOYING', value: null, state: 'on' } } }));
 assert.equal(v.state, 'transient');
 assert.equal(v.label, 'Landing Gear', 'catalog long label without label_key');

@@ -110,7 +110,11 @@ export function blockView(block, env) {
   if (block.kind === 'value') {
     view.bar = barFraction(meta, fv?.value);
   } else if (block.kind === 'toggle') {
+    // `state` already respects the catalog's `invert`; the raw `text` does
+    // not (an inverted field's text describes the opposite), so on/off show
+    // as words and the text only for unknown or moving states.
     view.state = toggleState(fv);
+    if (view.state === 'on' || view.state === 'off') view.text = env.t(`deck.ui.${view.state}`);
   } else if (block.kind === 'annunciator') {
     const s = fv?.state || null;
     view.lamp = LAMPS[s] || 'unknown';
@@ -144,6 +148,7 @@ export function createBlockEl(block, handlers) {
   el.style.setProperty('--w', String(block.w));
   el.style.setProperty('--h', String(block.h));
   if (block.w >= 2) el.classList.add('is-wide');
+  if (block.kind === 'trigger' && block.props?.hold) el.classList.add('is-holdable');
 
   const pressable = ['toggle', 'cycle', 'trigger'].includes(block.kind);
   const face = document.createElement(pressable ? 'button' : 'div');
@@ -164,7 +169,6 @@ export function createBlockEl(block, handlers) {
     face.append(bar);
   }
   if (block.kind === 'annunciator') face.append(span('deck-block__lamp'));
-  if (block.kind === 'toggle') face.append(span('deck-block__state'));
   if (block.kind === 'trigger' && block.props?.hold) face.append(span('deck-block__ring'));
   face.append(span('deck-block__spinner'), span('deck-block__flash'));
   el.append(face);
@@ -238,11 +242,7 @@ export function updateBlockEl(el, view, press, t) {
   value.textContent = view.text;
   value.hidden = view.text === '';
 
-  if (view.kind === 'toggle') {
-    el.dataset.state = view.state || 'unknown';
-    const word = view.state === 'on' ? t('deck.ui.on') : view.state === 'off' ? t('deck.ui.off') : '';
-    face.querySelector('.deck-block__state').textContent = word;
-  }
+  if (view.kind === 'toggle') el.dataset.state = view.state || 'unknown';
   if (view.kind === 'annunciator') {
     el.dataset.lamp = view.lamp;
     el.classList.toggle('is-flashing', view.flashing);

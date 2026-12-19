@@ -125,7 +125,7 @@
 .deck-fullscreen {
   position: relative;
   min-width: var(--touch);
-  min-height: calc(var(--touch) - 8px);
+  min-height: var(--touch);
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -311,29 +311,15 @@ button.deck-block__face:focus-visible {
 }
 
 /* Toggle: on / off / moving / unknown. */
-.deck-block__state {
-  align-self: flex-start;
-  min-width: 44px;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--font-xs);
-  letter-spacing: 0.1em;
-  text-align: center;
+.deck-block--toggle[data-state='off'] .deck-block__value { color: var(--text-muted); }
+.deck-block--toggle[data-state='on'] .deck-block__value {
+  color: var(--accent-hover);
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
 }
-.deck-block__state:empty { display: none; }
 .deck-block--toggle[data-state='on'] .deck-block__face {
   border-color: var(--line-strong);
   background: linear-gradient(160deg, rgba(6, 182, 212, 0.28), var(--tile) 70%);
   box-shadow: var(--glow);
-}
-.deck-block--toggle[data-state='on'] .deck-block__state {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg-primary);
-  font-weight: 700;
 }
 .deck-block--toggle[data-state='transient'] .deck-block__face {
   border-color: var(--warn);
@@ -365,6 +351,11 @@ button.deck-block__face:focus-visible {
 
 /* Trigger: a stronger button edge; holdable ones fill a ring while held. */
 .deck-block--trigger .deck-block__face { border-color: rgba(34, 211, 238, 0.45); }
+/* A finger drifting during a hold must not turn into a pan (pointercancel). */
+.deck-block.is-holdable .deck-block__face {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
 .deck-block__ring {
   position: absolute;
   right: 8px;
@@ -382,13 +373,13 @@ button.deck-block__face:focus-visible {
 }
 
 /* Cycle: the left strip steps back, the rest forward. */
-.deck-block--cycle .deck-block__face { padding-left: 64px; }
+.deck-block--cycle .deck-block__face { padding-left: calc(var(--touch) + 10px); }
 .deck-block__back {
   position: absolute;
   top: 1px;
   bottom: 1px;
   left: 1px;
-  width: 56px;
+  width: var(--touch);
   border: 0;
   border-right: 1px solid var(--line);
   border-radius: var(--radius-md) 0 0 var(--radius-md);
@@ -535,7 +526,7 @@ button.deck-block__face:focus-visible {
   }
   .deck-header {
     flex-wrap: wrap;
-    padding: 8px;
+    padding: 4px 4px 4px 8px;
   }
   .deck-status { order: 1; }
   .deck-location { order: 2; flex: 1 1 0; }

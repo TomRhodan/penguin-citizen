@@ -99,7 +99,7 @@
   "deck.block.helmet": "Helm",
   "deck.block.hull": "Hülle",
   "deck.block.hunger": "Hunger",
-  "deck.block.ifcs_coupled": "Gekoppelt",
+  "deck.block.ifcs_coupled": "Entkoppelt",
   "deck.block.ifcs_cruise": "Tempomat",
   "deck.block.intoxication": "Rausch",
   "deck.block.inventory": "Inventar",
@@ -145,6 +145,6 @@
   "deck.block.veh_name": "Schiff",
   "deck.block.visor_wipe": "Visier wischen",
   "deck.block.vtol": "VTOL",
-  "deck.block.wpn_gimbal": "Gimbal",
+  "deck.block.wpn_gimbal": "Gimbal frei",
   "deck.block.wpn_stagger": "Gestaffelt feuern"
 }
