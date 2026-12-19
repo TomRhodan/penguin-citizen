@@ -120,9 +120,9 @@
         {"id": "mine.jettison_volatile", "kind": "trigger", "x": 0, "y": 3, "w": 1, "h": 1, "props": {"action": "v_jettison_volatile_cargo", "label_key": "deck.block.jettison_volatile"}},
         {"id": "mine.scan", "kind": "trigger", "x": 1, "y": 3, "w": 1, "h": 1, "props": {"action": "v_scanning_trigger_scan", "hold": true, "label_key": "deck.block.scan"}},
         {"id": "mine.ping", "kind": "trigger", "x": 2, "y": 3, "w": 1, "h": 1, "props": {"action": "v_invoke_ping", "hold": true, "label_key": "deck.block.ping"}},
-        {"id": "mine.atc_request", "kind": "trigger", "x": 3, "y": 3, "w": 1, "h": 1, "props": {"action": "v_atc_request", "label_key": "deck.block.atc_request"}},
+        {"id": "mine.atc_request", "kind": "trigger", "x": 5, "y": 3, "w": 1, "h": 1, "props": {"action": "v_atc_request", "label_key": "deck.block.atc_request"}},
         {"id": "mine.lights", "kind": "toggle", "x": 4, "y": 3, "w": 1, "h": 1, "props": {"field": "lights", "label_key": "deck.block.lights"}},
-        {"id": "mine.quantum_mode", "kind": "trigger", "x": 5, "y": 3, "w": 1, "h": 1, "props": {"field": "qt_state", "action": "v_set_quantum_mode", "label_key": "deck.block.quantum_mode"}}
+        {"id": "mine.quantum_mode", "kind": "trigger", "x": 3, "y": 3, "w": 1, "h": 1, "props": {"field": "qt_state", "action": "v_set_quantum_mode", "label_key": "deck.block.quantum_mode"}}
       ]
     },
     {
@@ -151,9 +151,9 @@
         {"id": "salv.tractor_closer", "kind": "trigger", "x": 0, "y": 3, "w": 1, "h": 1, "props": {"action": "tractor_beam_vehicle_decrease_distance", "label_key": "deck.block.tractor_closer"}},
         {"id": "salv.tractor_farther", "kind": "trigger", "x": 1, "y": 3, "w": 1, "h": 1, "props": {"action": "tractor_beam_vehicle_increase_distance", "label_key": "deck.block.tractor_farther"}},
         {"id": "salv.ping", "kind": "trigger", "x": 2, "y": 3, "w": 1, "h": 1, "props": {"action": "v_invoke_ping", "hold": true, "label_key": "deck.block.ping"}},
-        {"id": "salv.atc_request", "kind": "trigger", "x": 3, "y": 3, "w": 1, "h": 1, "props": {"action": "v_atc_request", "label_key": "deck.block.atc_request"}},
+        {"id": "salv.atc_request", "kind": "trigger", "x": 5, "y": 3, "w": 1, "h": 1, "props": {"action": "v_atc_request", "label_key": "deck.block.atc_request"}},
         {"id": "salv.scan", "kind": "trigger", "x": 4, "y": 3, "w": 1, "h": 1, "props": {"action": "v_scanning_trigger_scan", "hold": true, "label_key": "deck.block.scan"}},
-        {"id": "salv.quantum_mode", "kind": "trigger", "x": 5, "y": 3, "w": 1, "h": 1, "props": {"field": "qt_state", "action": "v_set_quantum_mode", "label_key": "deck.block.quantum_mode"}}
+        {"id": "salv.quantum_mode", "kind": "trigger", "x": 3, "y": 3, "w": 1, "h": 1, "props": {"field": "qt_state", "action": "v_set_quantum_mode", "label_key": "deck.block.quantum_mode"}}
       ]
     },
     {

@@ -35,6 +35,15 @@ for (const page of layout.pages) {
   for (const block of page.blocks) if (block.props?.label_key) needed.add(block.props.label_key);
 }
 const layoutKeys = needed.size;
+// Block labels the layout no longer uses are dead text.
+for (const dict of [de, en]) {
+  for (const key of Object.keys(dict)) {
+    if (key.startsWith('deck.block.') && !needed.has(key)) {
+      console.error(`deck.block key not used by the layout: ${key}`);
+      process.exitCode = 1;
+    }
+  }
+}
 for (const v of variants('src-tauri/src/deck/actions.rs', 'PressStatus')) needed.add(`deck.press.${v}`);
 for (const v of variants('src-tauri/src/telemetry/status.rs', 'TelemetryStatus')) needed.add(`deck.status.${v}`);
 for (const v of variants('src-tauri/src/deck/protocol.rs', 'AuthFailure')) needed.add(`deck.pair.error.${v}`);
@@ -197,6 +206,8 @@ const settled = 1000 + REBUILD_LOCK_MS;
 assert.equal(pressAccepted({ downAt: 1000 + 50, keyboard: false }, 1000, 1000 + 100), false, 'inside the settle time');
 assert.equal(pressAccepted({ downAt: settled + 10, keyboard: false }, 1000, settled + 50), true, 'fresh tap after settling');
 assert.equal(pressAccepted({ downAt: 900, keyboard: false }, 1000, settled + 50), false, 'pointerdown before the rebuild');
+assert.equal(pressAccepted({ downAt: settled - 1, keyboard: false }, 1000, settled + 900), false, 'hold started while settling');
+assert.equal(pressAccepted({ downAt: settled, keyboard: false }, 1000, settled + 1), true, 'pointerdown right as it settled');
 assert.equal(pressAccepted({ downAt: null, keyboard: false }, 1000, settled + 50), false, 'click without own pointerdown');
 assert.equal(pressAccepted({ downAt: null, keyboard: true }, 1000, settled + 50), true, 'keyboard after settling');
 assert.equal(pressAccepted({ downAt: null, keyboard: true }, 1000, 1000 + 10), false, 'keyboard while settling');

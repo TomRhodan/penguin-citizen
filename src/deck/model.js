@@ -48,11 +48,12 @@ export const REBUILD_LOCK_MS = 600;
  * Whether a press gesture may fire, given when the grid was last rebuilt.
  *
  * A page change can move a different block under the finger (e.g. after
- * cycling the operator mode), so a press is dropped while the new grid is
- * settling, and also whenever its pointerdown happened before the rebuild or
- * on another element (`downAt === null`: e.g. a click iOS synthesises on the
- * new block under the lifted finger). Keyboard activation has no pointerdown;
- * it only respects the settle time.
+ * cycling the operator mode), so a pointer press counts only if its
+ * pointerdown happened on that very element after the new grid settled
+ * (`downAt >= rebuiltAt + lockMs`); a hold that started during the settle time
+ * is refused too. `downAt === null` (e.g. a click iOS synthesises on the new
+ * block under the lifted finger) never counts. Keyboard activation has no
+ * pointerdown; it only respects the settle time.
  *
  * `gesture`: `{ downAt: number|null, keyboard: boolean }`; times in ms of
  * `performance.now()`.
@@ -60,7 +61,7 @@ export const REBUILD_LOCK_MS = 600;
 export function pressAccepted(gesture, rebuiltAt, now, lockMs = REBUILD_LOCK_MS) {
   if (now - rebuiltAt < lockMs) return false;
   if (gesture.keyboard) return true;
-  return typeof gesture.downAt === 'number' && gesture.downAt >= rebuiltAt;
+  return typeof gesture.downAt === 'number' && gesture.downAt >= rebuiltAt + lockMs;
 }
 
 /** The telemetry state greys the deck unless the game is live. */

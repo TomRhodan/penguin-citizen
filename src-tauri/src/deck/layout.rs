@@ -286,19 +286,50 @@ mod tests {
         );
     }
 
-    /// Mode-changing buttons (master mode, operator mode) can switch the page under the
-    /// player's finger. Each sits in the same cell on every page that has it, and on every
-    /// other page that cell fires nothing, so a quick re-tap never lands on another action.
+    /// The game action a press of `block` fires, if any.
+    fn fired_action(block: &Block) -> Option<&str> {
+        if block.kind == BlockKind::Trigger {
+            return block.props.action.as_deref();
+        }
+        let def = block.props.field.as_deref().and_then(sc_field_catalog::field)?;
+        match (block.kind, def.access) {
+            (BlockKind::Toggle, Access::Toggle { action, .. }) => Some(action),
+            (BlockKind::Cycle, Access::Cycle { forward, .. }) => Some(forward),
+            _ => None,
+        }
+    }
+
+    /// Page-switching buttons change the operator or master mode (cycling them, or quantum
+    /// mode, which switches to Quantum Navigation): the page can change under the finger.
+    fn switches_page(block: &Block) -> bool {
+        block.kind == BlockKind::Trigger
+            && (matches!(
+                block.props.field.as_deref(),
+                Some("master_mode" | "operator_mode" | "qt_state")
+            ) || matches!(
+                block.props.action.as_deref(),
+                Some("v_master_mode_cycle" | "v_operator_mode_cycle_forward" | "v_set_quantum_mode")
+            ))
+    }
+
+    /// Actions a stray re-tap must never hit.
+    fn dangerous(action: &str) -> bool {
+        matches!(action, "v_emergency_exit" | "v_toggle_landing_system")
+            || ["eject", "jettison", "self_destruct"].iter().any(|w| action.contains(w))
+    }
+
+    fn covers(b: &Block, (x, y): (u8, u8)) -> bool {
+        (b.x..b.x + b.w).contains(&x) && (b.y..b.y + b.h).contains(&y)
+    }
+
+    /// Each page-switching button sits in the same cell on every page that has it, so a
+    /// quick re-tap after the page changed hits the same button again.
     #[test]
     fn mode_buttons_keep_their_cell_on_every_page() {
         let layout = default_layout();
-        let is_mode = |b: &Block| {
-            b.kind == BlockKind::Trigger
-                && matches!(b.props.field.as_deref(), Some("master_mode" | "operator_mode"))
-        };
         let mut cells: std::collections::BTreeMap<&str, (u8, u8, u8, u8)> = Default::default();
         for page in &layout.pages {
-            for block in page.blocks.iter().filter(|b| is_mode(b)) {
+            for block in page.blocks.iter().filter(|b| switches_page(b)) {
                 let action = block.props.action.as_deref().expect("mode trigger has an action");
                 let cell = (block.x, block.y, block.w, block.h);
                 let first = *cells.entry(action).or_insert(cell);
@@ -307,15 +338,14 @@ mod tests {
         }
         assert_eq!(
             cells.keys().copied().collect::<Vec<_>>(),
-            ["v_master_mode_cycle", "v_operator_mode_cycle_forward"]
+            ["v_master_mode_cycle", "v_operator_mode_cycle_forward", "v_set_quantum_mode"]
         );
-        let covers = |b: &Block, (x, y): (u8, u8)| {
-            (b.x..b.x + b.w).contains(&x) && (b.y..b.y + b.h).contains(&y)
-        };
+        // Master/operator mode cells fire nothing else on any page.
         for page in &layout.pages {
-            for (action, &(x, y, _, _)) in &cells {
+            for action in ["v_master_mode_cycle", "v_operator_mode_cycle_forward"] {
+                let (x, y, _, _) = cells[action];
                 for block in page.blocks.iter().filter(|b| covers(b, (x, y))) {
-                    let same = block.props.action.as_deref() == Some(*action);
+                    let same = block.props.action.as_deref() == Some(action);
                     let inert = matches!(block.kind, BlockKind::Value | BlockKind::Annunciator);
                     assert!(
                         same || inert,
@@ -336,6 +366,42 @@ mod tests {
                 "{name} lacks the operator mode button"
             );
         }
+    }
+
+    /// No page puts a dangerous action (emergency exit, gear, eject, jettison,
+    /// self-destruct) into a cell where any page has a page-switching button.
+    #[test]
+    fn no_dangerous_action_under_a_page_switch() {
+        let layout = default_layout();
+        let switching: Vec<(&str, &Block)> = layout
+            .pages
+            .iter()
+            .flat_map(|p| {
+                let name = p.name.as_str();
+                p.blocks.iter().filter(|b| switches_page(b)).map(move |b| (name, b))
+            })
+            .collect();
+        assert!(!switching.is_empty());
+        for page in &layout.pages {
+            for block in &page.blocks {
+                let Some(action) = fired_action(block).filter(|a| dangerous(a)) else {
+                    continue;
+                };
+                for (other, sw) in &switching {
+                    let overlap = (sw.x..sw.x + sw.w)
+                        .any(|x| (sw.y..sw.y + sw.h).any(|y| covers(block, (x, y))));
+                    assert!(
+                        !overlap,
+                        "page {}: `{}` ({action}) shares a cell with `{}` on {other}",
+                        page.name,
+                        block.id,
+                        sw.id
+                    );
+                }
+            }
+        }
+        assert!(dangerous("v_emergency_exit") && dangerous("v_jettison_volatile_cargo"));
+        assert!(!dangerous("v_atc_request"));
     }
 
     #[test]
