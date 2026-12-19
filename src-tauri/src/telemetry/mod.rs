@@ -17,7 +17,7 @@ pub mod user_cfg;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use sc_telemetry_client::stream::{self, ConnectionStatus, Dial, GameTask};
+use sc_telemetry_client::stream::{self, ConnectionStatus, Dial, GameTask, Receivers};
 use sc_telemetry_client::Passphrase;
 use sc_telemetry_proto::v1::TelemetryStreamResponse;
 use tauri::{AppHandle, Emitter};
@@ -42,6 +42,8 @@ pub enum TelemetryEvent {
     Frame(CockpitSnapshot),
 }
 
+/// Receives every UI event. It runs while the `Last` lock is held, so it must
+/// not call back into [`TelemetryManager`] (its locks are not reentrant).
 type Sink = Arc<dyn Fn(TelemetryEvent) + Send + Sync>;
 
 /// Rate limiter + dedupe for frame events, with a trailing flush so the last
@@ -116,6 +118,8 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 /// `Last` lock and only while `generation` is still current, so a forwarder
 /// that was aborted (abort is asynchronous) can't leak a stale value or
 /// event after `stop()` / a restart.
+///
+/// The sink must not call back into [`TelemetryManager`] (non-reentrant locks).
 struct Publisher {
     last: Arc<Mutex<Last>>,
     generation: u64,
@@ -135,17 +139,56 @@ impl Publisher {
         }
         true
     }
+
+    /// Whether this run is still the current one.
+    fn is_current(&self) -> bool {
+        lock(&self.last).generation == self.generation
+    }
 }
 
+/// A client task that is aborted when dropped (dropping a bare [`GameTask`]
+/// does not stop it). Owned by the supervisor task, so aborting the
+/// supervisor also ends every client it spawned.
+struct OwnedGame(GameTask);
+
+impl Drop for OwnedGame {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// Where the supervisor dials, kept for respawns.
+struct Target {
+    addr: String,
+    passphrase: Option<Passphrase>,
+}
+
+impl Target {
+    fn spawn(&self, after_rejection: bool) -> (OwnedGame, Receivers) {
+        let (senders, receivers) = stream::channels();
+        let game = OwnedGame(stream::spawn(
+            Dial {
+                addr: self.addr.clone(),
+                passphrase: self.passphrase.clone(),
+                after_rejection,
+                fast_until: None,
+            },
+            senders,
+        ));
+        (game, receivers)
+    }
+}
+
+/// The supervisor task (forwarder + the client it owns).
 struct Running {
-    game: GameTask,
-    forwarder: JoinHandle<()>,
+    task: JoinHandle<()>,
 }
 
 impl Running {
     fn abort(self) {
-        self.forwarder.abort();
-        self.game.abort();
+        // Dropping the supervisor's future drops its `OwnedGame`, which
+        // aborts the client.
+        self.task.abort();
     }
 }
 
@@ -169,6 +212,8 @@ pub struct TelemetryManager {
 impl TelemetryManager {
     /// Starts (or restarts) the client against the game endpoint and emits
     /// events through `app`.
+    ///
+    /// The sink must not call back into `TelemetryManager` (non-reentrant locks).
     pub fn start(&self, app: AppHandle, passphrase: &str) {
         let sink: Sink = Arc::new(move |ev| {
             let res = match ev {
@@ -222,19 +267,14 @@ impl TelemetryManager {
             .unwrap_or_else(|_| tauri::async_runtime::handle().inner().clone());
         let _guard = rt.enter();
 
-        let (senders, receivers) = stream::channels();
-        let game = stream::spawn(
-            Dial {
-                addr: addr.to_string(),
-                passphrase,
-                after_rejection: false,
-                fast_until: None,
-            },
-            senders,
-        );
-        let forwarder = tokio::spawn(forward(receivers.frames, receivers.status, publisher));
+        let target = Target {
+            addr: addr.to_string(),
+            passphrase,
+        };
+        let (game, receivers) = target.spawn(false);
+        let task = tokio::spawn(supervise(game, receivers, target, publisher));
         log::info!("telemetry: client started for {addr}");
-        control.run = Some(Running { game, forwarder });
+        control.run = Some(Running { task });
     }
 
     /// Stops the client and reports `Off`.
@@ -262,73 +302,145 @@ impl TelemetryManager {
     }
 }
 
-/// Bridges the client's watch channels to the UI: status immediately on
-/// change, frames through the [`FrameGate`]. Runs until aborted, superseded
-/// (generation changed) or the client task ends.
-async fn forward(
-    mut frames: watch::Receiver<Option<TelemetryStreamResponse>>,
-    mut status: watch::Receiver<ConnectionStatus>,
+/// Runs the forwarder over the client and keeps the connection alive across
+/// game restarts: after the game rejects the passphrase the SDK client stops
+/// dialling for good, so a fresh client is spawned (it waits
+/// [`stream::AUTH_RETRY_GAP`] first). The game picks up the right passphrase
+/// from USER.cfg on its next start; no user action is needed.
+///
+/// Never touches `TelemetryManager::control`; it only publishes through its
+/// own generation, so `stop()`/restart (which abort this task) can't race it.
+async fn supervise(
+    mut game: OwnedGame,
+    mut receivers: Receivers,
+    target: Target,
     publisher: Publisher,
 ) {
-    let mut sent_status: Option<TelemetryStatus> = None;
-    let mut gate = FrameGate::default();
+    let mut forwarder = Forwarder::new(publisher);
+    loop {
+        let exit = forwarder.run(receivers.frames, receivers.status).await;
+        if exit != Exit::Rejected || !forwarder.publisher.is_current() {
+            return;
+        }
+        drop(game); // aborts the rejected client
+        (game, receivers) = target.spawn(true);
+    }
+}
 
-    // Only log/emit when the *mapped* status changes: the client cycles
-    // Connecting/Disconnected on every retry while the game isn't running.
-    let mut on_status = |raw: &ConnectionStatus| -> bool {
-        let mapped = map_status(raw);
-        if sent_status == Some(mapped) {
+/// Why [`Forwarder::run`] returned.
+#[derive(Debug, PartialEq, Eq)]
+enum Exit {
+    /// The generation changed (`stop()` / restart).
+    Superseded,
+    /// The client task ended (its channels closed).
+    Ended,
+    /// The game refused the passphrase; this client will not dial again.
+    Rejected,
+}
+
+/// Bridges the client's watch channels to the UI: status immediately on
+/// change, frames through the [`FrameGate`]. Its status memory outlives one
+/// client, so a respawn after a rejection doesn't flicker or re-log.
+struct Forwarder {
+    publisher: Publisher,
+    sent_status: Option<TelemetryStatus>,
+}
+
+impl Forwarder {
+    fn new(publisher: Publisher) -> Self {
+        Self {
+            publisher,
+            sent_status: None,
+        }
+    }
+
+    /// Publishes the mapped status if it changed; `false` if superseded.
+    ///
+    /// Only logs/emits when the *mapped* status changes: the client cycles
+    /// Connecting/Disconnected on every retry while the game isn't running.
+    /// After a rejection, "wrong passphrase" stays until a session is live,
+    /// even though the respawned client goes through Connecting again.
+    fn on_status(&mut self, raw: &ConnectionStatus) -> bool {
+        let mut mapped = map_status(raw);
+        if mapped == TelemetryStatus::Waiting
+            && self.sent_status == Some(TelemetryStatus::WrongPassphrase)
+        {
+            mapped = TelemetryStatus::WrongPassphrase;
+        }
+        if self.sent_status == Some(mapped) {
             return true;
         }
-        sent_status = Some(mapped);
-        publisher.publish(|last| {
+        self.sent_status = Some(mapped);
+        self.publisher.publish(|last| {
             log::info!("telemetry: status {mapped:?} ({raw:?})");
             last.status = mapped;
             Some(TelemetryEvent::Status(mapped))
         })
-    };
-    if !on_status(&status.borrow_and_update()) {
-        return;
     }
 
-    loop {
-        let deadline = gate.deadline();
-        tokio::select! {
-            changed = status.changed() => {
-                // Either way the newest value is readable; a closed channel
-                // means the client task ended (e.g. after Unauthenticated).
-                let current = on_status(&status.borrow_and_update());
-                if changed.is_err() || !current {
-                    break;
-                }
-            }
-            changed = frames.changed() => {
-                if changed.is_err() {
-                    on_status(&status.borrow_and_update());
-                    break;
-                }
-                let snap = frames.borrow_and_update().as_ref().map(snapshot_from_frame);
-                let now = Instant::now();
-                let current = publisher.publish(|last| {
-                    last.snapshot = snap.clone();
-                    match snap {
-                        // No session: drop stale values, start fresh next session.
-                        None => {
-                            gate.reset();
-                            None
-                        }
-                        Some(snap) => gate.offer(snap, now).map(TelemetryEvent::Frame),
+    /// Forwards one client's channels until it is superseded, ends, or is
+    /// rejected.
+    async fn run(
+        &mut self,
+        mut frames: watch::Receiver<Option<TelemetryStreamResponse>>,
+        mut status: watch::Receiver<ConnectionStatus>,
+    ) -> Exit {
+        let mut gate = FrameGate::default();
+
+        if !self.on_status(&status.borrow_and_update()) {
+            return Exit::Superseded;
+        }
+        if *status.borrow() == ConnectionStatus::Unauthenticated {
+            return Exit::Rejected;
+        }
+
+        loop {
+            let deadline = gate.deadline();
+            tokio::select! {
+                changed = status.changed() => {
+                    // Either way the newest value is readable; a closed
+                    // channel means the client task ended.
+                    let raw = status.borrow_and_update().clone();
+                    if !self.on_status(&raw) {
+                        return Exit::Superseded;
                     }
-                });
-                if !current {
-                    break;
+                    if raw == ConnectionStatus::Unauthenticated {
+                        // The SDK client never dials again after this.
+                        return Exit::Rejected;
+                    }
+                    if changed.is_err() {
+                        return Exit::Ended;
+                    }
                 }
-            }
-            _ = sleep_until_opt(deadline), if deadline.is_some() => {
-                let current = publisher
-                    .publish(|_| gate.flush(Instant::now()).map(TelemetryEvent::Frame));
-                if !current {
-                    break;
+                changed = frames.changed() => {
+                    if changed.is_err() {
+                        let raw = status.borrow_and_update().clone();
+                        return if self.on_status(&raw) { Exit::Ended } else { Exit::Superseded };
+                    }
+                    let snap = frames.borrow_and_update().as_ref().map(snapshot_from_frame);
+                    let now = Instant::now();
+                    let current = self.publisher.publish(|last| {
+                        last.snapshot = snap.clone();
+                        match snap {
+                            // No session: drop stale values, start fresh next session.
+                            None => {
+                                gate.reset();
+                                None
+                            }
+                            Some(snap) => gate.offer(snap, now).map(TelemetryEvent::Frame),
+                        }
+                    });
+                    if !current {
+                        return Exit::Superseded;
+                    }
+                }
+                _ = sleep_until_opt(deadline), if deadline.is_some() => {
+                    let current = self
+                        .publisher
+                        .publish(|_| gate.flush(Instant::now()).map(TelemetryEvent::Frame));
+                    if !current {
+                        return Exit::Superseded;
+                    }
                 }
             }
         }
@@ -344,6 +456,7 @@ async fn sleep_until_opt(deadline: Option<Instant>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sc_telemetry_client::stream::AUTH_RETRY_GAP;
     use sc_telemetry_mock::{sample_frames, MockServer};
     use sc_telemetry_proto::v1::{ActorFrame, ActorVitals, Gauge};
     use tokio::sync::mpsc;
@@ -430,6 +543,15 @@ mod tests {
         }
     }
 
+    /// Runs a forwarder over manually driven channels.
+    fn spawn_forward(receivers: Receivers, publisher: Publisher) -> JoinHandle<Exit> {
+        tokio::spawn(async move {
+            Forwarder::new(publisher)
+                .run(receivers.frames, receivers.status)
+                .await
+        })
+    }
+
     fn drain(rx: &mut mpsc::UnboundedReceiver<(Instant, TelemetryEvent)>) -> Vec<TelemetryEvent> {
         let mut out = Vec::new();
         while let Ok((_, ev)) = rx.try_recv() {
@@ -443,11 +565,7 @@ mod tests {
         let (senders, receivers) = stream::channels();
         let (sink, mut rx) = collecting_sink();
         let last = Arc::new(Mutex::new(Last::default()));
-        let task = tokio::spawn(forward(
-            receivers.frames,
-            receivers.status,
-            publisher(&last, 0, sink),
-        ));
+        let task = spawn_forward(receivers, publisher(&last, 0, sink));
         let step = || tokio::time::sleep(Duration::from_millis(20));
         step().await;
         // Game not running: the client cycles through these on every retry.
@@ -477,11 +595,7 @@ mod tests {
         let (senders, receivers) = stream::channels();
         let (sink, mut rx) = collecting_sink();
         let last = Arc::new(Mutex::new(Last::default()));
-        let task = tokio::spawn(forward(
-            receivers.frames,
-            receivers.status,
-            publisher(&last, 0, sink),
-        ));
+        let task = spawn_forward(receivers, publisher(&last, 0, sink));
         senders.frames.send_replace(Some(health_frame(5.0)));
         tokio::time::sleep(Duration::from_millis(20)).await;
         assert!(last.lock().unwrap().snapshot.is_some());
@@ -575,6 +689,67 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn recovers_from_wrong_passphrase_without_restart() {
+        // The game was started with an old USER.cfg: it rejects our passphrase.
+        let mock = MockServer::builder()
+            .frames(sample_frames(200))
+            .interval(Duration::from_millis(20))
+            .passphrase("old-passphrase")
+            .start()
+            .await;
+        let manager = TelemetryManager::default();
+        let (sink, mut rx) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "our-passphrase", sink);
+        assert!(
+            wait_for(&mut rx, Duration::from_secs(3), |e| *e
+                == TelemetryEvent::Status(TelemetryStatus::WrongPassphrase))
+            .await,
+            "wrong passphrase not reported within 3 s"
+        );
+
+        // While retrying, the status stays "wrong passphrase" (no flicker).
+        tokio::time::sleep(AUTH_RETRY_GAP * 2 + Duration::from_millis(500)).await;
+        assert_eq!(drain(&mut rx), vec![], "status changed while retrying");
+        assert_eq!(manager.current().0, TelemetryStatus::WrongPassphrase);
+        assert!(
+            mock.counters().rejected_calls >= 2,
+            "client did not redial after the rejection: {:?}",
+            mock.counters()
+        );
+
+        // The game restarts with the right USER.cfg: we connect without start().
+        mock.reconfigure(|b| b.passphrase = Some("our-passphrase".into()));
+        assert!(
+            wait_for(&mut rx, Duration::from_secs(4), |e| *e
+                == TelemetryEvent::Status(TelemetryStatus::Connected))
+            .await,
+            "did not reconnect after the passphrase was accepted"
+        );
+        assert!(
+            wait_for(&mut rx, Duration::from_secs(2), |e| matches!(
+                e,
+                TelemetryEvent::Frame(_)
+            ))
+            .await,
+            "no frame after reconnect"
+        );
+
+        // stop() ends every client the retries spawned.
+        mock.reconfigure(|b| b.passphrase = Some("changed-again".into()));
+        manager.stop();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let before = mock.counters();
+        tokio::time::sleep(AUTH_RETRY_GAP * 2 + Duration::from_millis(500)).await;
+        let after = mock.counters();
+        assert_eq!(
+            (before.stream_opens, before.rejected_calls),
+            (after.stream_opens, after.rejected_calls),
+            "a client kept dialling after stop()"
+        );
+        assert_eq!(manager.current(), (TelemetryStatus::Off, None));
+    }
+
+    #[tokio::test]
     async fn mock_frames_are_throttled_to_5hz() {
         let frames: Vec<_> = (0..30).map(|i| health_frame(i as f32)).collect();
         let mock = MockServer::builder()
@@ -636,11 +811,7 @@ mod tests {
             generation: 7,
             ..Last::default()
         }));
-        let task = tokio::spawn(forward(
-            receivers.frames,
-            receivers.status,
-            publisher(&last, 7, sink),
-        ));
+        let task = spawn_forward(receivers, publisher(&last, 7, sink));
         tokio::time::sleep(Duration::from_millis(20)).await;
         assert_eq!(
             drain(&mut rx),

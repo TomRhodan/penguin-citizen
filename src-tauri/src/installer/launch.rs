@@ -334,14 +334,23 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
     }
 
     // --- Telemetry cvars (opt-in): best effort, must never fail or delay the launch ---
-    if config.telemetry_enabled {
+    // The note is shown in the launch console after the header below.
+    let telemetry_note = if config.telemetry_enabled {
         if let Some(pass) = config.telemetry_passphrase.as_deref() {
             let channels = crate::telemetry::user_cfg::apply_to_all_channels(&install_path, pass);
             log::info!("telemetry: USER.cfg updated for channels {:?}", channels);
+            Some(if channels.is_empty() {
+                "Telemetry:  skipped (no game channel folder found, or USER.cfg not writable - see debug.log)".to_string()
+            } else {
+                format!("Telemetry:  USER.cfg updated for {}", channels.join(", "))
+            })
         } else {
             log::warn!("telemetry enabled but no passphrase set; skipping USER.cfg update");
+            Some("Telemetry:  skipped (no passphrase set)".to_string())
         }
-    }
+    } else {
+        None
+    };
 
     // --- Log: Header for the launch console in the frontend ---
     let _ = app.emit("launch-log", "────────────────────────────────────────");
@@ -368,6 +377,9 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
     }
     let _ = app.emit("launch-log", &format!("Wine:       {}", wine.to_string_lossy()));
     let _ = app.emit("launch-log", &format!("Prefix:     {}", install_path));
+    if let Some(note) = &telemetry_note {
+        let _ = app.emit("launch-log", note);
+    }
 
     // --- Log: Determine and output Wine version ---
     let wine_version = Command::new(wine.to_string_lossy().as_ref())
