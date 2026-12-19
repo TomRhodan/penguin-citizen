@@ -9,6 +9,8 @@ pub mod settings;
 
 #[cfg(feature = "deck-demo")]
 pub mod demo;
+#[cfg(feature = "deck-demo")]
+pub mod demo_frames;
 
 pub mod access;
 pub mod pairing;
