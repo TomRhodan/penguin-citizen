@@ -64,16 +64,20 @@ impl AssetSource for TauriAssets {
 pub struct ConnInfo {
     pub peer: SocketAddr,
     /// The address the client dialled: by definition an IP of this machine.
-    pub local: SocketAddr,
+    /// `None` when the socket could not report it; such a connection is refused.
+    pub local: Option<SocketAddr>,
 }
 
 impl Connected<IncomingStream<'_, TcpListener>> for ConnInfo {
     fn connect_info(stream: IncomingStream<'_, TcpListener>) -> Self {
         let peer = *stream.remote_addr();
-        let local = stream
-            .io()
-            .local_addr()
-            .unwrap_or_else(|_| SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0)));
+        let local = match stream.io().local_addr() {
+            Ok(addr) => Some(addr),
+            Err(e) => {
+                log::warn!("deck: cannot read the local address of a connection from {peer}: {e}");
+                None
+            }
+        };
         Self { peer, local }
     }
 }
@@ -87,7 +91,7 @@ struct AppState {
     port: u16,
     shutdown: watch::Receiver<bool>,
     /// Every clone of the state (server task, sockets) holds one; `stop()` waits until all are gone.
-    live: mpsc::Sender<()>,
+    _live: mpsc::Sender<()>,
 }
 
 /// A running server. Dropping it also shuts the server down (without waiting).
@@ -99,6 +103,7 @@ pub struct ServerHandle {
 }
 
 impl ServerHandle {
+    #[cfg(test)]
     pub fn local_addr(&self) -> SocketAddr {
         self.addr
     }
@@ -151,7 +156,7 @@ pub async fn start(
         assets,
         port: addr.port(),
         shutdown: shutdown_rx.clone(),
-        live,
+        _live: live,
     };
     let app = router(state);
     let mut stop = shutdown_rx;
@@ -196,17 +201,29 @@ async fn guard(
     request: Request,
     next: Next,
 ) -> Response {
-    if !peer_allowed(conn.peer.ip()) {
-        log::warn!("deck: refused peer {}", conn.peer);
-        return forbidden();
-    }
     let host = request.headers().get(HOST).and_then(|h| h.to_str().ok());
     let public_host = state.settings.get().public_host;
-    if !host.is_some_and(|h| host_allowed(h, &[conn.local.ip()], public_host.as_deref())) {
-        log::warn!("deck: refused Host {host:?} from {}", conn.peer);
+    if !request_allowed(&conn, host, public_host.as_deref()) {
         return forbidden();
     }
     next.run(request).await
+}
+
+/// Peer and `Host` checks. Fails closed when the dialled address is unknown.
+fn request_allowed(conn: &ConnInfo, host: Option<&str>, public_host: Option<&str>) -> bool {
+    if !peer_allowed(conn.peer.ip()) {
+        log::warn!("deck: refused peer {}", conn.peer);
+        return false;
+    }
+    let Some(local) = conn.local else {
+        log::warn!("deck: refused {} (local address unknown)", conn.peer);
+        return false;
+    };
+    if !host.is_some_and(|h| host_allowed(h, &[local.ip()], public_host)) {
+        log::warn!("deck: refused Host {host:?} from {}", conn.peer);
+        return false;
+    }
+    true
 }
 
 async fn security_headers(request: Request, next: Next) -> Response {
@@ -278,7 +295,10 @@ async fn ws_upgrade(
 ) -> Response {
     let origin = headers.get(ORIGIN).and_then(|o| o.to_str().ok());
     let public_host = state.settings.get().public_host;
-    let ok = origin.is_some_and(|o| origin_allowed(o, &[conn.local.ip()], public_host.as_deref(), state.port));
+    let Some(local) = conn.local else {
+        return forbidden();
+    };
+    let ok = origin.is_some_and(|o| origin_allowed(o, &[local.ip()], public_host.as_deref(), state.port));
     if !ok {
         log::warn!("deck: refused WebSocket Origin {origin:?} from {}", conn.peer);
         return forbidden();
@@ -350,4 +370,20 @@ async fn close(mut socket: WebSocket, reason: &'static str) {
         reason: reason.into(),
     };
     let _ = tokio::time::timeout(Duration::from_secs(1), socket.send(Message::Close(Some(frame)))).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_local_address_is_refused() {
+        let peer: SocketAddr = "192.168.1.20:50000".parse().unwrap();
+        let local: SocketAddr = "192.168.1.5:2943".parse().unwrap();
+        let known = ConnInfo { peer, local: Some(local) };
+        assert!(request_allowed(&known, Some("192.168.1.5:2943"), None));
+        let unknown = ConnInfo { peer, local: None };
+        assert!(!request_allowed(&unknown, Some("192.168.1.5:2943"), None));
+        assert!(!request_allowed(&unknown, Some("0.0.0.0:2943"), None));
+    }
 }

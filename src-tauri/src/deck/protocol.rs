@@ -7,6 +7,7 @@
 //! with the complete field set and context.
 
 use std::collections::BTreeMap;
+use std::fmt;
 
 use sc_field_catalog::{Access, Kind};
 use serde::{Deserialize, Serialize};
@@ -19,8 +20,10 @@ use crate::telemetry::TelemetryStatus;
 
 pub const PROTOCOL_VERSION: u32 = 1;
 
-/// Client → server.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+const REDACTED: &str = "<redacted>";
+
+/// Client → server. `Debug` redacts the token and the pairing secret.
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ClientMsg {
     /// First message of a paired device.
@@ -41,8 +44,32 @@ pub enum ClientMsg {
     Page { name: String },
 }
 
-/// Server → client.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+impl fmt::Debug for ClientMsg {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Auth { .. } => f.debug_struct("Auth").field("token", &REDACTED).finish(),
+            Self::Pair { device_name, .. } => f
+                .debug_struct("Pair")
+                .field("secret_or_code", &REDACTED)
+                .field("device_name", device_name)
+                .finish(),
+            Self::Press {
+                press_id,
+                action,
+                hold_ms,
+            } => f
+                .debug_struct("Press")
+                .field("press_id", press_id)
+                .field("action", action)
+                .field("hold_ms", hold_ms)
+                .finish(),
+            Self::Page { name } => f.debug_struct("Page").field("name", name).finish(),
+        }
+    }
+}
+
+/// Server → client. `Debug` redacts the device token of `Paired`.
+#[derive(Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ServerMsg {
     Hello {
@@ -78,6 +105,48 @@ pub enum ServerMsg {
         press_id: String,
         status: PressStatus,
     },
+}
+
+impl fmt::Debug for ServerMsg {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Hello {
+                protocol,
+                layout,
+                fields,
+                actions,
+                status,
+                actions_enabled,
+            } => f
+                .debug_struct("Hello")
+                .field("protocol", protocol)
+                .field("layout", layout)
+                .field("fields", fields)
+                .field("actions", actions)
+                .field("status", status)
+                .field("actions_enabled", actions_enabled)
+                .finish(),
+            Self::Paired { device_id, .. } => f
+                .debug_struct("Paired")
+                .field("token", &REDACTED)
+                .field("device_id", device_id)
+                .finish(),
+            Self::AuthFailed { reason } => f.debug_struct("AuthFailed").field("reason", reason).finish(),
+            Self::Revoked => f.write_str("Revoked"),
+            Self::Status { status } => f.debug_struct("Status").field("status", status).finish(),
+            Self::Fields { values } => f.debug_struct("Fields").field("values", values).finish(),
+            Self::Context { page, context } => f
+                .debug_struct("Context")
+                .field("page", page)
+                .field("context", context)
+                .finish(),
+            Self::ActionResult { press_id, status } => f
+                .debug_struct("ActionResult")
+                .field("press_id", press_id)
+                .field("status", status)
+                .finish(),
+        }
+    }
 }
 
 /// Why authentication or pairing failed.
@@ -208,6 +277,38 @@ mod tests {
         .unwrap();
         assert_eq!(v, json!({"type": "auth_failed", "reason": "invalid_token"}));
         assert_eq!(serde_json::to_value(ServerMsg::Revoked).unwrap(), json!({"type": "revoked"}));
+    }
+
+    #[test]
+    fn debug_redacts_tokens_and_secrets() {
+        let texts = [
+            format!("{:?}", ClientMsg::Auth { token: "tok-SECRET".into() }),
+            format!(
+                "{:?}",
+                ClientMsg::Pair {
+                    secret_or_code: "code-SECRET".into(),
+                    device_name: "Tab".into()
+                }
+            ),
+            format!(
+                "{:?}",
+                ServerMsg::Paired {
+                    token: "tok-SECRET".into(),
+                    device_id: "dev-1".into()
+                }
+            ),
+        ];
+        for text in &texts {
+            assert!(!text.contains("SECRET"), "{text}");
+            assert!(text.contains("<redacted>"), "{text}");
+        }
+        assert!(texts[1].contains("Tab") && texts[2].contains("dev-1"), "{texts:?}");
+        let press = ClientMsg::Press {
+            press_id: "p1".into(),
+            action: "a".into(),
+            hold_ms: Some(5),
+        };
+        assert!(format!("{press:?}").contains("p1"));
     }
 
     #[test]

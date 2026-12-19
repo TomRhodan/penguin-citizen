@@ -2,8 +2,11 @@
 //! game contexts it is shown in. Built so a later editor can let users place
 //! blocks; phase 1 ships one default layout (`default_layout.json`).
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
+#[cfg(test)]
+use std::collections::HashSet;
 
+#[cfg(any(test, feature = "deck-demo"))]
 use sc_field_catalog::Access;
 use serde::{Deserialize, Serialize};
 
@@ -99,7 +102,6 @@ pub struct BlockProps {
 }
 
 /// The layout shipped with the app.
-#[cfg_attr(not(feature = "deck-demo"), allow(dead_code))] // used from Task 6
 pub fn default_layout() -> Layout {
     serde_json::from_str(include_str!("default_layout.json"))
         .expect("default_layout.json matches the layout schema")
@@ -107,8 +109,8 @@ pub fn default_layout() -> Layout {
 
 /// Checks a layout before it is served: known fields with the right access,
 /// triggers with an action, blocks inside the grid without overlap, unique
-/// page names and block ids.
-#[allow(dead_code)] // used from Task 6
+/// page names and block ids. (Phase 1 serves only the built-in layout, which a test validates.)
+#[cfg(test)]
 pub fn validate(layout: &Layout) -> Result<(), String> {
     let Grid { cols, rows } = layout.grid;
     if cols == 0 || rows == 0 {
@@ -149,6 +151,7 @@ pub fn validate(layout: &Layout) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(test)]
 fn validate_props(block: &Block) -> Result<(), String> {
     let field = match &block.props.field {
         Some(id) => {
@@ -183,7 +186,6 @@ fn validate_props(block: &Block) -> Result<(), String> {
 }
 
 /// Every catalog field the layout shows, deduplicated.
-#[allow(dead_code)] // used from Task 6
 pub fn field_ids(layout: &Layout) -> Vec<&str> {
     let ids: BTreeSet<&str> = blocks(layout)
         .filter_map(|b| b.props.field.as_deref())
@@ -193,7 +195,7 @@ pub fn field_ids(layout: &Layout) -> Vec<&str> {
 
 /// Every game action a block of the layout can fire: trigger actions plus the
 /// toggle/cycle actions of toggle and cycle fields. Deduplicated.
-#[cfg_attr(not(feature = "deck-demo"), allow(dead_code))] // used from Task 6
+#[cfg(any(test, feature = "deck-demo"))]
 pub fn action_names(layout: &Layout) -> Vec<&str> {
     let mut names = BTreeSet::new();
     for block in blocks(layout) {
@@ -216,7 +218,7 @@ pub fn action_names(layout: &Layout) -> Vec<&str> {
 }
 
 /// Trigger actions the layout sends with a measured hold. Deduplicated.
-#[cfg_attr(not(feature = "deck-demo"), allow(dead_code))] // used from Task 6
+#[cfg(any(test, feature = "deck-demo"))]
 pub fn held_action_names(layout: &Layout) -> Vec<&str> {
     let names: BTreeSet<&str> = blocks(layout)
         .filter(|b| b.kind == BlockKind::Trigger && b.props.hold)

@@ -32,6 +32,7 @@
   "deck.press.actions_disabled": "Aktionen ausgeschaltet",
   "deck.press.no_game": "Kein Spiel",
   "deck.press.duplicate": "Bereits gesendet",
+  "deck.press.expired": "Zu spät – nicht gesendet",
   "deck.press.error": "Fehler",
   "deck.press.timeout": "Keine Antwort",
   "deck.press.lost": "Verbindung verloren – nicht bestätigt",

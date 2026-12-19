@@ -31,7 +31,6 @@ impl FieldValue {
 
 /// Reads `ids` from `frame`. Ids that are absent from the frame or unknown
 /// to the catalog map to [`NO_DATA`].
-#[allow(dead_code)] // used from Task 6
 pub fn read_fields(frame: &TelemetryStreamResponse, ids: &[&str]) -> BTreeMap<String, FieldValue> {
     ids.iter()
         .map(|&id| {
@@ -115,13 +114,10 @@ fn on_off(on: bool) -> String {
 }
 
 /// Remembers what a client was last sent and reports only changes.
-#[allow(dead_code)] // used from Task 6
 #[derive(Debug, Default)]
 pub struct DeltaTracker {
     last: BTreeMap<String, FieldValue>,
 }
-
-#[allow(dead_code)] // used from Task 6
 impl DeltaTracker {
     pub fn new() -> Self {
         Self::default()

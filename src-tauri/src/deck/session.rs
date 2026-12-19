@@ -29,8 +29,13 @@ use crate::telemetry::{map_status, TelemetryStatus};
 pub const FIELD_INTERVAL: Duration = Duration::from_millis(100);
 /// A connected game that sent no frame for this long counts as stale.
 const STALE_AFTER: Duration = Duration::from_secs(5);
-/// A remote client must authenticate within this time.
-const AUTH_TIMEOUT: Duration = Duration::from_secs(300);
+/// A remote client must authenticate within this time. Long enough to type a
+/// pairing code; the pair screen reconnects on its own after a timeout.
+const AUTH_TIMEOUT: Duration = Duration::from_secs(60);
+/// A press still queued after this long is dropped unsent ([`PressStatus::Expired`]):
+/// the client stops waiting for it after a few seconds, and a re-tap must not end up
+/// as a second action in the game.
+pub(crate) const PRESS_MAX_AGE: Duration = Duration::from_secs(2);
 /// `last_seen` is saved at most this often per session.
 const LAST_SEEN_EVERY: Duration = Duration::from_secs(60);
 /// Gateway client id of the Cockpit window.
@@ -270,11 +275,18 @@ impl Hub {
 
     /// Redeems the offer (atomically, under the pairing lock) and stores a new device.
     fn pair(&self, secret_or_code: &str, device_name: &str) -> Result<(String, String), AuthFailure> {
-        let redeemed = self.pairing().redeem(secret_or_code, Utc::now());
+        let (redeemed, was_locked) = {
+            let mut pairing = self.pairing();
+            let was_locked = pairing.is_locked();
+            (pairing.redeem(secret_or_code, Utc::now()), was_locked)
+        };
         redeemed.map_err(|e| match e {
             PairError::Expired => AuthFailure::Expired,
             PairError::Locked => {
-                self.event(HubEvent::PairingLocked);
+                // Only the attempt that locks the offer reports it.
+                if !was_locked {
+                    self.event(HubEvent::PairingLocked);
+                }
                 AuthFailure::Locked
             }
             PairError::Invalid => AuthFailure::InvalidCode,
@@ -687,7 +699,13 @@ impl Session {
                 if !valid {
                     return self.send(action_result(press_id, PressStatus::Error)).await;
                 }
-                if let Err(err) = presses.try_send(Press { press_id, action, hold_ms }) {
+                let press = Press {
+                    press_id,
+                    action,
+                    hold_ms,
+                    queued_at: Instant::now(),
+                };
+                if let Err(err) = presses.try_send(press) {
                     // Queue full: refuse rather than stall; never retried.
                     let press = match err {
                         mpsc::error::TrySendError::Full(p) | mpsc::error::TrySendError::Closed(p) => p,
@@ -763,6 +781,8 @@ struct Press {
     press_id: String,
     action: String,
     hold_ms: Option<u32>,
+    /// When the session received it; see [`PRESS_MAX_AGE`].
+    queued_at: Instant,
 }
 
 fn action_result(press_id: String, status: PressStatus) -> ServerMsg {
@@ -778,9 +798,10 @@ impl Drop for EndGuard {
     }
 }
 
-/// Feeds one session's presses to the gateway in arrival order. Once the session has
-/// ended, presses not yet handed to the game are dropped, never sent; for paired
-/// devices it also re-checks, right before the game call, that the device still exists.
+/// Feeds one session's presses to the gateway in arrival order. Right before the game
+/// call it re-checks that the press is still wanted: once the session has ended or the
+/// paired device was removed, actions were switched off, or the press waited longer
+/// than [`PRESS_MAX_AGE`], it is dropped, never sent.
 async fn press_worker(
     hub: Arc<Hub>,
     client_id: String,
@@ -798,10 +819,21 @@ async fn press_worker(
                 None => break,
             },
         };
-        let status = if hub.settings.get().actions_enabled {
-            let still_wanted = || !*ended.borrow() && (!remote || hub.device_exists(&client_id));
+        let actions_enabled = || hub.settings.get().actions_enabled;
+        let status = if actions_enabled() {
+            let refuse = || {
+                if *ended.borrow() || (remote && !hub.device_exists(&client_id)) {
+                    Some(PressStatus::NotAvailable)
+                } else if !actions_enabled() {
+                    Some(PressStatus::ActionsDisabled)
+                } else if p.queued_at.elapsed() > PRESS_MAX_AGE {
+                    Some(PressStatus::Expired)
+                } else {
+                    None
+                }
+            };
             hub.gateway
-                .press_if(&client_id, &p.press_id, &p.action, p.hold_ms, still_wanted)
+                .press_if(&client_id, &p.press_id, &p.action, p.hold_ms, refuse)
                 .await
         } else {
             PressStatus::ActionsDisabled

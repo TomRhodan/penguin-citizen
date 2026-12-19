@@ -67,7 +67,6 @@ pub struct GameContext {
 
 /// Derives the context from one frame. Stateless: a seated frame without
 /// flight instruments counts as `VehicleAtmo`.
-#[allow(dead_code)] // used from Task 6
 pub fn context_from_frame(frame: &TelemetryStreamResponse) -> GameContext {
     let actor = frame.actor.as_ref();
     let dead = actor
@@ -148,7 +147,6 @@ fn seated_regime(vehicle: Option<&sc_telemetry_proto::v1::VehicleState>) -> Regi
 /// vehicle. Within a tier the best-matching rule wins: a matched operator
 /// mode outranks a matched role, which outranks a matched regime. Ties go to
 /// the earlier page.
-#[allow(dead_code)] // used from Task 6
 pub fn resolve_page(ctx: &GameContext, layout: &Layout) -> Option<String> {
     if ctx.regime == Regime::Unknown || ctx.dead {
         return None;

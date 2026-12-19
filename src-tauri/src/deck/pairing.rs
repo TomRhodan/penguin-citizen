@@ -120,6 +120,11 @@ impl Pairing {
         }
     }
 
+    /// Too many wrong attempts on the current offer; only a new offer unlocks.
+    pub fn is_locked(&self) -> bool {
+        self.offer.is_some() && self.failures >= MAX_FAILURES
+    }
+
     pub fn cancel(&mut self) {
         self.offer = None;
         self.failures = 0;
@@ -192,8 +197,10 @@ mod tests {
         let o = p.start(t0());
         for _ in 0..4 {
             assert_eq!(p.redeem("WRONG1", t0()), Err(PairError::Invalid));
+            assert!(!p.is_locked());
         }
         assert_eq!(p.redeem("WRONG1", t0()), Err(PairError::Locked));
+        assert!(p.is_locked());
         // even the right secret is refused now
         assert_eq!(p.redeem(&o.secret, t0()), Err(PairError::Locked));
     }

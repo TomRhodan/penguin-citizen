@@ -407,6 +407,49 @@ async fn queued_presses_after(end: impl AsyncFnOnce(&Rig, Ws)) {
 }
 
 #[tokio::test]
+async fn press_queued_too_long_expires_unsent() {
+    let rig = Rig::new().await;
+    let mut ws = rig.authed().await;
+    let gateway = rig.hub.gateway();
+    let turn = gateway.hold_turn().await;
+    send(&mut ws, json!({"type": "press", "press_id": "late", "action": "a"})).await;
+    // a stalled game call ahead of it: the press waits past the limit
+    tokio::time::sleep(super::session::PRESS_MAX_AGE + Duration::from_millis(300)).await;
+    drop(turn);
+    assert_eq!(
+        recv_type(&mut ws, "action_result").await,
+        json!({"type": "action_result", "press_id": "late", "status": "expired"})
+    );
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(rig.mock.counters().trigger_calls.is_empty(), "{:?}", rig.mock.counters().trigger_calls);
+
+    // a fresh press goes through as usual
+    send(&mut ws, json!({"type": "press", "press_id": "now", "action": "a"})).await;
+    assert_eq!(
+        recv_type(&mut ws, "action_result").await,
+        json!({"type": "action_result", "press_id": "now", "status": "ok"})
+    );
+}
+
+#[tokio::test]
+async fn actions_switched_off_while_queued_are_not_sent() {
+    let rig = Rig::new().await;
+    let mut ws = rig.authed().await;
+    let gateway = rig.hub.gateway();
+    let turn = gateway.hold_turn().await;
+    send(&mut ws, json!({"type": "press", "press_id": "p", "action": "a"})).await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    rig.store.update(|s| s.actions_enabled = false).unwrap();
+    drop(turn);
+    assert_eq!(
+        recv_type(&mut ws, "action_result").await,
+        json!({"type": "action_result", "press_id": "p", "status": "actions_disabled"})
+    );
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(rig.mock.counters().trigger_calls.is_empty());
+}
+
+#[tokio::test]
 async fn revoked_device_queued_presses_are_not_sent() {
     queued_presses_after(async |rig: &Rig, mut ws: Ws| {
         assert_eq!(rig.hub.revoke_device(&rig.device_id), Ok(true));
@@ -635,4 +678,15 @@ async fn hub_reports_pairing_lock() {
     }
     // the settings card learns about the lock so it can offer a new code
     assert_eq!(next_event(&mut events).await, HubEvent::PairingLocked);
+    // further attempts are refused, but the lock is announced only once
+    send(&mut ws, json!({"type": "pair", "secret_or_code": "WRONG2", "device_name": "x"})).await;
+    assert_eq!(
+        recv(&mut ws, WAIT).await,
+        Some(json!({"type": "auth_failed", "reason": "locked"}))
+    );
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(
+        matches!(events.try_recv(), Err(tokio::sync::broadcast::error::TryRecvError::Empty)),
+        "no second PairingLocked"
+    );
 }

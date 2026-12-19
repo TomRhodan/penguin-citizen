@@ -43,6 +43,9 @@ pub enum PressStatus {
     NoGame,
     /// This `(client, press_id)` was already seen; nothing was sent.
     Duplicate,
+    /// The press waited too long behind other presses; it was dropped unsent, because the
+    /// player has likely given up on it (a re-tap must not fire it twice).
+    Expired,
     /// The call failed or the game reported a failure.
     Error,
 }
@@ -124,6 +127,7 @@ impl ActionGateway {
 
     /// Sends one press to the game. At most one call is made, never a retry. The press id is
     /// recorded on entry, so a re-send while the first copy is still queued is a `Duplicate`.
+    #[cfg(test)]
     pub async fn press(
         &self,
         client_id: &str,
@@ -131,28 +135,28 @@ impl ActionGateway {
         action: &str,
         hold_ms: Option<u32>,
     ) -> PressStatus {
-        self.press_if(client_id, press_id, action, hold_ms, || true).await
+        self.press_if(client_id, press_id, action, hold_ms, || None).await
     }
 
-    /// Like [`press`](Self::press), but `still_wanted` is asked once this press has its turn,
-    /// right before the game is called. `false` drops the press unsent (`NotAvailable`):
-    /// the session ended or the device was revoked while the press was queued.
+    /// Like [`press`](Self::press), but `refuse` is asked once this press has its turn,
+    /// right before the game is called. `Some(status)` drops the press unsent with that
+    /// status (e.g. the session ended, actions were switched off or the press is too old).
     pub async fn press_if(
         &self,
         client_id: &str,
         press_id: &str,
         action: &str,
         hold_ms: Option<u32>,
-        still_wanted: impl FnOnce() -> bool,
+        refuse: impl FnOnce() -> Option<PressStatus>,
     ) -> PressStatus {
         if !self.first_sight(client_id, press_id) {
             log::info!("deck: duplicate press {press_id} from {client_id} ignored");
             return PressStatus::Duplicate;
         }
         let _turn = self.inner.gate.lock().await;
-        if !still_wanted() {
-            log::info!("deck: dropped queued press {press_id} of {client_id} (session gone)");
-            return PressStatus::NotAvailable;
+        if let Some(status) = refuse() {
+            log::info!("deck: dropped queued press {press_id} of {client_id} unsent ({status:?})");
+            return status;
         }
 
         // Read the session only after our turn, so it is the freshest one.
@@ -191,6 +195,7 @@ impl ActionGateway {
     }
 
     /// The game's allowlist; empty while there is no session or the game offers none.
+    #[cfg(test)]
     pub fn allowlist(&self) -> Vec<AllowedAction> {
         let Some(receivers) = self.receivers() else {
             return Vec::new();
@@ -376,10 +381,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn press_if_false_is_not_sent() {
+    async fn press_if_refused_is_not_sent() {
         let mock = mock().await;
         let gw = live(&mock).await;
-        assert_eq!(gw.press_if("c1", "p1", "a", None, || false).await, PressStatus::NotAvailable);
+        assert_eq!(
+            gw.press_if("c1", "p1", "a", None, || Some(PressStatus::Expired)).await,
+            PressStatus::Expired
+        );
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert!(mock.counters().trigger_calls.is_empty());
     }

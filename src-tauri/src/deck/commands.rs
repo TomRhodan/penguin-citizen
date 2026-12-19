@@ -215,7 +215,6 @@ impl DeckManager {
     }
 
     /// The hub, for the Cockpit window's local transport.
-    #[allow(dead_code)] // used by the Cockpit bridge (Task 8)
     pub fn hub(&self) -> &DeckHub {
         &self.hub
     }
