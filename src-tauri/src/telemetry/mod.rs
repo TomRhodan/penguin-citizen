@@ -229,7 +229,9 @@ struct Control {
 
 /// Owns the telemetry client task; held in Tauri state.
 ///
-/// Lock order: `control` before `last`. `control` is held across
+/// Lock order: `control` → `last` → the `session` watch (it is only ever sent
+/// while `last` is held, so the generation check is atomic with the publish).
+/// `control` is held across
 /// abort-old → spawn → store, so concurrent `start`/`stop` calls can't leak
 /// a client (dropping a `GameTask` does not stop it).
 pub struct TelemetryManager {
@@ -267,6 +269,11 @@ impl TelemetryManager {
 
     /// The live SDK session: `Some(receivers)` of the current client after
     /// every (re)spawn, `None` while stopped.
+    ///
+    /// Lock contract: the watch is sent under `last` (order `control` → `last`
+    /// → session watch). Consumers must never hold a `watch::Receiver::borrow()`
+    /// guard across any `TelemetryManager` call: clone the `Receivers` out of
+    /// the borrow first.
     // consumed by the deck server (Task 6)
     #[allow(dead_code)]
     pub fn session(&self) -> watch::Receiver<Option<Receivers>> {

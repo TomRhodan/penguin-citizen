@@ -1,10 +1,11 @@
 //! Demo mode (feature `deck-demo`): replaces the real game connection with
-//! RSI's mock telemetry server so the deck can be developed and shown without
+//! RSI's mock telemetry server (looping: after the last frame the stream ends and
+//! the client reconnects and replays, with a brief reconnect flicker) so the deck can be developed and shown without
 //! Star Citizen running. Enabled by `PENGUIN_DECK_DEMO=1`.
 
 use std::time::Duration;
 
-use sc_telemetry_mock::{sample_frames, ListActions, MockServer};
+use sc_telemetry_mock::{sample_frames, AfterFrames, ListActions, MockServer};
 use sc_telemetry_proto::v1::TriggerableAction;
 use tauri::{AppHandle, Manager};
 
@@ -16,9 +17,8 @@ pub const ENV: &str = "PENGUIN_DECK_DEMO";
 pub const PASSPHRASE: &str = "penguin-deck-demo";
 /// Gap between demo frames.
 const FRAME_INTERVAL: Duration = Duration::from_millis(100);
-/// Number of distinct frames; at 100 ms that is about an hour before the
-/// mock freezes on the last one (it has no loop mode).
-const FRAME_COUNT: usize = 36_000;
+/// Number of distinct frames; at 100 ms that is 3 minutes per loop.
+const FRAME_COUNT: usize = 1_800;
 
 /// Whether demo mode is requested.
 pub fn enabled() -> bool {
@@ -56,6 +56,7 @@ pub fn start(app: &AppHandle) {
         let mock = MockServer::builder()
             .frames(sample_frames(FRAME_COUNT))
             .interval(FRAME_INTERVAL)
+            .after_frames(AfterFrames::EndStream)
             .passphrase(PASSPHRASE)
             .list_actions(ListActions::Ok(demo_actions()))
             .start()
