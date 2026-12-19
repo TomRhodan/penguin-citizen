@@ -552,8 +552,13 @@ pub fn run() {
             app.manage(telemetry::TelemetryManager::default());
             let telemetry_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                let Ok(Some(cfg)) = config::load_config().await else {
-                    return;
+                let cfg = match config::load_config().await {
+                    Ok(Some(cfg)) => cfg,
+                    Ok(None) => return,
+                    Err(e) => {
+                        log::warn!("telemetry: config not loaded, not starting: {e}");
+                        return;
+                    }
                 };
                 if !cfg.telemetry_enabled {
                     return;

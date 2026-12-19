@@ -89,8 +89,10 @@ impl FrameGate {
     }
 }
 
-/// Last values, for a window that opens after events were sent.
+/// Last values (for a window that opens after events were sent), tagged with
+/// the generation of the run allowed to change them.
 struct Last {
+    generation: u64,
     status: TelemetryStatus,
     snapshot: Option<CockpitSnapshot>,
 }
@@ -98,9 +100,39 @@ struct Last {
 impl Default for Last {
     fn default() -> Self {
         Self {
+            generation: 0,
             status: TelemetryStatus::Off,
             snapshot: None,
         }
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A forwarder's handle on `Last` + sink. Every write/emit happens under the
+/// `Last` lock and only while `generation` is still current, so a forwarder
+/// that was aborted (abort is asynchronous) can't leak a stale value or
+/// event after `stop()` / a restart.
+struct Publisher {
+    last: Arc<Mutex<Last>>,
+    generation: u64,
+    sink: Sink,
+}
+
+impl Publisher {
+    /// Runs `f` on `Last` and emits what it returns. Returns `false` if this
+    /// run has been superseded (nothing written, nothing emitted).
+    fn publish(&self, f: impl FnOnce(&mut Last) -> Option<TelemetryEvent>) -> bool {
+        let mut last = lock(&self.last);
+        if last.generation != self.generation {
+            return false;
+        }
+        if let Some(ev) = f(&mut last) {
+            (self.sink)(ev);
+        }
+        true
     }
 }
 
@@ -109,11 +141,27 @@ struct Running {
     forwarder: JoinHandle<()>,
 }
 
+impl Running {
+    fn abort(self) {
+        self.forwarder.abort();
+        self.game.abort();
+    }
+}
+
+#[derive(Default)]
+struct Control {
+    run: Option<Running>,
+    sink: Option<Sink>,
+}
+
 /// Owns the telemetry client task; held in Tauri state.
+///
+/// Lock order: `control` before `last`. `control` is held across
+/// abort-old → spawn → store, so concurrent `start`/`stop` calls can't leak
+/// a client (dropping a `GameTask` does not stop it).
 #[derive(Default)]
 pub struct TelemetryManager {
-    running: Mutex<Option<Running>>,
-    sink: Mutex<Option<Sink>>,
+    control: Mutex<Control>,
     last: Arc<Mutex<Last>>,
 }
 
@@ -134,14 +182,35 @@ impl TelemetryManager {
     }
 
     fn start_with(&self, addr: &str, passphrase: &str, sink: Sink) {
-        self.abort_running();
-        *self.sink.lock().unwrap_or_else(|e| e.into_inner()) = Some(sink.clone());
+        let mut control = lock(&self.control);
+        if let Some(old) = control.run.take() {
+            old.abort();
+        }
+        control.sink = Some(sink.clone());
+
+        // New generation: the old run can no longer write; the previous
+        // session's snapshot is gone.
+        let generation = {
+            let mut last = lock(&self.last);
+            last.generation = last.generation.wrapping_add(1);
+            last.status = TelemetryStatus::Waiting;
+            last.snapshot = None;
+            last.generation
+        };
+        let publisher = Publisher {
+            last: self.last.clone(),
+            generation,
+            sink,
+        };
 
         let passphrase = match Passphrase::parse(passphrase) {
             Ok(p) => p,
             Err(e) => {
                 log::error!("telemetry: invalid passphrase: {e}");
-                self.publish_status(TelemetryStatus::WrongPassphrase, &sink);
+                publisher.publish(|last| {
+                    last.status = TelemetryStatus::WrongPassphrase;
+                    Some(TelemetryEvent::Status(TelemetryStatus::WrongPassphrase))
+                });
                 return;
             }
         };
@@ -162,85 +231,66 @@ impl TelemetryManager {
             },
             senders,
         );
-        let forwarder = tokio::spawn(forward(
-            receivers.frames,
-            receivers.status,
-            self.last.clone(),
-            sink,
-        ));
+        let forwarder = tokio::spawn(forward(receivers.frames, receivers.status, publisher));
         log::info!("telemetry: client started for {addr}");
-        *self.running.lock().unwrap_or_else(|e| e.into_inner()) =
-            Some(Running { game, forwarder });
+        control.run = Some(Running { game, forwarder });
     }
 
     /// Stops the client and reports `Off`.
     #[allow(dead_code)] // consumed by the telemetry commands in Task 4
     pub fn stop(&self) {
-        let was_running = self.abort_running();
-        let sink = self.sink.lock().unwrap_or_else(|e| e.into_inner()).take();
-        if was_running {
+        let mut control = lock(&self.control);
+        if let Some(old) = control.run.take() {
+            old.abort();
             log::info!("telemetry: client stopped");
         }
-        if let Some(sink) = sink {
-            self.publish_status(TelemetryStatus::Off, &sink);
-        }
+        let Some(sink) = control.sink.take() else {
+            return;
+        };
+        let mut last = lock(&self.last);
+        last.generation = last.generation.wrapping_add(1);
+        last.status = TelemetryStatus::Off;
+        last.snapshot = None;
+        // Emitted under the lock: no superseded forwarder can slip in after.
+        sink(TelemetryEvent::Status(TelemetryStatus::Off));
     }
 
     /// Last known status and snapshot.
     #[allow(dead_code)] // consumed by the telemetry commands in Task 4
     pub fn current(&self) -> (TelemetryStatus, Option<CockpitSnapshot>) {
-        let last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        let last = lock(&self.last);
         (last.status, last.snapshot.clone())
-    }
-
-    /// Aborts client + forwarder, if any. Returns whether something ran.
-    fn abort_running(&self) -> bool {
-        let running = self.running.lock().unwrap_or_else(|e| e.into_inner()).take();
-        match running {
-            Some(r) => {
-                r.forwarder.abort();
-                r.game.abort();
-                true
-            }
-            None => false,
-        }
-    }
-
-    fn publish_status(&self, status: TelemetryStatus, sink: &Sink) {
-        {
-            let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());
-            last.status = status;
-            last.snapshot = None;
-        }
-        sink(TelemetryEvent::Status(status));
     }
 }
 
 /// Bridges the client's watch channels to the UI: status immediately on
-/// change, frames through the [`FrameGate`]. Runs until aborted or the
-/// client task ends.
+/// change, frames through the [`FrameGate`]. Runs until aborted, superseded
+/// (generation changed) or the client task ends.
 async fn forward(
     mut frames: watch::Receiver<Option<TelemetryStreamResponse>>,
     mut status: watch::Receiver<ConnectionStatus>,
-    last: Arc<Mutex<Last>>,
-    sink: Sink,
+    publisher: Publisher,
 ) {
     let mut sent_status: Option<TelemetryStatus> = None;
     let mut gate = FrameGate::default();
 
     // Only log/emit when the *mapped* status changes: the client cycles
     // Connecting/Disconnected on every retry while the game isn't running.
-    let mut on_status = |raw: &ConnectionStatus| {
+    let mut on_status = |raw: &ConnectionStatus| -> bool {
         let mapped = map_status(raw);
         if sent_status == Some(mapped) {
-            return;
+            return true;
         }
         sent_status = Some(mapped);
-        log::info!("telemetry: status {mapped:?} ({raw:?})");
-        last.lock().unwrap_or_else(|e| e.into_inner()).status = mapped;
-        sink(TelemetryEvent::Status(mapped));
+        publisher.publish(|last| {
+            log::info!("telemetry: status {mapped:?} ({raw:?})");
+            last.status = mapped;
+            Some(TelemetryEvent::Status(mapped))
+        })
     };
-    on_status(&status.borrow_and_update());
+    if !on_status(&status.borrow_and_update()) {
+        return;
+    }
 
     loop {
         let deadline = gate.deadline();
@@ -248,8 +298,8 @@ async fn forward(
             changed = status.changed() => {
                 // Either way the newest value is readable; a closed channel
                 // means the client task ended (e.g. after Unauthenticated).
-                on_status(&status.borrow_and_update());
-                if changed.is_err() {
+                let current = on_status(&status.borrow_and_update());
+                if changed.is_err() || !current {
                     break;
                 }
             }
@@ -259,20 +309,27 @@ async fn forward(
                     break;
                 }
                 let snap = frames.borrow_and_update().as_ref().map(snapshot_from_frame);
-                last.lock().unwrap_or_else(|e| e.into_inner()).snapshot = snap.clone();
-                match snap {
-                    // No session: drop stale values, start fresh next session.
-                    None => gate.reset(),
-                    Some(snap) => {
-                        if let Some(out) = gate.offer(snap, Instant::now()) {
-                            sink(TelemetryEvent::Frame(out));
+                let now = Instant::now();
+                let current = publisher.publish(|last| {
+                    last.snapshot = snap.clone();
+                    match snap {
+                        // No session: drop stale values, start fresh next session.
+                        None => {
+                            gate.reset();
+                            None
                         }
+                        Some(snap) => gate.offer(snap, now).map(TelemetryEvent::Frame),
                     }
+                });
+                if !current {
+                    break;
                 }
             }
             _ = sleep_until_opt(deadline), if deadline.is_some() => {
-                if let Some(out) = gate.flush(Instant::now()) {
-                    sink(TelemetryEvent::Frame(out));
+                let current = publisher
+                    .publish(|_| gate.flush(Instant::now()).map(TelemetryEvent::Frame));
+                if !current {
+                    break;
                 }
             }
         }
@@ -366,6 +423,14 @@ mod tests {
         (sink, rx)
     }
 
+    fn publisher(last: &Arc<Mutex<Last>>, generation: u64, sink: Sink) -> Publisher {
+        Publisher {
+            last: last.clone(),
+            generation,
+            sink,
+        }
+    }
+
     fn drain(rx: &mut mpsc::UnboundedReceiver<(Instant, TelemetryEvent)>) -> Vec<TelemetryEvent> {
         let mut out = Vec::new();
         while let Ok((_, ev)) = rx.try_recv() {
@@ -382,8 +447,7 @@ mod tests {
         let task = tokio::spawn(forward(
             receivers.frames,
             receivers.status,
-            last.clone(),
-            sink,
+            publisher(&last, 0, sink),
         ));
         let step = || tokio::time::sleep(Duration::from_millis(20));
         step().await;
@@ -417,8 +481,7 @@ mod tests {
         let task = tokio::spawn(forward(
             receivers.frames,
             receivers.status,
-            last.clone(),
-            sink,
+            publisher(&last, 0, sink),
         ));
         senders.frames.send_replace(Some(health_frame(5.0)));
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -541,5 +604,105 @@ mod tests {
                 pair[1] - pair[0]
             );
         }
+    }
+
+    // ── fix round 1: restart / stop races ──
+
+    async fn started_with_frame(
+        manager: &TelemetryManager,
+        mock: &MockServer,
+    ) -> mpsc::UnboundedReceiver<(Instant, TelemetryEvent)> {
+        let (sink, mut rx) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "", sink);
+        assert!(
+            wait_for(&mut rx, Duration::from_secs(2), |e| matches!(
+                e,
+                TelemetryEvent::Frame(_)
+            ))
+            .await,
+            "no frame within 2 s"
+        );
+        rx
+    }
+
+    fn changing_mock() -> Vec<TelemetryStreamResponse> {
+        (0..200).map(|i| health_frame(i as f32 % 100.0)).collect()
+    }
+
+    #[tokio::test]
+    async fn superseded_forwarder_neither_writes_nor_emits() {
+        let (senders, receivers) = stream::channels();
+        let (sink, mut rx) = collecting_sink();
+        let last = Arc::new(Mutex::new(Last {
+            generation: 7,
+            ..Last::default()
+        }));
+        let task = tokio::spawn(forward(
+            receivers.frames,
+            receivers.status,
+            publisher(&last, 7, sink),
+        ));
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert_eq!(
+            drain(&mut rx),
+            vec![TelemetryEvent::Status(TelemetryStatus::Waiting)]
+        );
+
+        // stop()/restart bumped the generation, but the abort hasn't landed.
+        {
+            let mut l = last.lock().unwrap();
+            l.generation = 8;
+            l.status = TelemetryStatus::Off;
+        }
+        senders.status.send_replace(ConnectionStatus::Connected);
+        senders.frames.send_replace(Some(health_frame(5.0)));
+        tokio::time::sleep(Duration::from_millis(20)).await;
+
+        assert_eq!(drain(&mut rx), vec![], "stale run emitted");
+        let l = last.lock().unwrap();
+        assert_eq!((l.status, l.snapshot.clone()), (TelemetryStatus::Off, None));
+        drop(l);
+        assert!(task.is_finished(), "stale forwarder should exit");
+    }
+
+    #[tokio::test]
+    async fn restart_clears_previous_snapshot() {
+        let mock = MockServer::builder()
+            .frames(changing_mock())
+            .interval(Duration::from_millis(20))
+            .start()
+            .await;
+        let manager = TelemetryManager::default();
+        let _rx = started_with_frame(&manager, &mock).await;
+        assert!(manager.current().1.is_some());
+
+        let (sink, _rx2) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "", sink);
+        assert_eq!(manager.current(), (TelemetryStatus::Waiting, None));
+        manager.stop();
+    }
+
+    #[tokio::test]
+    async fn restart_silences_previous_run() {
+        let mock = MockServer::builder()
+            .frames(changing_mock())
+            .interval(Duration::from_millis(20))
+            .start()
+            .await;
+        let manager = TelemetryManager::default();
+        let mut old_rx = started_with_frame(&manager, &mock).await;
+        let mut new_rx = started_with_frame(&manager, &mock).await;
+        drain(&mut old_rx);
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!(drain(&mut old_rx), vec![], "old run still emitting");
+        assert!(!drain(&mut new_rx).is_empty(), "new run silent");
+        manager.stop();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(
+            drain(&mut new_rx),
+            vec![TelemetryEvent::Status(TelemetryStatus::Off)],
+            "nothing after Off"
+        );
+        assert_eq!(manager.current(), (TelemetryStatus::Off, None));
     }
 }
