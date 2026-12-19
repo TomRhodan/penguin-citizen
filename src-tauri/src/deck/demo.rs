@@ -9,6 +9,7 @@ use sc_telemetry_mock::{sample_frames, AfterFrames, ListActions, MockServer};
 use sc_telemetry_proto::v1::TriggerableAction;
 use tauri::{AppHandle, Manager};
 
+use crate::deck::layout::{action_names, default_layout, held_action_names};
 use crate::telemetry::TelemetryManager;
 
 /// Env var that switches demo mode on.
@@ -25,22 +26,20 @@ pub fn enabled() -> bool {
     std::env::var(ENV).is_ok_and(|v| v == "1")
 }
 
-/// Actions the demo game offers (all answer `Ok`; only the ping is holdable).
+/// Actions the demo game offers: every action the default layout can fire
+/// (all answer `Ok`), holdable where the layout sends a hold, so the demo
+/// deck has no disabled blocks.
 fn demo_actions() -> Vec<TriggerableAction> {
-    [
-        ("v_invoke_ping", "vehicle", true),
-        ("v_toggle_landing_system", "vehicle", false),
-        ("v_toggle_mining_mode", "vehicle", false),
-        ("v_toggle_scan_mode", "vehicle", false),
-        ("v_toggle_quantum_mode", "vehicle", false),
-    ]
-    .into_iter()
-    .map(|(name, category, holdable)| TriggerableAction {
-        action_name: name.to_owned(),
-        category: category.to_owned(),
-        holdable,
-    })
-    .collect()
+    let layout = default_layout();
+    let held = held_action_names(&layout);
+    action_names(&layout)
+        .into_iter()
+        .map(|name| TriggerableAction {
+            action_name: name.to_owned(),
+            category: "demo".to_owned(),
+            holdable: held.contains(&name),
+        })
+        .collect()
 }
 
 /// Keeps the mock alive for the whole app run.

@@ -49,6 +49,8 @@ clap = { version = "4", features = ["derive"] }
 # Pinned to the SDK tag; needs `protoc` at build time.
 sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+# Catalog of telemetry field display rules (labels, units, accessors, formatter).
+sc-field-catalog = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 # Demo mode for the Remote Deck (feature `deck-demo`); also a dev-dependency for tests.
 sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4", optional = true }
 
