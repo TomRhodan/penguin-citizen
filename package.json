@@ -16,7 +16,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "lint": "cargo clippy --manifest-path src-tauri/Cargo.toml --tests --all-targets -- -D warnings",
-    "test": "cargo test --manifest-path src-tauri/Cargo.toml"
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "check:deck": "node scripts/check-deck.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",

@@ -78,8 +78,16 @@ jobs:
       - name: Run clippy
         run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
 
+      # The Remote Deck demo mode (mock game) is compiled only with this feature.
+      - name: Run clippy (deck demo feature)
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --features deck-demo -- -D warnings
+
       - name: Build
         run: cargo build --manifest-path src-tauri/Cargo.toml
 
       - name: Run tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      # Plain Node, no npm dependencies: deck i18n keys and view-helper smoke test.
+      - name: Check Remote Deck UI
+        run: npm run check:deck
