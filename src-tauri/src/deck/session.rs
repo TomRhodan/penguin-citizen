@@ -166,6 +166,11 @@ impl DeckHub {
     }
 
     #[cfg(test)]
+    pub(crate) fn gateway(&self) -> ActionGateway {
+        self.inner.gateway.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn feed(&self) -> watch::Receiver<Feed> {
         self.inner.feed.clone()
     }
@@ -487,9 +492,14 @@ impl Session {
             self.last_seen_saved = Some(Instant::now()); // saved during auth
         }
         let (press_tx, press_rx) = mpsc::channel(PRESS_QUEUE);
+        // Tripped when `serve` returns for any reason: queued presses are then dropped.
+        let (ended_tx, ended) = watch::channel(false);
+        let _ended = EndGuard(ended_tx);
         tokio::spawn(press_worker(
             self.hub.clone(),
             self.client_id.clone(),
+            self.remote,
+            ended,
             press_rx,
             // Weak: once the session ends, the transport closes without waiting for a
             // press still in flight (its result is dropped; the press itself completes).
@@ -650,16 +660,40 @@ fn action_result(press_id: String, status: PressStatus) -> ServerMsg {
     ServerMsg::ActionResult { press_id, status }
 }
 
-/// Feeds one session's presses to the gateway in arrival order.
+/// Trips the session-ended signal when dropped (every exit path of `serve`).
+struct EndGuard(watch::Sender<bool>);
+
+impl Drop for EndGuard {
+    fn drop(&mut self) {
+        self.0.send_replace(true);
+    }
+}
+
+/// Feeds one session's presses to the gateway in arrival order. Once the session has
+/// ended, presses not yet handed to the game are dropped, never sent; for paired
+/// devices it also re-checks, right before the game call, that the device still exists.
 async fn press_worker(
     hub: Arc<Hub>,
     client_id: String,
+    remote: bool,
+    mut ended: watch::Receiver<bool>,
     mut presses: mpsc::Receiver<Press>,
     tx: mpsc::WeakSender<ServerMsg>,
 ) {
-    while let Some(p) = presses.recv().await {
+    loop {
+        let p = tokio::select! {
+            biased;
+            _ = ended.wait_for(|e| *e) => break,
+            p = presses.recv() => match p {
+                Some(p) => p,
+                None => break,
+            },
+        };
         let status = if hub.settings.get().actions_enabled {
-            hub.gateway.press(&client_id, &p.press_id, &p.action, p.hold_ms).await
+            let still_wanted = || !*ended.borrow() && (!remote || hub.device_exists(&client_id));
+            hub.gateway
+                .press_if(&client_id, &p.press_id, &p.action, p.hold_ms, still_wanted)
+                .await
         } else {
             PressStatus::ActionsDisabled
         };

@@ -387,6 +387,40 @@ async fn revoked_device_socket_closes_within_1s() {
     );
 }
 
+/// Queues presses behind a held gateway turn, ends the session with `end`, then
+/// releases the gateway: nothing may reach the game.
+async fn queued_presses_after(end: impl AsyncFnOnce(&Rig, Ws)) {
+    let rig = Rig::new().await;
+    let mut ws = rig.authed().await;
+    let gateway = rig.hub.gateway();
+    let turn = gateway.hold_turn().await;
+    for i in 0..5 {
+        send(&mut ws, json!({"type": "press", "press_id": format!("p{i}"), "action": "a"})).await;
+    }
+    // let the worker take p0 to the gate and queue the rest
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    end(&rig, ws).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    drop(turn);
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert!(rig.mock.counters().trigger_calls.is_empty(), "{:?}", rig.mock.counters().trigger_calls);
+}
+
+#[tokio::test]
+async fn revoked_device_queued_presses_are_not_sent() {
+    queued_presses_after(async |rig: &Rig, mut ws: Ws| {
+        assert_eq!(rig.hub.revoke_device(&rig.device_id), Ok(true));
+        assert_eq!(recv_type(&mut ws, "revoked").await, json!({"type": "revoked"}));
+        assert_closes(&mut ws, Duration::from_secs(1)).await;
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn disconnect_drops_queued_presses() {
+    queued_presses_after(async |_rig: &Rig, ws: Ws| drop(ws)).await;
+}
+
 #[tokio::test]
 async fn stop_closes_live_sockets() {
     let mut rig = Rig::new().await;

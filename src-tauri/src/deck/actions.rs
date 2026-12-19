@@ -131,11 +131,29 @@ impl ActionGateway {
         action: &str,
         hold_ms: Option<u32>,
     ) -> PressStatus {
+        self.press_if(client_id, press_id, action, hold_ms, || true).await
+    }
+
+    /// Like [`press`](Self::press), but `still_wanted` is asked once this press has its turn,
+    /// right before the game is called. `false` drops the press unsent (`NotAvailable`):
+    /// the session ended or the device was revoked while the press was queued.
+    pub async fn press_if(
+        &self,
+        client_id: &str,
+        press_id: &str,
+        action: &str,
+        hold_ms: Option<u32>,
+        still_wanted: impl FnOnce() -> bool,
+    ) -> PressStatus {
         if !self.first_sight(client_id, press_id) {
             log::info!("deck: duplicate press {press_id} from {client_id} ignored");
             return PressStatus::Duplicate;
         }
         let _turn = self.inner.gate.lock().await;
+        if !still_wanted() {
+            log::info!("deck: dropped queued press {press_id} of {client_id} (session gone)");
+            return PressStatus::NotAvailable;
+        }
 
         // Read the session only after our turn, so it is the freshest one.
         let Some(receivers) = self.receivers() else {
@@ -164,6 +182,12 @@ impl ActionGateway {
                 PressStatus::Error
             }
         }
+    }
+
+    /// Takes the gateway's turn, so presses queue behind it (tests only).
+    #[cfg(test)]
+    pub(crate) async fn hold_turn(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.inner.gate.lock().await
     }
 
     /// The game's allowlist; empty while there is no session or the game offers none.
@@ -349,6 +373,15 @@ mod tests {
         let (_tx, rx) = watch::channel(Some(receivers));
         let gw = ActionGateway::new(rx);
         assert_eq!(gw.press("c1", "p1", "a", None).await, PressStatus::NoGame);
+    }
+
+    #[tokio::test]
+    async fn press_if_false_is_not_sent() {
+        let mock = mock().await;
+        let gw = live(&mock).await;
+        assert_eq!(gw.press_if("c1", "p1", "a", None, || false).await, PressStatus::NotAvailable);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(mock.counters().trigger_calls.is_empty());
     }
 
     #[tokio::test]
