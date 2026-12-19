@@ -116,6 +116,14 @@ export async function renderAbout(container) {
               <a href="#" class="about-link" data-url="https://github.com/cig-oss/starcitizen-sdk">Star Citizen SDK</a>
               <span class="about-credit-desc">${t('about:desc.scSdk')}</span>
             </div>
+            <div class="about-credit-item">
+              <a href="#" class="about-link" data-url="https://github.com/cig-oss/sc-stardeck-plugin">StarDeck (v1.0.1)</a>
+              <span class="about-credit-desc">${t('about:desc.starDeck')}</span>
+            </div>
+            <div class="about-credit-item">
+              <a href="#" class="about-link" data-url="https://tabler.io/icons">Tabler Icons</a>
+              <span class="about-credit-desc">${t('about:desc.tablerIcons')}</span>
+            </div>
           </div>
         </div>
         <!-- Legal disclaimer: Penguin Citizen is not affiliated with CIG -->

@@ -23,6 +23,8 @@
   "desc.luftwerft": "SC Launcher Configurator",
   "desc.lugWiki": "Community knowledge base for Linux gaming",
   "desc.scSdk": "Star Citizen SDK by RSI/CIG, used under the Star Citizen Developer Terms and Licence (bundled as StarCitizen-Developer-Terms.txt, with the SDK notice in StarCitizen-SDK-NOTICE.txt). Not endorsed by RSI/CIG.",
+  "desc.starDeck": "Behaviour reference for context switching and page layout of the tablet control. Re-implemented, no code copied.",
+  "desc.tablerIcons": "Icons of the tablet control, MIT licence, © Paweł Kuna (licence text bundled as Tabler-Icons-LICENSE.txt).",
   "desc.disclaimer": "Star Citizen is a registered trademark of Cloud Imperium Games Corporation. Penguin Citizen is not affiliated with or endorsed by Cloud Imperium Games.",
   "desc.gpl": "GNU General Public License v3.0",
 
