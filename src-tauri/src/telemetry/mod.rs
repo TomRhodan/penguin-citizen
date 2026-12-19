@@ -46,6 +46,19 @@ pub enum TelemetryEvent {
 /// not call back into [`TelemetryManager`] (its locks are not reentrant).
 type Sink = Arc<dyn Fn(TelemetryEvent) + Send + Sync>;
 
+/// The sink that forwards events to the Tauri frontend.
+fn tauri_sink(app: AppHandle) -> Sink {
+    Arc::new(move |ev| {
+        let res = match ev {
+            TelemetryEvent::Status(s) => app.emit(EVENT_STATUS, s),
+            TelemetryEvent::Frame(f) => app.emit(EVENT_FRAME, f),
+        };
+        if let Err(e) = res {
+            log::warn!("telemetry: emit failed: {e}");
+        }
+    })
+}
+
 /// Rate limiter + dedupe for frame events, with a trailing flush so the last
 /// value of a burst is not lost.
 #[derive(Default)]
@@ -124,6 +137,7 @@ struct Publisher {
     last: Arc<Mutex<Last>>,
     generation: u64,
     sink: Sink,
+    session: Arc<SessionTx>,
 }
 
 impl Publisher {
@@ -137,6 +151,18 @@ impl Publisher {
         if let Some(ev) = f(&mut last) {
             (self.sink)(ev);
         }
+        true
+    }
+
+    /// Publishes the live client's receivers, unless this run has been
+    /// superseded. Checked and sent under the `Last` lock (like `stop()`), so
+    /// a stale run can't overwrite the `None` of a stop or the next run.
+    fn publish_session(&self, receivers: &Receivers) -> bool {
+        let last = lock(&self.last);
+        if last.generation != self.generation {
+            return false;
+        }
+        self.session.send_replace(Some(receivers.clone()));
         true
     }
 
@@ -192,6 +218,9 @@ impl Running {
     }
 }
 
+/// Sender half of the live-session channel.
+type SessionTx = watch::Sender<Option<Receivers>>;
+
 #[derive(Default)]
 struct Control {
     run: Option<Running>,
@@ -203,10 +232,22 @@ struct Control {
 /// Lock order: `control` before `last`. `control` is held across
 /// abort-old → spawn → store, so concurrent `start`/`stop` calls can't leak
 /// a client (dropping a `GameTask` does not stop it).
-#[derive(Default)]
 pub struct TelemetryManager {
     control: Mutex<Control>,
     last: Arc<Mutex<Last>>,
+    /// The live client's receivers (`None` while stopped / not spawned).
+    /// Only sent while holding `last`, with the run's generation checked.
+    session: Arc<SessionTx>,
+}
+
+impl Default for TelemetryManager {
+    fn default() -> Self {
+        Self {
+            control: Mutex::default(),
+            last: Arc::default(),
+            session: Arc::new(watch::channel(None).0),
+        }
+    }
 }
 
 impl TelemetryManager {
@@ -215,16 +256,21 @@ impl TelemetryManager {
     ///
     /// The sink must not call back into `TelemetryManager` (non-reentrant locks).
     pub fn start(&self, app: AppHandle, passphrase: &str) {
-        let sink: Sink = Arc::new(move |ev| {
-            let res = match ev {
-                TelemetryEvent::Status(s) => app.emit(EVENT_STATUS, s),
-                TelemetryEvent::Frame(f) => app.emit(EVENT_FRAME, f),
-            };
-            if let Err(e) = res {
-                log::warn!("telemetry: emit failed: {e}");
-            }
-        });
-        self.start_with(ENDPOINT, passphrase, sink);
+        self.start_with(ENDPOINT, passphrase, tauri_sink(app));
+    }
+
+    /// Like [`start`](Self::start) but against another endpoint (demo mode).
+    #[cfg_attr(not(feature = "deck-demo"), allow(dead_code))]
+    pub fn start_with_endpoint(&self, app: AppHandle, addr: &str, passphrase: &str) {
+        self.start_with(addr, passphrase, tauri_sink(app));
+    }
+
+    /// The live SDK session: `Some(receivers)` of the current client after
+    /// every (re)spawn, `None` while stopped.
+    // consumed by the deck server (Task 6)
+    #[allow(dead_code)]
+    pub fn session(&self) -> watch::Receiver<Option<Receivers>> {
+        self.session.subscribe()
     }
 
     fn start_with(&self, addr: &str, passphrase: &str, sink: Sink) {
@@ -241,12 +287,15 @@ impl TelemetryManager {
             last.generation = last.generation.wrapping_add(1);
             last.status = TelemetryStatus::Waiting;
             last.snapshot = None;
+            // The old client is gone (aborted above).
+            self.session.send_replace(None);
             last.generation
         };
         let publisher = Publisher {
             last: self.last.clone(),
             generation,
             sink,
+            session: self.session.clone(),
         };
 
         let passphrase = match Passphrase::parse(passphrase) {
@@ -272,6 +321,7 @@ impl TelemetryManager {
             passphrase,
         };
         let (game, receivers) = target.spawn(false);
+        publisher.publish_session(&receivers);
         let task = tokio::spawn(supervise(game, receivers, target, publisher));
         log::info!("telemetry: client started for {addr}");
         control.run = Some(Running { task });
@@ -289,6 +339,7 @@ impl TelemetryManager {
         };
         let mut last = lock(&self.last);
         last.generation = last.generation.wrapping_add(1);
+        self.session.send_replace(None);
         last.status = TelemetryStatus::Off;
         last.snapshot = None;
         // Emitted under the lock: no superseded forwarder can slip in after.
@@ -338,6 +389,10 @@ async fn supervise(
             return;
         }
         (game, receivers) = target.spawn(true);
+        // A superseded run must not publish; it is about to return anyway.
+        if !forwarder.publisher.publish_session(&receivers) {
+            return;
+        }
     }
 }
 
@@ -585,6 +640,7 @@ mod tests {
             last: last.clone(),
             generation,
             sink,
+            session: Arc::new(watch::channel(None).0),
         }
     }
 
@@ -921,5 +977,65 @@ mod tests {
             "nothing after Off"
         );
         assert_eq!(manager.current(), (TelemetryStatus::Off, None));
+    }
+
+    // ── session hub ──
+
+    #[tokio::test]
+    async fn session_is_some_after_start_and_none_after_stop() {
+        let mock = MockServer::builder()
+            .frames(sample_frames(20))
+            .passphrase("test-passphrase")
+            .start()
+            .await;
+        let manager = TelemetryManager::default();
+        let session = manager.session();
+        assert!(session.borrow().is_none());
+
+        let (sink, _rx) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "test-passphrase", sink);
+        assert!(session.borrow().is_some());
+
+        manager.stop();
+        assert!(session.borrow().is_none());
+    }
+
+    #[tokio::test]
+    async fn session_updates_after_rejection_respawn() {
+        let mock = MockServer::builder()
+            .frames(sample_frames(200))
+            .passphrase("old-passphrase")
+            .start()
+            .await;
+        let manager = TelemetryManager::default();
+        let mut session = manager.session();
+        let (sink, _rx) = collecting_sink();
+        manager.start_with(&mock.addr().to_string(), "our-passphrase", sink);
+        let first = session.borrow_and_update().clone().expect("initial session");
+
+        // The rejected client is replaced by a fresh one.
+        let changed = tokio::time::timeout(Duration::from_secs(5), session.changed()).await;
+        assert!(changed.is_ok(), "no respawn published within 5 s");
+        let second = session.borrow_and_update().clone().expect("respawned session");
+        assert!(!first.frames.same_channel(&second.frames));
+
+        manager.stop();
+        assert!(session.borrow().is_none());
+    }
+
+    #[tokio::test]
+    async fn superseded_run_does_not_publish_session() {
+        let last = Arc::new(Mutex::new(Last::default()));
+        let (sink, _rx) = collecting_sink();
+        let publisher = publisher(&last, 0, sink);
+        let mut session = publisher.session.subscribe();
+        let (_senders, receivers) = stream::channels();
+
+        assert!(publisher.publish_session(&receivers));
+        assert!(session.borrow_and_update().is_some());
+        lock(&last).generation = 1; // stop()/restart happened
+        publisher.session.send_replace(None);
+        assert!(!publisher.publish_session(&receivers));
+        assert!(session.borrow().is_none());
     }
 }

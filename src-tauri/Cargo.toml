@@ -49,6 +49,8 @@ clap = { version = "4", features = ["derive"] }
 # Pinned to the SDK tag; needs `protoc` at build time.
 sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+# Demo mode for the Remote Deck (feature `deck-demo`); also a dev-dependency for tests.
+sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4", optional = true }
 
 # Only pulled in for the `bp-extract` dev tool, never for the app itself:
 # it sits behind the `bp-extract` feature, which the binary requires.
@@ -66,6 +68,8 @@ devtools = ["tauri/devtools"]
 # Enables the bp-extract dev tool and its DataCore dependency. Off by default
 # so neither `cargo build` nor the release bundle ever compiles StarBreaker.
 bp-extract = ["dep:starbreaker-datacore"]
+# Remote Deck demo mode: PENGUIN_DECK_DEMO=1 feeds the deck from a mock game.
+deck-demo = ["dep:sc-telemetry-mock"]
 default = []
 
 [[bin]]

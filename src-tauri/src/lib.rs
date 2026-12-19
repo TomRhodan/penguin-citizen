@@ -552,25 +552,36 @@ pub fn run() {
             // the client only runs when the user opted in.
             app.manage(telemetry::TelemetryManager::default());
             let telemetry_handle = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
-                let cfg = match config::load_config().await {
-                    Ok(Some(cfg)) => cfg,
-                    Ok(None) => return,
-                    Err(e) => {
-                        log::warn!("telemetry: config not loaded, not starting: {e}");
+            // Demo mode replaces the real game connection entirely.
+            #[cfg(feature = "deck-demo")]
+            let demo = deck::demo::enabled();
+            #[cfg(not(feature = "deck-demo"))]
+            let demo = false;
+            #[cfg(feature = "deck-demo")]
+            if demo {
+                deck::demo::start(&telemetry_handle);
+            }
+            if !demo {
+                tauri::async_runtime::spawn(async move {
+                    let cfg = match config::load_config().await {
+                        Ok(Some(cfg)) => cfg,
+                        Ok(None) => return,
+                        Err(e) => {
+                            log::warn!("telemetry: config not loaded, not starting: {e}");
+                            return;
+                        }
+                    };
+                    if !cfg.telemetry_enabled {
                         return;
                     }
-                };
-                if !cfg.telemetry_enabled {
-                    return;
-                }
-                match cfg.telemetry_passphrase.as_deref() {
-                    Some(passphrase) => telemetry_handle
-                        .state::<telemetry::TelemetryManager>()
-                        .start(telemetry_handle.clone(), passphrase),
-                    None => log::warn!("telemetry: enabled but no passphrase stored, not starting"),
-                }
-            });
+                    match cfg.telemetry_passphrase.as_deref() {
+                        Some(passphrase) => telemetry_handle
+                            .state::<telemetry::TelemetryManager>()
+                            .start(telemetry_handle.clone(), passphrase),
+                        None => log::warn!("telemetry: enabled but no passphrase stored, not starting"),
+                    }
+                });
+            }
 
             // Restore window state in a separate thread.
             // The short delay (200ms) is needed so the window is fully

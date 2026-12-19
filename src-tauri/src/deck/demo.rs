@@ -1,0 +1,69 @@
+//! Demo mode (feature `deck-demo`): replaces the real game connection with
+//! RSI's mock telemetry server so the deck can be developed and shown without
+//! Star Citizen running. Enabled by `PENGUIN_DECK_DEMO=1`.
+
+use std::time::Duration;
+
+use sc_telemetry_mock::{sample_frames, ListActions, MockServer};
+use sc_telemetry_proto::v1::TriggerableAction;
+use tauri::{AppHandle, Manager};
+
+use crate::telemetry::TelemetryManager;
+
+/// Env var that switches demo mode on.
+pub const ENV: &str = "PENGUIN_DECK_DEMO";
+/// Fixed passphrase shared by the mock and the client.
+pub const PASSPHRASE: &str = "penguin-deck-demo";
+/// Gap between demo frames.
+const FRAME_INTERVAL: Duration = Duration::from_millis(100);
+/// Number of distinct frames; at 100 ms that is about an hour before the
+/// mock freezes on the last one (it has no loop mode).
+const FRAME_COUNT: usize = 36_000;
+
+/// Whether demo mode is requested.
+pub fn enabled() -> bool {
+    std::env::var(ENV).is_ok_and(|v| v == "1")
+}
+
+/// Actions the demo game offers (all answer `Ok`; only the ping is holdable).
+fn demo_actions() -> Vec<TriggerableAction> {
+    [
+        ("v_invoke_ping", "vehicle", true),
+        ("v_toggle_landing_system", "vehicle", false),
+        ("v_toggle_mining_mode", "vehicle", false),
+        ("v_toggle_scan_mode", "vehicle", false),
+        ("v_toggle_quantum_mode", "vehicle", false),
+    ]
+    .into_iter()
+    .map(|(name, category, holdable)| TriggerableAction {
+        action_name: name.to_owned(),
+        category: category.to_owned(),
+        holdable,
+    })
+    .collect()
+}
+
+/// Keeps the mock alive for the whole app run.
+struct DemoServer {
+    _mock: MockServer,
+}
+
+/// Starts the mock and points the telemetry manager at it. Replaces the
+/// normal telemetry start; call only when [`enabled`].
+pub fn start(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mock = MockServer::builder()
+            .frames(sample_frames(FRAME_COUNT))
+            .interval(FRAME_INTERVAL)
+            .passphrase(PASSPHRASE)
+            .list_actions(ListActions::Ok(demo_actions()))
+            .start()
+            .await;
+        let addr = mock.addr().to_string();
+        log::warn!("DEMO MODE: mock game telemetry on {addr}; no real game connection");
+        app.manage(DemoServer { _mock: mock });
+        app.state::<TelemetryManager>()
+            .start_with_endpoint(app.clone(), &addr, PASSPHRASE);
+    });
+}
