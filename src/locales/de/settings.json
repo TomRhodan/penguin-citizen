@@ -69,5 +69,10 @@
   "telemetry.openCockpit": "Cockpit öffnen",
   "telemetry.disclaimer": "Penguin Citizen ist ein unabhängiges Projekt und wird von RSI/CIG weder unterstützt noch ist es mit ihnen verbunden.",
   "telemetry.toggleFailed": "Telemetrie-Einstellung konnte nicht geändert werden: {{error}}",
-  "telemetry.openFailed": "Cockpit konnte nicht geöffnet werden: {{error}}"
+  "telemetry.openFailed": "Cockpit konnte nicht geöffnet werden: {{error}}",
+  "telemetry.status.error": "Status nicht verfügbar",
+  "telemetry.limitations": "Einschränkungen: Nach einem Star-Citizen-Update kann das hier aufhören zu funktionieren, denn RSI garantiert keine Kompatibilität zwischen Spielversionen.",
+  "telemetry.contact": "Support- und Datenschutzfragen:",
+  "telemetry.contactLink": "Penguin-Citizen-Issue-Tracker auf GitHub",
+  "telemetry.offHint": "Ausschalten beendet nur das Auslesen durch Penguin Citizen. Damit das Spiel keine Telemetrie mehr bereitstellt, schalte sie im Spiel unter Comms, FOIP, VR & Head Tracking → Game Telemetry aus."
 }

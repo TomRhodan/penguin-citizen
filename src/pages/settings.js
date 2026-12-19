@@ -33,6 +33,7 @@ import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml } from '../utils.js';
+import { logError } from '../utils/error-handler.js';
 import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateStaticHtml } from '../i18n.js';
 
 /** @type {Object|null} Current application configuration, loaded during rendering */
@@ -60,6 +61,8 @@ export function cleanupSettings() {
  * @param {HTMLElement} container - The container element to render into
  */
 export async function renderSettings(container) {
+  // A re-render (e.g. after a language switch) must not leak the old listener.
+  cleanupSettings();
   try {
     config = await invoke('load_config');
   } catch (e) {
@@ -86,7 +89,11 @@ const TELEMETRY_STATUS_KEYS = {
   connected: 'connected',
   stale: 'stale',
   wrong_passphrase: 'wrongPassphrase',
+  error: 'error',
 };
+
+/** Support / privacy contact required by the SDK licence (§4). */
+const TELEMETRY_CONTACT_URL = 'https://github.com/TomRhodan/penguin-citizen/issues';
 
 function setTelemetryStatus(status) {
   const el = document.getElementById('telemetry-status');
@@ -97,8 +104,10 @@ function setTelemetryStatus(status) {
 }
 
 /**
- * Loads the telemetry state, wires the toggle / cockpit button and keeps the
- * status line live via 'telemetry-status' events (unlistened in cleanupSettings).
+ * Wires the toggle / cockpit button, keeps the status line live via
+ * 'telemetry-status' events (unlistened in cleanupSettings) and loads the
+ * initial state. Like the Cockpit window, the listener is registered BEFORE
+ * the state is read, and an event seen first wins over the (older) read.
  */
 async function initTelemetrySection() {
   const gen = ++telemetryListenGen;
@@ -106,25 +115,10 @@ async function initTelemetrySection() {
   const openBtn = document.getElementById('btn-open-cockpit');
   if (!toggle) return;
 
-  try {
-    const state = await invoke('telemetry_get_state');
-    if (gen !== telemetryListenGen) return;
-    toggle.checked = state.enabled;
-    setTelemetryStatus(state.status);
-  } catch (e) {
-    setTelemetryStatus('off');
-  }
-
-  const unlisten = await listen('telemetry-status', (event) => {
-    setTelemetryStatus(event.payload);
-  });
-  if (gen !== telemetryListenGen) {
-    unlisten();
-  } else {
-    unlistenTelemetryStatus = unlisten;
-  }
-
+  // Handlers first (synchronously), so no click is lost while we await.
+  let toggledByUser = false;
   toggle.addEventListener('change', async () => {
+    toggledByUser = true;
     const wanted = toggle.checked;
     toggle.disabled = true;
     try {
@@ -150,6 +144,36 @@ async function initTelemetrySection() {
       showNotification(t('settings:telemetry.openFailed', { error: e }), 'error');
     }
   });
+
+  document.querySelectorAll('.telemetry-link[data-url]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      invoke('open_browser', { url: link.dataset.url }).catch((err) => logError(err, 'settings:open_browser'));
+    });
+  });
+
+  let eventSeen = false;
+  const unlisten = await listen('telemetry-status', (event) => {
+    eventSeen = true;
+    setTelemetryStatus(event.payload);
+  });
+  if (gen !== telemetryListenGen) {
+    // The page was left or re-rendered while listen() was pending.
+    unlisten();
+    return;
+  }
+  unlistenTelemetryStatus = unlisten;
+
+  try {
+    const state = await invoke('telemetry_get_state');
+    if (gen !== telemetryListenGen) return;
+    // A toggle during the read is newer than what we read.
+    if (!toggledByUser) toggle.checked = state.enabled;
+    if (!eventSeen) setTelemetryStatus(state.status);
+  } catch (e) {
+    logError(e, 'settings:telemetry_get_state');
+    if (gen === telemetryListenGen && !eventSeen) setTelemetryStatus('error');
+  }
 }
 
 /**
@@ -271,6 +295,9 @@ function renderAppSettings() {
     <div class="card">
       <h3>${t('settings:section.telemetry')}</h3>
       <p class="setting-hint">${t('settings:telemetry.description')}</p>
+      <p class="setting-hint">${t('settings:telemetry.limitations')}</p>
+      <p class="setting-hint">${t('settings:telemetry.contact')}
+        <a href="#" class="telemetry-link" data-url="${TELEMETRY_CONTACT_URL}">${t('settings:telemetry.contactLink')}</a></p>
       <div class="settings-group">
         <div class="setting-row">
           <label class="perf-toggle">
@@ -287,6 +314,7 @@ function renderAppSettings() {
           </div>
         </div>
       </div>
+      <p class="setting-hint">${t('settings:telemetry.offHint')}</p>
       <p class="setting-hint">${t('settings:telemetry.disclaimer')}</p>
     </div>
     <!-- Save button for path and log level changes -->
