@@ -54,5 +54,20 @@
   "notification.tokenRemoveFailed": "Token konnte nicht entfernt werden",
   "notification.enterToken": "Bitte gib einen Token ein",
   "notification.resetFailed": "Zuruecksetzen fehlgeschlagen: {{error}}",
-  "notification.resetting": "Wird zurueckgesetzt..."
+  "notification.resetting": "Wird zurueckgesetzt...",
+
+  "section.telemetry": "Spiel-Telemetrie",
+  "telemetry.description": "Liest den Status von Schiff und Charakter (z. B. Fahrzeugname, Geschwindigkeit, Gesundheit) aus der offiziellen Spiel-Telemetrie von Star Citizen und zeigt ihn in einem separaten Cockpit-Fenster an. Nur Anzeige. Die Daten bleiben auf diesem Computer und werden nirgendwohin gesendet.",
+  "telemetry.enable": "Spiel-Telemetrie aktivieren",
+  "telemetry.nextStart": "Wirkt beim nächsten Spielstart.",
+  "telemetry.statusLabel": "Status",
+  "telemetry.status.off": "Aus",
+  "telemetry.status.waiting": "Warte auf Spiel",
+  "telemetry.status.connected": "Verbunden",
+  "telemetry.status.stale": "Keine Daten",
+  "telemetry.status.wrongPassphrase": "Falsche Passphrase",
+  "telemetry.openCockpit": "Cockpit öffnen",
+  "telemetry.disclaimer": "Penguin Citizen ist ein unabhängiges Projekt und wird von RSI/CIG weder unterstützt noch ist es mit ihnen verbunden.",
+  "telemetry.toggleFailed": "Telemetrie-Einstellung konnte nicht geändert werden: {{error}}",
+  "telemetry.openFailed": "Cockpit konnte nicht geöffnet werden: {{error}}"
 }

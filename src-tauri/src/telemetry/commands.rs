@@ -1,0 +1,100 @@
+//! Tauri commands for the telemetry settings section (display only).
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
+
+use super::{CockpitSnapshot, TelemetryManager, TelemetryStatus};
+use crate::config::{self, AppConfig};
+
+/// What the settings page needs to render the telemetry section.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct TelemetryState {
+    pub enabled: bool,
+    pub status: TelemetryStatus,
+    pub snapshot: Option<CockpitSnapshot>,
+}
+
+/// Pure part of enabling/disabling: flips the flag and makes sure a passphrase
+/// exists once enabled. Disabling keeps the passphrase so re-enabling reuses it.
+fn apply_enabled(cfg: &mut AppConfig, enabled: bool) {
+    cfg.telemetry_enabled = enabled;
+    if enabled {
+        config::ensure_passphrase(cfg);
+    }
+}
+
+fn state_of(manager: &TelemetryManager, enabled: bool) -> TelemetryState {
+    let (status, snapshot) = manager.current();
+    TelemetryState { enabled, status, snapshot }
+}
+
+#[tauri::command]
+pub async fn telemetry_get_state(
+    manager: State<'_, TelemetryManager>,
+) -> Result<TelemetryState, String> {
+    let enabled = config::load_config()
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|c| c.telemetry_enabled)
+        .unwrap_or(false);
+    Ok(state_of(&manager, enabled))
+}
+
+#[tauri::command]
+pub async fn telemetry_set_enabled(
+    app: AppHandle,
+    manager: State<'_, TelemetryManager>,
+    enabled: bool,
+) -> Result<TelemetryState, String> {
+    let mut cfg = config::load_config()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "Configuration not found".to_string())?;
+    apply_enabled(&mut cfg, enabled);
+    let passphrase = cfg.telemetry_passphrase.clone();
+    config::save_config(cfg).await.map_err(|e| e.to_string())?;
+
+    if enabled {
+        let passphrase = passphrase.ok_or_else(|| "Passphrase missing".to_string())?;
+        manager.start(app.clone(), &passphrase);
+    } else {
+        manager.stop();
+    }
+    Ok(state_of(&app.state::<TelemetryManager>(), enabled))
+}
+
+/// Placeholder until Task 5 adds the Cockpit window.
+#[tauri::command]
+pub async fn open_cockpit_window(_app: AppHandle) -> Result<(), String> {
+    Err("Cockpit window not available yet".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_enabled_generates_passphrase_once() {
+        let mut cfg = AppConfig::default();
+        assert!(cfg.telemetry_passphrase.is_none());
+
+        apply_enabled(&mut cfg, true);
+        assert!(cfg.telemetry_enabled);
+        let first = cfg.telemetry_passphrase.clone().expect("passphrase");
+        assert_eq!(first.len(), 32);
+
+        apply_enabled(&mut cfg, false);
+        assert!(!cfg.telemetry_enabled);
+        assert_eq!(cfg.telemetry_passphrase.as_deref(), Some(first.as_str()));
+
+        apply_enabled(&mut cfg, true);
+        assert_eq!(cfg.telemetry_passphrase.as_deref(), Some(first.as_str()));
+    }
+
+    #[test]
+    fn disabling_fresh_config_creates_no_passphrase() {
+        let mut cfg = AppConfig::default();
+        apply_enabled(&mut cfg, false);
+        assert!(cfg.telemetry_passphrase.is_none());
+    }
+}

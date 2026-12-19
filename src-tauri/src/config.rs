@@ -400,7 +400,6 @@ impl Default for AppConfig {
 
 /// Returns the telemetry passphrase, generating (and storing in `cfg`) a
 /// 32-char hex one on first use. The caller is responsible for persisting `cfg`.
-#[allow(dead_code)] // consumed by the telemetry command in Task 4
 pub fn ensure_passphrase(cfg: &mut AppConfig) -> String {
     cfg.telemetry_passphrase
         .get_or_insert_with(|| uuid::Uuid::new_v4().simple().to_string())

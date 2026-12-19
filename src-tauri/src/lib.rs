@@ -599,6 +599,9 @@ pub fn run() {
             tauri::generate_handler![
                 // General commands
                 greet,
+                telemetry::commands::telemetry_get_state,
+                telemetry::commands::telemetry_set_enabled,
+                telemetry::commands::open_cockpit_window,
                 app_log,
                 get_log_file_path,
                 get_display_info,

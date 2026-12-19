@@ -39,7 +39,7 @@ import {
   cleanupLaunchProfiles,
 } from './pages/launch-profiles.js';
 import { renderEnvironments, cleanupEnvironments } from './pages/environments/index.js';
-import { renderSettings } from './pages/settings.js';
+import { renderSettings, cleanupSettings } from './pages/settings.js';
 import { renderAbout } from './pages/about.js';
 import { renderSetup } from './pages/setup.js';
 
@@ -59,7 +59,7 @@ const routes = {
     cleanup: cleanupLaunchProfiles,
   },
   environments: { render: renderEnvironments, cleanup: cleanupEnvironments },
-  settings: { render: renderSettings },
+  settings: { render: renderSettings, cleanup: cleanupSettings },
   about: { render: renderAbout },
 };
 

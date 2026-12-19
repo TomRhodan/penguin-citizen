@@ -29,6 +29,7 @@
  */
 
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml } from '../utils.js';
@@ -36,6 +37,20 @@ import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateSt
 
 /** @type {Object|null} Current application configuration, loaded during rendering */
 let config = null;
+
+/** @type {Function|null} Tauri unlisten handle for 'telemetry-status' */
+let unlistenTelemetryStatus = null;
+/** Bumped on every render/cleanup so a late `listen()` resolution can detect it is stale. */
+let telemetryListenGen = 0;
+
+/** Releases the telemetry event listener when leaving the settings page. */
+export function cleanupSettings() {
+  telemetryListenGen++;
+  if (typeof unlistenTelemetryStatus === 'function') {
+    unlistenTelemetryStatus();
+    unlistenTelemetryStatus = null;
+  }
+}
 
 /**
  * Renders the settings page into the provided container.
@@ -61,6 +76,80 @@ export async function renderSettings(container) {
   `;
 
   attachSettingsEventListeners();
+  initTelemetrySection();
+}
+
+/** Status values emitted by the backend (snake_case) -> locale key suffix. */
+const TELEMETRY_STATUS_KEYS = {
+  off: 'off',
+  waiting: 'waiting',
+  connected: 'connected',
+  stale: 'stale',
+  wrong_passphrase: 'wrongPassphrase',
+};
+
+function setTelemetryStatus(status) {
+  const el = document.getElementById('telemetry-status');
+  if (!el) return;
+  const key = TELEMETRY_STATUS_KEYS[status] || 'off';
+  el.textContent = t(`settings:telemetry.status.${key}`);
+  el.dataset.status = status;
+}
+
+/**
+ * Loads the telemetry state, wires the toggle / cockpit button and keeps the
+ * status line live via 'telemetry-status' events (unlistened in cleanupSettings).
+ */
+async function initTelemetrySection() {
+  const gen = ++telemetryListenGen;
+  const toggle = document.getElementById('setting-telemetry');
+  const openBtn = document.getElementById('btn-open-cockpit');
+  if (!toggle) return;
+
+  try {
+    const state = await invoke('telemetry_get_state');
+    if (gen !== telemetryListenGen) return;
+    toggle.checked = state.enabled;
+    setTelemetryStatus(state.status);
+  } catch (e) {
+    setTelemetryStatus('off');
+  }
+
+  const unlisten = await listen('telemetry-status', (event) => {
+    setTelemetryStatus(event.payload);
+  });
+  if (gen !== telemetryListenGen) {
+    unlisten();
+  } else {
+    unlistenTelemetryStatus = unlisten;
+  }
+
+  toggle.addEventListener('change', async () => {
+    const wanted = toggle.checked;
+    toggle.disabled = true;
+    try {
+      const state = await invoke('telemetry_set_enabled', { enabled: wanted });
+      toggle.checked = state.enabled;
+      setTelemetryStatus(state.status);
+      // The backend may have generated a passphrase; refresh our copy so a later
+      // "Save Settings" does not write stale telemetry fields back.
+      const fresh = await invoke('load_config');
+      if (fresh) config = fresh;
+    } catch (e) {
+      toggle.checked = !wanted;
+      showNotification(t('settings:telemetry.toggleFailed', { error: e }), 'error');
+    } finally {
+      toggle.disabled = false;
+    }
+  });
+
+  openBtn?.addEventListener('click', async () => {
+    try {
+      await invoke('open_cockpit_window');
+    } catch (e) {
+      showNotification(t('settings:telemetry.openFailed', { error: e }), 'error');
+    }
+  });
 }
 
 /**
@@ -177,6 +266,28 @@ function renderAppSettings() {
           </div>
         </div>
       </div>
+    </div>
+    <!-- Game Telemetry (display only): read-only values from the game's official telemetry stream -->
+    <div class="card">
+      <h3>${t('settings:section.telemetry')}</h3>
+      <p class="setting-hint">${t('settings:telemetry.description')}</p>
+      <div class="settings-group">
+        <div class="setting-row">
+          <label class="perf-toggle">
+            <input type="checkbox" id="setting-telemetry" />
+            <span class="toggle-label">${t('settings:telemetry.enable')}</span>
+            <span class="toggle-hint">${t('settings:telemetry.nextStart')}</span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">${t('settings:telemetry.statusLabel')}</span>
+          <div class="setting-input path-input-row">
+            <span id="telemetry-status" role="status" aria-live="polite">${t('settings:telemetry.status.off')}</span>
+            <button class="btn btn-secondary" id="btn-open-cockpit">${t('settings:telemetry.openCockpit')}</button>
+          </div>
+        </div>
+      </div>
+      <p class="setting-hint">${t('settings:telemetry.disclaimer')}</p>
     </div>
     <!-- Save button for path and log level changes -->
     <div class="settings-actions">

@@ -10,6 +10,7 @@
 //!
 //! Display only: nothing here triggers game actions.
 
+pub mod commands;
 pub mod snapshot;
 pub mod user_cfg;
 
@@ -237,7 +238,6 @@ impl TelemetryManager {
     }
 
     /// Stops the client and reports `Off`.
-    #[allow(dead_code)] // consumed by the telemetry commands in Task 4
     pub fn stop(&self) {
         let mut control = lock(&self.control);
         if let Some(old) = control.run.take() {
@@ -256,7 +256,6 @@ impl TelemetryManager {
     }
 
     /// Last known status and snapshot.
-    #[allow(dead_code)] // consumed by the telemetry commands in Task 4
     pub fn current(&self) -> (TelemetryStatus, Option<CockpitSnapshot>) {
         let last = lock(&self.last);
         (last.status, last.snapshot.clone())
