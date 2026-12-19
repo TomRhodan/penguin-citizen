@@ -179,6 +179,28 @@
 }
 .deck-banner[hidden] { display: none; }
 
+.deck-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+}
+.deck-hint__text { flex: 1; }
+.deck-hint__close {
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 20px;
+  cursor: pointer;
+}
+.deck-hint[hidden] { display: none; }
+
 /* ── Grid ───────────────────────────────────────────────────────────── */
 
 .deck-grid {
@@ -200,6 +222,12 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
+
+/* Right after a page change presses are ignored for a moment; the new page fades in meanwhile. */
+.deck-grid.is-settling > .deck-block {
+  animation: deck-settle 600ms ease-out;
+}
+@keyframes deck-settle { from { opacity: 0.4; } }
 
 /* Waiting/stale/off greys the whole deck. */
 .deck.is-inactive .deck-grid {
@@ -556,5 +584,6 @@ button.deck-block__face:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .deck-block__face,
   .deck-block__lamp,
-  .deck-block__spinner { animation: none !important; transition: none !important; }
+  .deck-block__spinner,
+  .deck-grid.is-settling > .deck-block { animation: none !important; transition: none !important; }
 }

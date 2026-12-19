@@ -18,7 +18,15 @@
 import { blockView, clampHold, createBlockEl, updateBlockEl } from './blocks.js';
 import { iconSvg } from './icons.js';
 import { t, setLanguage } from './i18n.js';
-import { applyManualPage, applyServerPage, isLive, newPressId, pageAfterHello } from './model.js';
+import {
+  REBUILD_LOCK_MS,
+  applyManualPage,
+  applyServerPage,
+  isLive,
+  newPressId,
+  pageAfterHello,
+  pressAccepted,
+} from './model.js';
 
 /** A press without an answer after this long shows "no response". */
 const PENDING_TIMEOUT_MS = 8000;
@@ -52,6 +60,9 @@ const state = {
 let transport = null;
 const ui = {};
 let built = { seq: -1, page: null };
+/** `performance.now()` of the last grid rebuild; see `pressAccepted`. */
+let rebuiltAt = -Infinity;
+let settleTimer = 0;
 const blockEls = new Map();
 let renderQueued = false;
 
@@ -99,12 +110,22 @@ function buildShell(root) {
   ui.banner.setAttribute('role', 'status');
   ui.banner.hidden = true;
 
+  ui.hint = el('div', 'deck-hint');
+  ui.hint.setAttribute('role', 'note');
+  ui.hint.hidden = true;
+  ui.hintText = el('span', 'deck-hint__text');
+  ui.hintClose = el('button', 'deck-hint__close', '×');
+  ui.hintClose.type = 'button';
+  ui.hintClose.title = t('deck.wake.dismiss');
+  ui.hintClose.setAttribute('aria-label', t('deck.wake.dismiss'));
+  ui.hint.append(ui.hintText, ui.hintClose);
+
   ui.grid = el('main', 'deck-grid');
   ui.grid.append(el('p', 'deck-grid__empty', t('deck.ui.loading')));
 
   ui.pair = buildPairScreen();
 
-  deck.append(header, ui.banner, ui.grid, ui.pair);
+  deck.append(header, ui.banner, ui.hint, ui.grid, ui.pair);
   root.replaceChildren(deck);
   ui.deck = deck;
 }
@@ -269,6 +290,12 @@ function renderGrid() {
       }),
     );
     built = { seq: state.helloSeq, page: page.name };
+    // Other blocks may now sit under the finger: presses wait until the grid
+    // settled (and it fades in meanwhile, as a cue).
+    rebuiltAt = performance.now();
+    ui.grid.classList.add('is-settling');
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => ui.grid.classList.remove('is-settling'), REBUILD_LOCK_MS);
   }
   const e = env();
   for (const { node, block } of blockEls.values()) {
@@ -304,7 +331,10 @@ function flash(blockId, status, text) {
   scheduleRender();
 }
 
-function onPress(blockId, which, holdMs) {
+function onPress(blockId, which, gesture) {
+  // A press that began before the page changed, or lands while the new page
+  // is settling, may have been meant for another block: drop it silently.
+  if (!pressAccepted(gesture, rebuiltAt, performance.now())) return;
   const entry = blockEls.get(blockId);
   if (!entry) return;
   const view = blockView(entry.block, env());
@@ -319,7 +349,7 @@ function onPress(blockId, which, holdMs) {
 
   const pressId = newPressId();
   const msg = { type: 'press', press_id: pressId, action };
-  if (view.hold) msg.hold_ms = clampHold(holdMs ?? 1);
+  if (view.hold) msg.hold_ms = clampHold(gesture.holdMs ?? 1);
   if (!transport.send(msg)) {
     flash(blockId, 'lost', t('deck.press.lost'));
     return;
@@ -431,6 +461,35 @@ function onState(conn) {
 }
 
 // ---------------------------------------------------------------------------
+// Wake hint
+// ---------------------------------------------------------------------------
+
+const HINT_STORE = 'penguin-deck.wake-hint-dismissed.';
+
+function hintDismissed(kind) {
+  try {
+    return localStorage.getItem(HINT_STORE + kind) === '1';
+  } catch {
+    return false; // storage blocked (private mode): show it, cannot remember
+  }
+}
+
+/** Shows one small, dismissible hint on keeping the screen on (remembered per kind). */
+function showWakeHint(kind) {
+  if (hintDismissed(kind)) return;
+  ui.hintText.textContent = t(`deck.wake.hint_${kind}`);
+  ui.hint.hidden = false;
+  ui.hintClose.onclick = () => {
+    ui.hint.hidden = true;
+    try {
+      localStorage.setItem(HINT_STORE + kind, '1');
+    } catch {
+      // not remembered; hidden for this visit
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
 
@@ -447,7 +506,7 @@ async function start() {
 
   if (!isTauri) {
     const { keepAwake, setupFullscreen } = await import('./wake.js');
-    keepAwake();
+    keepAwake(showWakeHint);
     setupFullscreen(ui.fullscreen);
   }
   render();

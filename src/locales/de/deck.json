@@ -42,6 +42,10 @@
   "deck.disabled.no_game": "Das Spiel läuft nicht oder bietet keine Aktionen an",
   "deck.disabled.not_offered": "Das Spiel bietet diese Aktion gerade nicht an",
 
+  "deck.wake.hint_ios": "Tipp: Zum Wachhalten die Seite über „Teilen → Zum Home-Bildschirm“ öffnen oder die Auto-Sperre ausschalten.",
+  "deck.wake.hint_failed": "Der Bildschirm kann nicht wach gehalten werden – bitte die automatische Bildschirmsperre des Geräts ausschalten.",
+  "deck.wake.dismiss": "Hinweis schließen",
+
   "deck.pair.title": "Tablet koppeln",
   "deck.pair.hint": "Öffne in Penguin Citizen unter Einstellungen → Tablet & Handy „Koppeln“ und gib den 6-stelligen Code ein – oder scanne den QR-Code.",
   "deck.pair.code": "Code",

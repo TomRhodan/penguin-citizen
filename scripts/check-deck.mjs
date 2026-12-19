@@ -40,6 +40,8 @@ for (const v of variants('src-tauri/src/telemetry/status.rs', 'TelemetryStatus')
 for (const v of variants('src-tauri/src/deck/protocol.rs', 'AuthFailure')) needed.add(`deck.pair.error.${v}`);
 // Keys the JS builds from variables.
 for (const k of ['deck.conn.connecting', 'deck.conn.open', 'deck.conn.closed', 'deck.press.timeout', 'deck.press.lost']) needed.add(k);
+// Wake hints (wake.js reports the kind; app.js shows `deck.wake.hint_${kind}`).
+for (const k of ['deck.wake.hint_ios', 'deck.wake.hint_failed', 'deck.wake.dismiss']) needed.add(k);
 
 const problems = [];
 for (const key of needed) {
@@ -102,7 +104,9 @@ console.log(`settings card: ${settingsNeeded.size} keys present in de and en (${
 // ---------------------------------------------------------------------------
 
 const { blockView, clampHold, barFraction } = await import('../src/deck/blocks.js');
-const { newPressId, applyServerPage, applyManualPage, pageAfterHello } = await import('../src/deck/model.js');
+const { newPressId, applyServerPage, applyManualPage, pageAfterHello, pressAccepted, REBUILD_LOCK_MS } = await import(
+  '../src/deck/model.js'
+);
 
 const hello = {
   type: 'hello',
@@ -187,5 +191,15 @@ assert.equal(applyServerPage(pv, 'SHIP', names).page, 'SELF', 'manual page stick
 assert.equal(applyServerPage(pv, null, names).page, 'SELF', 'null keeps the page');
 assert.deepEqual(applyServerPage(pv, 'PILOT', names), { page: 'PILOT', manual: false, serverPage: 'PILOT' });
 assert.equal(pageAfterHello({ page: 'GONE', manual: true, serverPage: 'SHIP' }, names).page, 'SHIP');
+
+// Presses around a grid rebuild (page switch) at t=1000.
+const settled = 1000 + REBUILD_LOCK_MS;
+assert.equal(pressAccepted({ downAt: 1000 + 50, keyboard: false }, 1000, 1000 + 100), false, 'inside the settle time');
+assert.equal(pressAccepted({ downAt: settled + 10, keyboard: false }, 1000, settled + 50), true, 'fresh tap after settling');
+assert.equal(pressAccepted({ downAt: 900, keyboard: false }, 1000, settled + 50), false, 'pointerdown before the rebuild');
+assert.equal(pressAccepted({ downAt: null, keyboard: false }, 1000, settled + 50), false, 'click without own pointerdown');
+assert.equal(pressAccepted({ downAt: null, keyboard: true }, 1000, settled + 50), true, 'keyboard after settling');
+assert.equal(pressAccepted({ downAt: null, keyboard: true }, 1000, 1000 + 10), false, 'keyboard while settling');
+assert.equal(pressAccepted({ downAt: 5, keyboard: false }, -Infinity, 10), true, 'no rebuild yet');
 
 console.log('smoke: view helpers OK');

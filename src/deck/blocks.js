@@ -137,7 +137,11 @@ function span(className, text) {
   return el;
 }
 
-/** Creates the element of one block. `handlers.press(blockId, action, holdMs?)`. */
+/**
+ * Creates the element of one block. `handlers.press(blockId, which, gesture)`:
+ * `which` is `main` or `back`; `gesture` is `{ downAt, keyboard, holdMs? }`
+ * (`downAt`: `performance.now()` of this element's pointerdown, or `null`).
+ */
 export function createBlockEl(block, handlers) {
   const el = document.createElement('div');
   el.className = `deck-block deck-block--${block.kind}`;
@@ -179,19 +183,44 @@ export function createBlockEl(block, handlers) {
     backBtn.type = 'button';
     backBtn.className = 'deck-block__back';
     backBtn.textContent = '◀';
+    const backDown = trackPointerDown(backBtn);
     backBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      handlers.press(block.id, 'back');
+      handlers.press(block.id, 'back', backDown.take(e));
     });
     el.append(backBtn);
   }
   return el;
 }
 
+/**
+ * Remembers when `node` itself last got a pointerdown, so a click can be
+ * traced to a gesture that started on this very element. `take(click)` returns
+ * the click's gesture and forgets the pointerdown.
+ */
+function trackPointerDown(node) {
+  let downAt = null;
+  node.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button === 0) downAt = performance.now();
+    },
+    { passive: true },
+  );
+  return {
+    take(click) {
+      const gesture = { downAt, keyboard: click.detail === 0 };
+      downAt = null;
+      return gesture;
+    },
+  };
+}
+
 /** Tap = one press on release; a holdable trigger measures the hold. */
 function wirePress(el, face, block, handlers) {
   if (!(block.kind === 'trigger' && block.props?.hold)) {
-    face.addEventListener('click', () => handlers.press(block.id, 'main'));
+    const down = trackPointerDown(face);
+    face.addEventListener('click', (e) => handlers.press(block.id, 'main', down.take(e)));
     return;
   }
   let downAt = null;
@@ -211,7 +240,8 @@ function wirePress(el, face, block, handlers) {
   face.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     if (face.getAttribute('aria-disabled') === 'true') {
-      handlers.press(block.id, 'main'); // shows the reason, sends nothing
+      // shows the reason, sends nothing
+      handlers.press(block.id, 'main', { downAt: performance.now(), keyboard: false });
       return;
     }
     face.setPointerCapture?.(e.pointerId);
@@ -221,15 +251,16 @@ function wirePress(el, face, block, handlers) {
   });
   face.addEventListener('pointerup', () => {
     if (downAt === null) return;
-    const held = performance.now() - downAt;
+    const started = downAt;
+    const held = performance.now() - started;
     reset();
-    handlers.press(block.id, 'main', clampHold(held));
+    handlers.press(block.id, 'main', { downAt: started, keyboard: false, holdMs: clampHold(held) });
   });
   // A cancelled gesture (scroll, system UI) is not a deliberate press.
   face.addEventListener('pointercancel', reset);
   // Keyboard activation (Enter/Space) has no pointer: one press with the shortest hold.
   face.addEventListener('click', (e) => {
-    if (e.detail === 0) handlers.press(block.id, 'main', 1);
+    if (e.detail === 0) handlers.press(block.id, 'main', { downAt: null, keyboard: true, holdMs: 1 });
   });
   face.addEventListener('contextmenu', (e) => e.preventDefault());
 }

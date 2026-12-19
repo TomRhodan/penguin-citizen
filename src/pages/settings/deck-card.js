@@ -583,6 +583,11 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
       const next = await invoke('deck_set_network', { bindAddr: bindAddr || null, port });
       applyState(next);
       refreshFirewall();
+      // The open QR code and URL point at the old address/port: show fresh ones.
+      if (alive && pairing) {
+        if (pairing.phase === 'active') startPairing();
+        else closePairingPanel(true);
+      }
       return true;
     } catch (e) {
       logError(e, 'settings:deck_set_network');

@@ -42,6 +42,10 @@
   "deck.disabled.no_game": "The game is not running or offers no actions",
   "deck.disabled.not_offered": "The game does not offer this action right now",
 
+  "deck.wake.hint_ios": "Tip: To keep the screen on, open this page via “Share → Add to Home Screen” or turn off Auto-Lock.",
+  "deck.wake.hint_failed": "The screen cannot be kept on – please turn off the device's auto-lock.",
+  "deck.wake.dismiss": "Dismiss hint",
+
   "deck.pair.title": "Pair this device",
   "deck.pair.hint": "In Penguin Citizen open Settings → Tablet & phone, press “Pair” and enter the 6-character code – or scan the QR code.",
   "deck.pair.code": "Code",
