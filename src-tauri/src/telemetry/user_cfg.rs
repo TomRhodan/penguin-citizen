@@ -6,19 +6,23 @@ use crate::sc_config::{sc_base_dir, validate_version};
 
 const KEY_ENABLED: &str = "server.game.telemetry.enabled";
 const KEY_PASSPHRASE: &str = "server.game.telemetry.passphrase";
+const KEY_ACTIONS: &str = "server.game.telemetry.trigger.actions.enabled";
 
-/// Upserts `server.game.telemetry.enabled = 1` and `.passphrase = <p>`.
+/// Upserts `server.game.telemetry.enabled = 1` and `.passphrase = <p>`, plus the
+/// actions cvar: `trigger.actions.enabled = 1` when `actions` is set; when not,
+/// an existing actions line is set to `0` and none is added.
 ///
 /// Keys are matched case-insensitively and whitespace-tolerant; matching lines
 /// are replaced in place (duplicates dropped), all other lines are kept as-is.
 /// The file's line ending (CRLF if any `\r\n` is present) is preserved.
-pub fn upsert_telemetry_lines(content: &str, passphrase: &str) -> String {
+pub fn upsert_telemetry_lines(content: &str, passphrase: &str, actions: bool) -> String {
     let eol = if content.contains("\r\n") { "\r\n" } else { "\n" };
     let new_enabled = format!("{KEY_ENABLED} = 1");
     let new_pass = format!("{KEY_PASSPHRASE} = {passphrase}");
+    let new_actions = format!("{KEY_ACTIONS} = {}", u8::from(actions));
 
     let mut out: Vec<String> = Vec::new();
-    let (mut seen_enabled, mut seen_pass) = (false, false);
+    let (mut seen_enabled, mut seen_pass, mut seen_actions) = (false, false, false);
     for raw in content.split('\n') {
         let line = raw.strip_suffix('\r').unwrap_or(raw);
         let key = line.split('=').next().unwrap_or("").trim().to_ascii_lowercase();
@@ -32,6 +36,11 @@ pub fn upsert_telemetry_lines(content: &str, passphrase: &str) -> String {
             if !seen_pass {
                 out.push(new_pass.clone());
                 seen_pass = true;
+            }
+        } else if has_eq && key == KEY_ACTIONS {
+            if !seen_actions {
+                out.push(new_actions.clone());
+                seen_actions = true;
             }
         } else {
             out.push(line.to_string());
@@ -47,6 +56,9 @@ pub fn upsert_telemetry_lines(content: &str, passphrase: &str) -> String {
     }
     if !seen_pass {
         out.push(new_pass);
+    }
+    if !seen_actions && actions {
+        out.push(new_actions);
     }
     let mut result = out.join(eol);
     result.push_str(eol);
@@ -79,14 +91,14 @@ fn list_channels(install_path: &str) -> Vec<String> {
     names
 }
 
-fn write_channel(install_path: &str, channel: &str, passphrase: &str) -> Result<(), String> {
+fn write_channel(install_path: &str, channel: &str, passphrase: &str, actions: bool) -> Result<(), String> {
     let cfg_path = sc_base_dir(install_path, channel)?.join("USER.cfg");
     let existing = match fs::read_to_string(&cfg_path) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(format!("read {}: {e}", cfg_path.display())),
     };
-    let updated = upsert_telemetry_lines(&existing, passphrase);
+    let updated = upsert_telemetry_lines(&existing, passphrase, actions);
     if updated != existing {
         fs::write(&cfg_path, updated).map_err(|e| format!("write {}: {e}", cfg_path.display()))?;
     }
@@ -97,10 +109,10 @@ fn write_channel(install_path: &str, channel: &str, passphrase: &str) -> Result<
 ///
 /// Returns the channel names written. Errors are logged, never returned, so a
 /// failure here can never block a game launch.
-pub fn apply_to_all_channels(install_path: &str, passphrase: &str) -> Vec<String> {
+pub fn apply_to_all_channels(install_path: &str, passphrase: &str, actions: bool) -> Vec<String> {
     let mut done = Vec::new();
     for channel in list_channels(install_path) {
-        match write_channel(install_path, &channel, passphrase) {
+        match write_channel(install_path, &channel, passphrase, actions) {
             Ok(()) => done.push(channel),
             Err(e) => log::warn!("telemetry: USER.cfg for {channel} not updated: {e}"),
         }
@@ -115,7 +127,7 @@ mod tests {
 
     #[test]
     fn adds_lines_to_empty() {
-        let out = upsert_telemetry_lines("", "abc");
+        let out = upsert_telemetry_lines("", "abc", false);
         assert!(out.contains("server.game.telemetry.enabled = 1"));
         assert!(out.contains("server.game.telemetry.passphrase = abc"));
     }
@@ -123,7 +135,7 @@ mod tests {
     #[test]
     fn replaces_existing_without_duplicates() {
         let inp = "r.graphicsRenderer = 1\r\nserver.game.telemetry.enabled=0\r\nSERVER.GAME.TELEMETRY.PASSPHRASE = old\r\n";
-        let out = upsert_telemetry_lines(inp, "new");
+        let out = upsert_telemetry_lines(inp, "new", false);
         assert_eq!(out.matches("telemetry.enabled").count(), 1);
         assert_eq!(out.to_lowercase().matches("telemetry.passphrase").count(), 1);
         assert!(out.contains("server.game.telemetry.enabled = 1"));
@@ -134,26 +146,26 @@ mod tests {
 
     #[test]
     fn idempotent() {
-        let once = upsert_telemetry_lines("a = 1\n", "p");
-        assert_eq!(upsert_telemetry_lines(&once, "p"), once);
+        let once = upsert_telemetry_lines("a = 1\n", "p", true);
+        assert_eq!(upsert_telemetry_lines(&once, "p", true), once);
     }
 
     #[test]
     fn appends_after_file_without_trailing_newline() {
-        let out = upsert_telemetry_lines("a = 1", "p");
+        let out = upsert_telemetry_lines("a = 1", "p", false);
         assert!(out.starts_with("a = 1\n"));
     }
 
     #[test]
     fn does_not_touch_similar_keys() {
-        let out = upsert_telemetry_lines("server.game.telemetry.trigger.actions.enabled = 0\n", "p");
+        let out = upsert_telemetry_lines("server.game.telemetry.trigger.actions.enabled = 0\n", "p", false);
         assert!(out.contains("server.game.telemetry.trigger.actions.enabled = 0\n"));
     }
 
     #[test]
     fn apply_skips_missing_sc_dir() {
         let tmp = tempfile::tempdir().unwrap();
-        assert!(apply_to_all_channels(tmp.path().to_str().unwrap(), "p").is_empty());
+        assert!(apply_to_all_channels(tmp.path().to_str().unwrap(), "p", false).is_empty());
     }
 
     #[test]
@@ -164,7 +176,7 @@ mod tests {
         fs::create_dir_all(sc.join("PTU")).unwrap();
         fs::write(sc.join("PTU/Data.p4k"), b"").unwrap();
         fs::create_dir_all(sc.join("not-a-channel")).unwrap();
-        let mut got = apply_to_all_channels(tmp.path().to_str().unwrap(), "pw1");
+        let mut got = apply_to_all_channels(tmp.path().to_str().unwrap(), "pw1", false);
         got.sort();
         assert_eq!(got, vec!["LIVE".to_string(), "PTU".to_string()]);
         for ch in ["LIVE", "PTU"] {
@@ -172,5 +184,36 @@ mod tests {
             assert!(c.contains("server.game.telemetry.passphrase = pw1"));
         }
         assert!(!sc.join("not-a-channel/USER.cfg").exists());
+    }
+
+    const ACTIONS_ON: &str = "server.game.telemetry.trigger.actions.enabled = 1";
+
+    #[test]
+    fn actions_line_added_when_enabled() {
+        let out = upsert_telemetry_lines("a = 1\n", "p", true);
+        assert!(out.contains(ACTIONS_ON));
+    }
+
+    #[test]
+    fn actions_line_zeroed_when_disabled_and_present() {
+        let inp = "Server.Game.Telemetry.Trigger.Actions.Enabled=1\nserver.game.telemetry.trigger.actions.enabled = 1\n";
+        let out = upsert_telemetry_lines(inp, "p", false);
+        assert_eq!(out.to_lowercase().matches("trigger.actions.enabled").count(), 1);
+        assert!(out.contains("server.game.telemetry.trigger.actions.enabled = 0"));
+        assert!(!out.contains(ACTIONS_ON));
+    }
+
+    #[test]
+    fn actions_line_not_added_when_disabled_and_absent() {
+        let out = upsert_telemetry_lines("a = 1\n", "p", false);
+        assert!(!out.contains("trigger.actions.enabled"));
+    }
+
+    #[test]
+    fn actions_line_keeps_crlf_and_is_idempotent() {
+        let once = upsert_telemetry_lines("a = 1\r\n", "p", true);
+        assert!(once.contains(&format!("{ACTIONS_ON}\r\n")));
+        assert!(!once.replace("\r\n", "").contains('\n'), "CRLF must be kept");
+        assert_eq!(upsert_telemetry_lines(&once, "p", true), once);
     }
 }

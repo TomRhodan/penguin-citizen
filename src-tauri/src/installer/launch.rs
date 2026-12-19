@@ -337,7 +337,8 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
     // The note is shown in the launch console after the header below.
     let telemetry_note = if config.telemetry_enabled {
         if let Some(pass) = config.telemetry_passphrase.as_deref() {
-            let channels = crate::telemetry::user_cfg::apply_to_all_channels(&install_path, pass);
+            let actions = crate::deck::settings::load().actions_enabled;
+            let channels = crate::telemetry::user_cfg::apply_to_all_channels(&install_path, pass, actions);
             log::info!("telemetry: USER.cfg updated for channels {:?}", channels);
             Some(if channels.is_empty() {
                 "Telemetry:  skipped (no game channel folder found, or USER.cfg not writable - see debug.log)".to_string()
