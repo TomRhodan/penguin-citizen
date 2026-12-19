@@ -172,6 +172,15 @@ fn build_state(
     }
 }
 
+/// The port as the UI sends it (any integer, so out-of-range input still gets `invalid_port`
+/// instead of Tauri's argument error).
+fn parse_port(port: i64) -> Result<u16, String> {
+    u16::try_from(port)
+        .ok()
+        .filter(|p| net::valid_port(*p))
+        .ok_or_else(|| code("invalid_port", port))
+}
+
 /// `bind_addr` from the UI: empty = automatic, else an IPv4 address of this PC.
 fn parse_bind_addr(input: Option<&str>, addresses: &[LanAddr]) -> Result<Option<IpAddr>, String> {
     let Some(text) = input.map(str::trim).filter(|t| !t.is_empty()) else {
@@ -344,9 +353,12 @@ pub async fn deck_set_enabled(
     } else {
         deck.hub.cancel_pairing();
     }
-    saved(deck.settings.update(|s| s.enabled = enabled))?;
+    let was_enabled = saved(deck.settings.update(|s| std::mem::replace(&mut s.enabled, enabled)))?;
     log::info!("deck: enabled = {enabled}");
-    apply_and_emit(&app, &deck).await;
+    // Already on and running: no restart (it would drop every connected tablet).
+    if !(enabled && was_enabled && deck.running().ok) {
+        apply_and_emit(&app, &deck).await;
+    }
     Ok(deck.state())
 }
 
@@ -367,11 +379,9 @@ pub async fn deck_set_network(
     app: AppHandle,
     deck: State<'_, DeckManager>,
     bind_addr: Option<String>,
-    port: u16,
+    port: i64,
 ) -> Result<DeckState, String> {
-    if !net::valid_port(port) {
-        return Err(code("invalid_port", port));
-    }
+    let port = parse_port(port)?;
     let bind_addr = parse_bind_addr(bind_addr.as_deref(), &net::lan_addresses())?;
     let before = deck.settings.get();
     saved(deck.settings.update(|s| {
@@ -493,6 +503,15 @@ mod tests {
     }
 
     #[test]
+    fn ui_port_input_is_range_checked() {
+        for bad in [0, 80, 1023, 65536, -1, i64::MAX] {
+            assert_eq!(parse_port(bad), Err("invalid_port".into()), "{bad}");
+        }
+        assert_eq!(parse_port(1024), Ok(1024));
+        assert_eq!(parse_port(65535), Ok(65535));
+    }
+
+    #[test]
     fn server_errors_map_to_codes() {
         assert_eq!(server_error_code("Port 2943 is already in use"), "port_in_use");
         assert_eq!(server_error_code("Port 2943 is not allowed (permission denied)"), "port_forbidden");
@@ -551,8 +570,11 @@ mod tests {
         // disabled: nothing runs
         assert_eq!(deck.apply_server(assets.clone()).await, ServerState::stopped());
 
-        // a port someone else holds
-        let blocker = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
+        // a port someone else holds. Not from the ephemeral range (port 0): once freed, an
+        // outgoing connection of a parallel test could take it as its local port.
+        let blocker = (20_000..32_000u16)
+            .find_map(|p| std::net::TcpListener::bind(("0.0.0.0", p)).ok())
+            .expect("a free port below the ephemeral range");
         let taken = blocker.local_addr().unwrap().port();
         deck.settings
             .update(|s| {

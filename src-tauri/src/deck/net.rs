@@ -243,6 +243,16 @@ pub fn ufw_conf_enabled(ufw_conf: &str) -> bool {
     })
 }
 
+/// Whether `/etc/default/ufw` lets incoming traffic through by default
+/// (`DEFAULT_INPUT_POLICY="ACCEPT"`).
+pub fn ufw_default_accepts(default_ufw: &str) -> bool {
+    default_ufw.lines().any(|line| {
+        line.trim()
+            .strip_prefix("DEFAULT_INPUT_POLICY=")
+            .is_some_and(|v| v.trim().trim_matches(['"', '\'']).eq_ignore_ascii_case("ACCEPT"))
+    })
+}
+
 /// Whether `firewall-cmd --list-ports` output (`2943/tcp 3000-3100/udp ...`) opens `port`/tcp.
 pub fn firewalld_ports_allow(list_ports: &str, port: u16) -> bool {
     list_ports.split_whitespace().any(|entry| {
@@ -290,7 +300,8 @@ pub async fn firewall_status(port: u16) -> FirewallStatus {
     }
     if program_exists("ufw") {
         let conf = tokio::fs::read_to_string("/etc/ufw/ufw.conf").await.unwrap_or_default();
-        if !ufw_conf_enabled(&conf) {
+        let defaults = tokio::fs::read_to_string("/etc/default/ufw").await.unwrap_or_default();
+        if !ufw_conf_enabled(&conf) || ufw_default_accepts(&defaults) {
             return FirewallStatus::OpenOrInactive;
         }
         let mut allowed = false;
@@ -644,6 +655,9 @@ mod tests {
         assert!(ufw_conf_enabled("# comment\nENABLED=yes\nLOGLEVEL=low\n"));
         assert!(!ufw_conf_enabled("ENABLED=no\n"));
         assert!(!ufw_conf_enabled(""));
+        assert!(ufw_default_accepts("# x\nDEFAULT_INPUT_POLICY=\"ACCEPT\"\n"));
+        assert!(!ufw_default_accepts("DEFAULT_INPUT_POLICY=\"DROP\"\n"));
+        assert!(!ufw_default_accepts(""));
     }
 
     #[test]
