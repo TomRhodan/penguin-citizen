@@ -317,14 +317,40 @@ async fn supervise(
     publisher: Publisher,
 ) {
     let mut forwarder = Forwarder::new(publisher);
+    let mut rejections: u32 = 0;
     loop {
         let exit = forwarder.run(receivers.frames, receivers.status).await;
         if exit != Exit::Rejected || !forwarder.publisher.is_current() {
             return;
         }
         drop(game); // aborts the rejected client
+        if std::mem::take(&mut forwarder.saw_connected) {
+            rejections = 0;
+        }
+        // Retrying the same passphrase only feeds the game's throttle: back
+        // off on top of the SDK's own AUTH_RETRY_GAP. No lock is held here,
+        // and an abort (stop/restart) during the sleep drops this future
+        // before anything is spawned.
+        let extra = rejection_backoff(rejections).saturating_sub(stream::AUTH_RETRY_GAP);
+        rejections = rejections.saturating_add(1);
+        tokio::time::sleep(extra).await;
+        if !forwarder.publisher.is_current() {
+            return;
+        }
         (game, receivers) = target.spawn(true);
     }
+}
+
+/// Upper bound for the gap between two rejected dials.
+const REJECTION_BACKOFF_MAX: Duration = Duration::from_secs(30);
+
+/// Total gap before redialling after the `n`-th consecutive rejection
+/// (0-based): 1 s, 2 s, 4 s, 8 s, 16 s, then 30 s. Includes the SDK's
+/// [`stream::AUTH_RETRY_GAP`].
+fn rejection_backoff(n: u32) -> Duration {
+    stream::AUTH_RETRY_GAP
+        .checked_mul(1u32.checked_shl(n).unwrap_or(u32::MAX))
+        .map_or(REJECTION_BACKOFF_MAX, |d| d.min(REJECTION_BACKOFF_MAX))
 }
 
 /// Why [`Forwarder::run`] returned.
@@ -344,6 +370,8 @@ enum Exit {
 struct Forwarder {
     publisher: Publisher,
     sent_status: Option<TelemetryStatus>,
+    /// A session went live since the supervisor last looked (resets backoff).
+    saw_connected: bool,
 }
 
 impl Forwarder {
@@ -351,6 +379,7 @@ impl Forwarder {
         Self {
             publisher,
             sent_status: None,
+            saw_connected: false,
         }
     }
 
@@ -371,6 +400,9 @@ impl Forwarder {
             return true;
         }
         self.sent_status = Some(mapped);
+        if mapped == TelemetryStatus::Connected {
+            self.saw_connected = true;
+        }
         self.publisher.publish(|last| {
             log::info!("telemetry: status {mapped:?} ({raw:?})");
             last.status = mapped;
@@ -466,6 +498,19 @@ mod tests {
             health: Some(health),
             ..Default::default()
         }
+    }
+
+    // ── rejection backoff ──
+
+    #[test]
+    fn rejection_backoff_doubles_up_to_30s() {
+        let secs = |n| rejection_backoff(n).as_secs();
+        assert_eq!(
+            [0, 1, 2, 3, 4, 5, 10, u32::MAX].map(secs),
+            [1, 2, 4, 8, 16, 30, 30, 30]
+        );
+        // The first retry adds nothing on top of the SDK's own gap.
+        assert_eq!(rejection_backoff(0), AUTH_RETRY_GAP);
     }
 
     // ── FrameGate ──
@@ -711,9 +756,11 @@ mod tests {
         tokio::time::sleep(AUTH_RETRY_GAP * 2 + Duration::from_millis(500)).await;
         assert_eq!(drain(&mut rx), vec![], "status changed while retrying");
         assert_eq!(manager.current().0, TelemetryStatus::WrongPassphrase);
-        assert!(
-            mock.counters().rejected_calls >= 2,
-            "client did not redial after the rejection: {:?}",
+        // Dials at ~0 s and ~1 s; the next waits 2 s (backoff), so not yet.
+        assert_eq!(
+            mock.counters().rejected_calls,
+            2,
+            "expected one redial after ~1 s and none during the 2 s backoff: {:?}",
             mock.counters()
         );
 
