@@ -1,17 +1,15 @@
-//! SC Game Telemetry prototype (display only).
+//! SC Game Telemetry connection.
 //!
 //! [`TelemetryManager`] runs RSI's `sc-telemetry-client` game task against the
-//! local game endpoint and forwards a throttled, display-only view of it as
-//! Tauri events:
-//! - `telemetry-status` ([`TelemetryStatus`]) — immediately, only when the
-//!   mapped status changes,
-//! - `telemetry-frame` ([`CockpitSnapshot`]) — at most every 200 ms and only
-//!   when the snapshot differs from the last one sent.
+//! local game endpoint. It emits `telemetry-status` ([`TelemetryStatus`]) to the
+//! settings page, immediately and only when the mapped status changes, and
+//! publishes the live SDK session ([`TelemetryManager::session`]) for the
+//! Remote Deck, which turns frames into deck fields.
 //!
-//! Display only: nothing here triggers game actions.
+//! Nothing here triggers game actions.
 
 pub mod commands;
-pub mod snapshot;
+pub mod status;
 pub mod user_cfg;
 
 use std::sync::{Arc, Mutex};
@@ -19,27 +17,20 @@ use std::time::Duration;
 
 use sc_telemetry_client::stream::{self, ConnectionStatus, Dial, GameTask, Receivers};
 use sc_telemetry_client::Passphrase;
-use sc_telemetry_proto::v1::TelemetryStreamResponse;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
-use tokio::time::Instant;
 
-pub use snapshot::{map_status, snapshot_from_frame, CockpitSnapshot, TelemetryStatus};
+pub use status::{map_status, TelemetryStatus};
 
 /// The game's telemetry endpoint (fixed by the game).
 pub const ENDPOINT: &str = "127.0.0.1:2942";
-/// Minimum gap between two `telemetry-frame` events (≤ 5 Hz).
-pub const FRAME_INTERVAL: Duration = Duration::from_millis(200);
-
 pub const EVENT_STATUS: &str = "telemetry-status";
-pub const EVENT_FRAME: &str = "telemetry-frame";
 
 /// What the forwarder hands to the UI.
 #[derive(Clone, Debug, PartialEq)]
 pub enum TelemetryEvent {
     Status(TelemetryStatus),
-    Frame(CockpitSnapshot),
 }
 
 /// Receives every UI event. It runs while the `Last` lock is held, so it must
@@ -49,68 +40,18 @@ type Sink = Arc<dyn Fn(TelemetryEvent) + Send + Sync>;
 /// The sink that forwards events to the Tauri frontend.
 fn tauri_sink(app: AppHandle) -> Sink {
     Arc::new(move |ev| {
-        let res = match ev {
-            TelemetryEvent::Status(s) => app.emit(EVENT_STATUS, s),
-            TelemetryEvent::Frame(f) => app.emit(EVENT_FRAME, f),
-        };
-        if let Err(e) = res {
+        let TelemetryEvent::Status(s) = ev;
+        if let Err(e) = app.emit(EVENT_STATUS, s) {
             log::warn!("telemetry: emit failed: {e}");
         }
     })
 }
 
-/// Rate limiter + dedupe for frame events, with a trailing flush so the last
-/// value of a burst is not lost.
-#[derive(Default)]
-struct FrameGate {
-    last_emit: Option<Instant>,
-    last_sent: Option<CockpitSnapshot>,
-    pending: Option<CockpitSnapshot>,
-}
-
-impl FrameGate {
-    /// Offers a new snapshot; returns it if it should be emitted now.
-    fn offer(&mut self, snap: CockpitSnapshot, now: Instant) -> Option<CockpitSnapshot> {
-        if self.last_sent.as_ref() == Some(&snap) {
-            self.pending = None;
-            return None;
-        }
-        self.pending = Some(snap);
-        self.flush(now)
-    }
-
-    /// When a held-back snapshot becomes due, if any.
-    fn deadline(&self) -> Option<Instant> {
-        self.pending.as_ref()?;
-        Some(self.last_emit.map_or_else(Instant::now, |t| t + FRAME_INTERVAL))
-    }
-
-    /// Emits the held-back snapshot once it is due.
-    fn flush(&mut self, now: Instant) -> Option<CockpitSnapshot> {
-        self.pending.as_ref()?;
-        if self.last_emit.is_some_and(|t| now < t + FRAME_INTERVAL) {
-            return None;
-        }
-        let snap = self.pending.take()?;
-        self.last_emit = Some(now);
-        self.last_sent = Some(snap.clone());
-        Some(snap)
-    }
-
-    /// The session ended: forget what was sent so the next session's first
-    /// frame goes out even if it equals the old one.
-    fn reset(&mut self) {
-        self.last_sent = None;
-        self.pending = None;
-    }
-}
-
-/// Last values (for a window that opens after events were sent), tagged with
-/// the generation of the run allowed to change them.
+/// Last status (for a page that opens after events were sent), tagged with
+/// the generation of the run allowed to change it.
 struct Last {
     generation: u64,
     status: TelemetryStatus,
-    snapshot: Option<CockpitSnapshot>,
 }
 
 impl Default for Last {
@@ -118,7 +59,6 @@ impl Default for Last {
         Self {
             generation: 0,
             status: TelemetryStatus::Off,
-            snapshot: None,
         }
     }
 }
@@ -274,8 +214,6 @@ impl TelemetryManager {
     /// → session watch). Consumers must never hold a `watch::Receiver::borrow()`
     /// guard across any `TelemetryManager` call: clone the `Receivers` out of
     /// the borrow first.
-    // consumed by the deck server (Task 6)
-    #[allow(dead_code)]
     pub fn session(&self) -> watch::Receiver<Option<Receivers>> {
         self.session.subscribe()
     }
@@ -287,13 +225,11 @@ impl TelemetryManager {
         }
         control.sink = Some(sink.clone());
 
-        // New generation: the old run can no longer write; the previous
-        // session's snapshot is gone.
+        // New generation: the old run can no longer write.
         let generation = {
             let mut last = lock(&self.last);
             last.generation = last.generation.wrapping_add(1);
             last.status = TelemetryStatus::Waiting;
-            last.snapshot = None;
             // The old client is gone (aborted above).
             self.session.send_replace(None);
             last.generation
@@ -348,15 +284,13 @@ impl TelemetryManager {
         last.generation = last.generation.wrapping_add(1);
         self.session.send_replace(None);
         last.status = TelemetryStatus::Off;
-        last.snapshot = None;
         // Emitted under the lock: no superseded forwarder can slip in after.
         sink(TelemetryEvent::Status(TelemetryStatus::Off));
     }
 
-    /// Last known status and snapshot.
-    pub fn current(&self) -> (TelemetryStatus, Option<CockpitSnapshot>) {
-        let last = lock(&self.last);
-        (last.status, last.snapshot.clone())
+    /// Last known status.
+    pub fn status(&self) -> TelemetryStatus {
+        lock(&self.last).status
     }
 }
 
@@ -377,7 +311,7 @@ async fn supervise(
     let mut forwarder = Forwarder::new(publisher);
     let mut rejections: u32 = 0;
     loop {
-        let exit = forwarder.run(receivers.frames, receivers.status).await;
+        let exit = forwarder.run(receivers.status).await;
         if exit != Exit::Rejected || !forwarder.publisher.is_current() {
             return;
         }
@@ -426,9 +360,10 @@ enum Exit {
     Rejected,
 }
 
-/// Bridges the client's watch channels to the UI: status immediately on
-/// change, frames through the [`FrameGate`]. Its status memory outlives one
-/// client, so a respawn after a rejection doesn't flicker or re-log.
+/// Bridges the client's status channel to the UI, immediately on change. Its
+/// status memory outlives one client, so a respawn after a rejection doesn't
+/// flicker or re-log. Frames are not forwarded here: the deck hub reads them
+/// from [`TelemetryManager::session`].
 struct Forwarder {
     publisher: Publisher,
     sent_status: Option<TelemetryStatus>,
@@ -472,15 +407,9 @@ impl Forwarder {
         })
     }
 
-    /// Forwards one client's channels until it is superseded, ends, or is
+    /// Forwards one client's status until it is superseded, ends, or is
     /// rejected.
-    async fn run(
-        &mut self,
-        mut frames: watch::Receiver<Option<TelemetryStreamResponse>>,
-        mut status: watch::Receiver<ConnectionStatus>,
-    ) -> Exit {
-        let mut gate = FrameGate::default();
-
+    async fn run(&mut self, mut status: watch::Receiver<ConnectionStatus>) -> Exit {
         if !self.on_status(&status.borrow_and_update()) {
             return Exit::Superseded;
         }
@@ -489,61 +418,21 @@ impl Forwarder {
         }
 
         loop {
-            let deadline = gate.deadline();
-            tokio::select! {
-                changed = status.changed() => {
-                    // Either way the newest value is readable; a closed
-                    // channel means the client task ended.
-                    let raw = status.borrow_and_update().clone();
-                    if !self.on_status(&raw) {
-                        return Exit::Superseded;
-                    }
-                    if raw == ConnectionStatus::Unauthenticated {
-                        // The SDK client never dials again after this.
-                        return Exit::Rejected;
-                    }
-                    if changed.is_err() {
-                        return Exit::Ended;
-                    }
-                }
-                changed = frames.changed() => {
-                    if changed.is_err() {
-                        let raw = status.borrow_and_update().clone();
-                        return if self.on_status(&raw) { Exit::Ended } else { Exit::Superseded };
-                    }
-                    let snap = frames.borrow_and_update().as_ref().map(snapshot_from_frame);
-                    let now = Instant::now();
-                    let current = self.publisher.publish(|last| {
-                        last.snapshot = snap.clone();
-                        match snap {
-                            // No session: drop stale values, start fresh next session.
-                            None => {
-                                gate.reset();
-                                None
-                            }
-                            Some(snap) => gate.offer(snap, now).map(TelemetryEvent::Frame),
-                        }
-                    });
-                    if !current {
-                        return Exit::Superseded;
-                    }
-                }
-                _ = sleep_until_opt(deadline), if deadline.is_some() => {
-                    let current = self
-                        .publisher
-                        .publish(|_| gate.flush(Instant::now()).map(TelemetryEvent::Frame));
-                    if !current {
-                        return Exit::Superseded;
-                    }
-                }
+            // Either way the newest value is readable; a closed channel means
+            // the client task ended.
+            let changed = status.changed().await;
+            let raw = status.borrow_and_update().clone();
+            if !self.on_status(&raw) {
+                return Exit::Superseded;
+            }
+            if raw == ConnectionStatus::Unauthenticated {
+                // The SDK client never dials again after this.
+                return Exit::Rejected;
+            }
+            if changed.is_err() {
+                return Exit::Ended;
             }
         }
-    }
-}
-
-async fn sleep_until_opt(deadline: Option<Instant>) {
-    if let Some(d) = deadline {
-        tokio::time::sleep_until(d).await;
     }
 }
 
@@ -552,15 +441,9 @@ mod tests {
     use super::*;
     use sc_telemetry_client::stream::AUTH_RETRY_GAP;
     use sc_telemetry_mock::{sample_frames, MockServer};
-    use sc_telemetry_proto::v1::{ActorFrame, ActorVitals, Gauge};
+    use sc_telemetry_proto::v1::{ActorFrame, ActorVitals, Gauge, TelemetryStreamResponse};
     use tokio::sync::mpsc;
-
-    fn snap(health: f32) -> CockpitSnapshot {
-        CockpitSnapshot {
-            health: Some(health),
-            ..Default::default()
-        }
-    }
+    use tokio::time::Instant;
 
     // ── rejection backoff ──
 
@@ -573,63 +456,6 @@ mod tests {
         );
         // The first retry adds nothing on top of the SDK's own gap.
         assert_eq!(rejection_backoff(0), AUTH_RETRY_GAP);
-    }
-
-    // ── FrameGate ──
-
-    #[test]
-    fn gate_emits_first_frame_immediately() {
-        let mut g = FrameGate::default();
-        let t0 = Instant::now();
-        assert_eq!(g.offer(snap(0.1), t0), Some(snap(0.1)));
-        assert_eq!(g.deadline(), None);
-    }
-
-    #[test]
-    fn gate_holds_back_frames_within_interval_and_flushes_latest() {
-        let mut g = FrameGate::default();
-        let t0 = Instant::now();
-        g.offer(snap(0.1), t0);
-        assert_eq!(g.offer(snap(0.2), t0 + Duration::from_millis(50)), None);
-        assert_eq!(g.offer(snap(0.3), t0 + Duration::from_millis(100)), None);
-        assert_eq!(g.deadline(), Some(t0 + FRAME_INTERVAL));
-        assert_eq!(g.flush(t0 + Duration::from_millis(150)), None, "not due");
-        assert_eq!(g.flush(t0 + FRAME_INTERVAL), Some(snap(0.3)));
-        assert_eq!(g.deadline(), None);
-    }
-
-    #[test]
-    fn gate_emits_after_interval() {
-        let mut g = FrameGate::default();
-        let t0 = Instant::now();
-        g.offer(snap(0.1), t0);
-        assert_eq!(g.offer(snap(0.2), t0 + FRAME_INTERVAL), Some(snap(0.2)));
-    }
-
-    #[test]
-    fn gate_drops_unchanged_snapshots() {
-        let mut g = FrameGate::default();
-        let t0 = Instant::now();
-        g.offer(snap(0.1), t0);
-        assert_eq!(g.offer(snap(0.1), t0 + Duration::from_secs(1)), None);
-        // A change held back, then reverted to the sent value: nothing pending.
-        let mut g = FrameGate::default();
-        g.offer(snap(0.1), t0);
-        assert_eq!(g.offer(snap(0.2), t0 + Duration::from_millis(50)), None);
-        assert_eq!(g.offer(snap(0.1), t0 + Duration::from_millis(100)), None);
-        assert_eq!(g.deadline(), None);
-    }
-
-    #[test]
-    fn gate_reset_resends_equal_snapshot_but_keeps_rate() {
-        let mut g = FrameGate::default();
-        let t0 = Instant::now();
-        g.offer(snap(0.1), t0);
-        g.offer(snap(0.2), t0 + Duration::from_millis(50));
-        g.reset();
-        assert_eq!(g.deadline(), None, "pending dropped on reset");
-        assert_eq!(g.offer(snap(0.1), t0 + Duration::from_millis(60)), None);
-        assert_eq!(g.flush(t0 + FRAME_INTERVAL), Some(snap(0.1)));
     }
 
     // ── forwarder ──
@@ -654,9 +480,7 @@ mod tests {
     /// Runs a forwarder over manually driven channels.
     fn spawn_forward(receivers: Receivers, publisher: Publisher) -> JoinHandle<Exit> {
         tokio::spawn(async move {
-            Forwarder::new(publisher)
-                .run(receivers.frames, receivers.status)
-                .await
+            Forwarder::new(publisher).run(receivers.status).await
         })
     }
 
@@ -696,30 +520,6 @@ mod tests {
             ]
         );
         assert_eq!(last.lock().unwrap().status, TelemetryStatus::Connected);
-    }
-
-    #[tokio::test]
-    async fn forwarder_clears_snapshot_when_session_ends() {
-        let (senders, receivers) = stream::channels();
-        let (sink, mut rx) = collecting_sink();
-        let last = Arc::new(Mutex::new(Last::default()));
-        let task = spawn_forward(receivers, publisher(&last, 0, sink));
-        senders.frames.send_replace(Some(health_frame(5.0)));
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        assert!(last.lock().unwrap().snapshot.is_some());
-        senders.frames.send_replace(None);
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        assert!(last.lock().unwrap().snapshot.is_none(), "no stale values");
-        // Same frame again after reconnect is sent again.
-        tokio::time::sleep(FRAME_INTERVAL).await;
-        senders.frames.send_replace(Some(health_frame(5.0)));
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        task.abort();
-        let frames = drain(&mut rx)
-            .into_iter()
-            .filter(|e| matches!(e, TelemetryEvent::Frame(_)))
-            .count();
-        assert_eq!(frames, 2);
     }
 
     // ── against RSI's mock server ──
@@ -769,18 +569,15 @@ mod tests {
         let (sink, mut rx) = collecting_sink();
         manager.start_with(&mock.addr().to_string(), "test-passphrase", sink);
         assert!(
-            wait_for(&mut rx, Duration::from_secs(2), |e| matches!(
-                e,
-                TelemetryEvent::Frame(_)
-            ))
+            wait_for(&mut rx, Duration::from_secs(2), |e| *e
+                == TelemetryEvent::Status(TelemetryStatus::Connected))
             .await,
-            "no frame within 2 s"
+            "not connected within 2 s"
         );
-        assert_eq!(manager.current().0, TelemetryStatus::Connected);
-        assert!(manager.current().1.is_some());
+        assert_eq!(manager.status(), TelemetryStatus::Connected);
 
         manager.stop();
-        assert_eq!(manager.current(), (TelemetryStatus::Off, None));
+        assert_eq!(manager.status(), TelemetryStatus::Off);
         assert!(drain(&mut rx).contains(&TelemetryEvent::Status(TelemetryStatus::Off)));
 
         // Wrong passphrase: reported as such.
@@ -792,7 +589,7 @@ mod tests {
             .await,
             "wrong passphrase not reported within 3 s"
         );
-        assert_eq!(manager.current().0, TelemetryStatus::WrongPassphrase);
+        assert_eq!(manager.status(), TelemetryStatus::WrongPassphrase);
         manager.stop();
     }
 
@@ -818,7 +615,7 @@ mod tests {
         // While retrying, the status stays "wrong passphrase" (no flicker).
         tokio::time::sleep(AUTH_RETRY_GAP * 2 + Duration::from_millis(500)).await;
         assert_eq!(drain(&mut rx), vec![], "status changed while retrying");
-        assert_eq!(manager.current().0, TelemetryStatus::WrongPassphrase);
+        assert_eq!(manager.status(), TelemetryStatus::WrongPassphrase);
         // Dials at ~0 s and ~1 s; the next waits 2 s (backoff), so not yet.
         assert_eq!(
             mock.counters().rejected_calls,
@@ -835,14 +632,6 @@ mod tests {
             .await,
             "did not reconnect after the passphrase was accepted"
         );
-        assert!(
-            wait_for(&mut rx, Duration::from_secs(2), |e| matches!(
-                e,
-                TelemetryEvent::Frame(_)
-            ))
-            .await,
-            "no frame after reconnect"
-        );
 
         // stop() ends every client the retries spawned.
         mock.reconfigure(|b| b.passphrase = Some("changed-again".into()));
@@ -856,55 +645,22 @@ mod tests {
             (after.stream_opens, after.rejected_calls),
             "a client kept dialling after stop()"
         );
-        assert_eq!(manager.current(), (TelemetryStatus::Off, None));
-    }
-
-    #[tokio::test]
-    async fn mock_frames_are_throttled_to_5hz() {
-        let frames: Vec<_> = (0..30).map(|i| health_frame(i as f32)).collect();
-        let mock = MockServer::builder()
-            .frames(frames)
-            .interval(Duration::from_millis(20))
-            .start()
-            .await;
-        let manager = TelemetryManager::default();
-        let (sink, mut rx) = collecting_sink();
-        manager.start_with(&mock.addr().to_string(), "", sink);
-        tokio::time::sleep(Duration::from_millis(1200)).await;
-        manager.stop();
-
-        let mut times = Vec::new();
-        while let Ok((t, ev)) = rx.try_recv() {
-            if matches!(ev, TelemetryEvent::Frame(_)) {
-                times.push(t);
-            }
-        }
-        assert!(times.len() >= 2, "expected several frames, got {}", times.len());
-        for pair in times.windows(2) {
-            // Small slack for timer granularity.
-            assert!(
-                pair[1] - pair[0] >= FRAME_INTERVAL - Duration::from_millis(5),
-                "frames {:?} apart",
-                pair[1] - pair[0]
-            );
-        }
+        assert_eq!(manager.status(), TelemetryStatus::Off);
     }
 
     // ── fix round 1: restart / stop races ──
 
-    async fn started_with_frame(
+    async fn started_connected(
         manager: &TelemetryManager,
         mock: &MockServer,
     ) -> mpsc::UnboundedReceiver<(Instant, TelemetryEvent)> {
         let (sink, mut rx) = collecting_sink();
         manager.start_with(&mock.addr().to_string(), "", sink);
         assert!(
-            wait_for(&mut rx, Duration::from_secs(2), |e| matches!(
-                e,
-                TelemetryEvent::Frame(_)
-            ))
+            wait_for(&mut rx, Duration::from_secs(2), |e| *e
+                == TelemetryEvent::Status(TelemetryStatus::Connected))
             .await,
-            "no frame within 2 s"
+            "not connected within 2 s"
         );
         rx
     }
@@ -935,30 +691,27 @@ mod tests {
             l.status = TelemetryStatus::Off;
         }
         senders.status.send_replace(ConnectionStatus::Connected);
-        senders.frames.send_replace(Some(health_frame(5.0)));
         tokio::time::sleep(Duration::from_millis(20)).await;
 
         assert_eq!(drain(&mut rx), vec![], "stale run emitted");
-        let l = last.lock().unwrap();
-        assert_eq!((l.status, l.snapshot.clone()), (TelemetryStatus::Off, None));
-        drop(l);
+        assert_eq!(last.lock().unwrap().status, TelemetryStatus::Off);
         assert!(task.is_finished(), "stale forwarder should exit");
     }
 
     #[tokio::test]
-    async fn restart_clears_previous_snapshot() {
+    async fn restart_resets_status_to_waiting() {
         let mock = MockServer::builder()
             .frames(changing_mock())
             .interval(Duration::from_millis(20))
             .start()
             .await;
         let manager = TelemetryManager::default();
-        let _rx = started_with_frame(&manager, &mock).await;
-        assert!(manager.current().1.is_some());
+        let _rx = started_connected(&manager, &mock).await;
+        assert_eq!(manager.status(), TelemetryStatus::Connected);
 
         let (sink, _rx2) = collecting_sink();
         manager.start_with(&mock.addr().to_string(), "", sink);
-        assert_eq!(manager.current(), (TelemetryStatus::Waiting, None));
+        assert_eq!(manager.status(), TelemetryStatus::Waiting);
         manager.stop();
     }
 
@@ -970,12 +723,11 @@ mod tests {
             .start()
             .await;
         let manager = TelemetryManager::default();
-        let mut old_rx = started_with_frame(&manager, &mock).await;
-        let mut new_rx = started_with_frame(&manager, &mock).await;
+        let mut old_rx = started_connected(&manager, &mock).await;
+        let mut new_rx = started_connected(&manager, &mock).await;
         drain(&mut old_rx);
         tokio::time::sleep(Duration::from_millis(500)).await;
         assert_eq!(drain(&mut old_rx), vec![], "old run still emitting");
-        assert!(!drain(&mut new_rx).is_empty(), "new run silent");
         manager.stop();
         tokio::time::sleep(Duration::from_millis(300)).await;
         assert_eq!(
@@ -983,7 +735,8 @@ mod tests {
             vec![TelemetryEvent::Status(TelemetryStatus::Off)],
             "nothing after Off"
         );
-        assert_eq!(manager.current(), (TelemetryStatus::Off, None));
+        assert_eq!(drain(&mut old_rx), vec![], "old run emitted after stop");
+        assert_eq!(manager.status(), TelemetryStatus::Off);
     }
 
     // ── session hub ──

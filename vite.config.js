@@ -35,10 +35,13 @@ export default defineConfig({
     // under the 500 kB warn threshold and lets the browser cache vendor
     // chunks across rebuilds (they change much less often than app code).
     rollupOptions: {
-      // Multi-page: main app + Cockpit window (opened by the backend).
+      // Multi-page: main app, Cockpit window (opened by the backend) and the
+      // Remote Deck page the LAN server serves to tablets. Static files for
+      // the deck (wake video, manifest) live in src/public/.
       input: {
         main: resolve(__dirname, 'src/index.html'),
         cockpit: resolve(__dirname, 'src/cockpit.html'),
+        deck: resolve(__dirname, 'src/deck.html'),
       },
       output: {
         manualChunks: {
@@ -50,6 +53,9 @@ export default defineConfig({
             '@tauri-apps/plugin-opener',
           ],
           'vendor-i18n': ['i18next'],
+          // The app's translations (every namespace); its own chunk keeps the
+          // main bundle under the warn threshold.
+          'app-i18n': [resolve(__dirname, 'src/i18n.js')],
         },
       },
     },

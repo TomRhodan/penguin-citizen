@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Remote Deck for tablets and phones, served by Penguin Citizen's LAN server.
+     The server's CSP allows same-origin files only: no inline scripts or styles. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0e17" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Penguin Citizen</title>
+    <link rel="manifest" href="/deck-manifest.json" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/styles/main.css" />
+    <link rel="stylesheet" href="/styles/deck.css" />
+  </head>
+  <body class="deck-body">
+    <div id="deck-root"></div>
+    <script type="module" src="/deck/app.js"></script>
+  </body>
+</html>

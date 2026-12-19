@@ -496,6 +496,70 @@ async fn missing_deck_html_gives_503_hint() {
     server.stop().await;
 }
 
+/// The built frontend as files, typed the way Tauri's asset resolver types them.
+struct DirAssets(std::path::PathBuf);
+
+impl AssetSource for DirAssets {
+    fn get(&self, path: &str) -> Option<(Vec<u8>, String)> {
+        let bytes = std::fs::read(self.0.join(path)).ok()?;
+        let mime = tauri::utils::mime_type::MimeType::parse(&bytes, path);
+        Some((bytes, mime))
+    }
+}
+
+/// Raw GET against `port`; returns (head, body bytes).
+async fn get_bytes(port: u16, path: &str) -> (String, Vec<u8>) {
+    let mut tcp = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let request = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+    tcp.write_all(request.as_bytes()).await.unwrap();
+    let mut out = Vec::new();
+    tokio::time::timeout(WAIT, tcp.read_to_end(&mut out)).await.unwrap().unwrap();
+    let split = out.windows(4).position(|w| w == b"\r\n\r\n").expect("header end") + 4;
+    (String::from_utf8_lossy(&out[..split]).to_lowercase(), out[split..].to_vec())
+}
+
+#[tokio::test]
+async fn serves_built_deck_files_from_a_dist_dir() {
+    let rig = Rig::new().await;
+    let dist = tempfile::tempdir().unwrap();
+    let wake = include_bytes!("../../../src/public/deck-wake.mp4");
+    std::fs::create_dir(dist.path().join("assets")).unwrap();
+    for (path, bytes) in [
+        ("deck.html", &b"<!doctype html><script type=module src=/assets/app-x1.js></script>"[..]),
+        ("assets/app-x1.js", b"export{}"),
+        ("assets/app-x1.css", b"body{}"),
+        ("deck-manifest.json", b"{\"name\":\"deck\"}"),
+        ("deck-wake.mp4", &wake[..]),
+    ] {
+        std::fs::write(dist.path().join(path), bytes).unwrap();
+    }
+    let assets = Arc::new(DirAssets(dist.path().to_owned()));
+    let server = start(rig.hub.clone(), rig.store.clone(), assets).await.unwrap();
+    let port = server.local_addr().port();
+
+    let (head, body) = get_bytes(port, "/").await;
+    assert!(head.starts_with("http/1.1 200"), "{head}");
+    assert!(head.contains("content-type: text/html"), "{head}");
+    assert!(head.contains("content-security-policy: default-src 'self'"), "{head}");
+    assert!(body.starts_with(b"<!doctype html>"));
+    for (path, mime) in [
+        ("/assets/app-x1.js", "text/javascript"),
+        ("/assets/app-x1.css", "text/css"),
+        // Not `.webmanifest`: Tauri would type that as text/html.
+        ("/deck-manifest.json", "application/json"),
+        // Same-origin media: the CSP's default-src 'self' covers it (data: would not).
+        ("/deck-wake.mp4", "video/mp4"),
+    ] {
+        let (head, body) = get_bytes(port, path).await;
+        assert!(head.starts_with("http/1.1 200"), "{path}: {head}");
+        assert!(head.contains(&format!("content-type: {mime}")), "{path}: {head}");
+        assert!(!body.is_empty(), "{path}");
+    }
+    let (head, _) = get_bytes(port, "/assets/missing.js").await;
+    assert!(head.starts_with("http/1.1 404"), "{head}");
+    server.stop().await;
+}
+
 #[tokio::test]
 async fn health_echoes_nonce() {
     let rig = Rig::new().await;

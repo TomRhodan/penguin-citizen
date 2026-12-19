@@ -3,6 +3,7 @@
   "entry": [
     "src/index.html",
     "src/cockpit.html",
+    "src/deck.html",
     "docs/penguin-citizen.de/**/*.html",
     "docs/penguin-citizen.de/js/**/*.{js,mjs}"
   ],

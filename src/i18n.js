@@ -32,8 +32,11 @@
 import i18next from 'i18next';
 import { invoke } from '@tauri-apps/api/core';
 
-// Load all locale JSON files at build time via Vite's import.meta.glob
-const localeModules = import.meta.glob('./locales/*/*.json', { eager: true });
+// Load all locale JSON files at build time via Vite's import.meta.glob.
+// deck.json belongs to the Remote Deck page (src/deck/i18n.js) only.
+const localeModules = import.meta.glob(['./locales/*/*.json', '!./locales/*/deck.json'], {
+  eager: true,
+});
 
 /**
  * Parses the glob-imported locale modules into an i18next-compatible resource object.

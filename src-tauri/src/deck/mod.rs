@@ -19,8 +19,6 @@ pub mod protocol;
 // drain-guard field and `local_addr` (tests)
 #[allow(dead_code)]
 pub mod server;
-// `Transport::Local` is wired by the Cockpit bridge (Task 8)
-#[allow(dead_code)]
 pub mod session;
 
 pub mod commands;

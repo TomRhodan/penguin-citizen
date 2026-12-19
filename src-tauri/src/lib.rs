@@ -551,6 +551,7 @@ pub fn run() {
             // SC Game Telemetry (display only): manager lives in app state;
             // the client only runs when the user opted in.
             app.manage(telemetry::TelemetryManager::default());
+            app.manage(telemetry::commands::CockpitBridge::default());
             let telemetry_handle = app.handle().clone();
             // Demo mode replaces the real game connection entirely.
             #[cfg(feature = "deck-demo")]
@@ -618,6 +619,8 @@ pub fn run() {
                 telemetry::commands::telemetry_get_state,
                 telemetry::commands::telemetry_set_enabled,
                 telemetry::commands::open_cockpit_window,
+                telemetry::commands::deck_local_connect,
+                telemetry::commands::deck_local_send,
                 // Remote Deck ("Tablet & Handy")
                 deck::commands::deck_get_state,
                 deck::commands::deck_set_enabled,

@@ -1,0 +1,10 @@
+{
+  "name": "Penguin Citizen – Tablet control",
+  "short_name": "PC Deck",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a0e17",
+  "theme_color": "#0a0e17"
+}

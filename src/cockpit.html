@@ -1,20 +1,16 @@
 <!doctype html>
-<!-- Cockpit window shell (second Vite page). Opened by the backend command
-     open_cockpit_window; uses normal OS window decorations. -->
+<!-- Cockpit window (opened by the backend command open_cockpit_window): the
+     Remote Deck UI over the Tauri transport, no pairing needed. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Penguin Citizen – Cockpit</title>
     <link rel="stylesheet" href="/styles/main.css" />
-    <link rel="stylesheet" href="/styles/cockpit.css" />
+    <link rel="stylesheet" href="/styles/deck.css" />
   </head>
-  <body class="cockpit">
-    <header class="cockpit-header">
-      <span id="cockpit-status" class="cockpit-pill"></span>
-    </header>
-    <main id="cockpit-tiles" class="cockpit-tiles"></main>
-    <p id="cockpit-hint" class="cockpit-hint"></p>
-    <script type="module" src="/cockpit.js"></script>
+  <body class="deck-body">
+    <div id="deck-root"></div>
+    <script type="module" src="/deck/app.js"></script>
   </body>
 </html>
