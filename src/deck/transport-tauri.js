@@ -11,7 +11,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
-const RETRY_MS = 2000;
+/** Reconnect backoff, like the WebSocket transport. */
+const BACKOFF_MS = [1000, 2000, 5000];
 
 function log(level, message) {
   invoke('app_log', { level, category: 'deck', message }).catch(() => {});
@@ -28,6 +29,9 @@ export async function createTransport() {
   const messageFns = [];
   const stateFns = [];
   let closed = false;
+  let attempt = 0;
+  let open = false;
+  let timer = null;
   const setState = (s) => stateFns.forEach((fn) => fn(s));
 
   // Listen before connecting, or the first `hello` could be missed.
@@ -35,31 +39,50 @@ export async function createTransport() {
     messageFns.forEach((fn) => fn(event.payload));
   });
 
+  function retry() {
+    open = false;
+    setState('closed');
+    if (closed || timer !== null) return;
+    const delay = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)];
+    attempt += 1;
+    timer = setTimeout(() => {
+      timer = null;
+      connect();
+    }, delay);
+  }
+
   async function connect() {
     if (closed) return;
     setState('connecting');
     try {
       // Replaces any earlier session of this window (e.g. after a reload).
       await invoke('deck_local_connect');
+      attempt = 0;
+      open = true;
       setState('open');
     } catch (e) {
       log('error', `deck_local_connect failed: ${e}`);
-      setState('closed');
-      setTimeout(connect, RETRY_MS);
+      retry();
     }
   }
   // Deferred so the app can register its handlers first.
   setTimeout(connect, 0);
 
   return {
+    /** Sends `msg` if the session is up; a failed send closes and reconnects. */
     send(msg) {
-      invoke('deck_local_send', { msg }).catch((e) => log('warn', `deck_local_send failed: ${e}`));
+      if (!open) return false;
+      invoke('deck_local_send', { msg }).catch((e) => {
+        log('warn', `deck_local_send failed: ${e}`);
+        if (open) retry();
+      });
       return true;
     },
     onMessage: (fn) => messageFns.push(fn),
     onState: (fn) => stateFns.push(fn),
     close() {
       closed = true;
+      clearTimeout(timer);
       unlisten();
     },
   };

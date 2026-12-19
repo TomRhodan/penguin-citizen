@@ -34,6 +34,7 @@
   "deck.press.duplicate": "Already sent",
   "deck.press.error": "Error",
   "deck.press.timeout": "No response",
+  "deck.press.lost": "Connection lost – not confirmed",
 
   "deck.disabled.offline": "Not connected to Penguin Citizen",
   "deck.disabled.actions_off": "Actions are switched off in Penguin Citizen",

@@ -34,6 +34,7 @@
   "deck.press.duplicate": "Bereits gesendet",
   "deck.press.error": "Fehler",
   "deck.press.timeout": "Keine Antwort",
+  "deck.press.lost": "Verbindung verloren – nicht bestätigt",
 
   "deck.disabled.offline": "Keine Verbindung zu Penguin Citizen",
   "deck.disabled.actions_off": "Aktionen sind in Penguin Citizen ausgeschaltet",

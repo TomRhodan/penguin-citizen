@@ -8,10 +8,11 @@
  * holds the state and the flow; blocks.js renders blocks, model.js has the
  * pure rules.
  *
- * Press rules: one deliberate press sends exactly one `press`. Nothing is
- * retried. Only a press still unanswered when the connection dropped is sent
- * once more after the reconnect, with the same `press_id`, so the server can
- * drop it as a duplicate if it already went through.
+ * Press rules: one deliberate press sends exactly one `press`, and only a
+ * user gesture ever sends one. Nothing is retried or re-sent: when the
+ * connection drops (or a send fails), every unanswered press is dropped and
+ * its block flashes "connection lost – not confirmed". A reconnect or resync
+ * never causes a press.
  */
 
 import { blockView, clampHold, createBlockEl, updateBlockEl } from './blocks.js';
@@ -21,8 +22,6 @@ import { applyManualPage, applyServerPage, isLive, newPressId, pageAfterHello } 
 
 /** A press without an answer after this long shows "no response". */
 const PENDING_TIMEOUT_MS = 8000;
-/** Only presses this young are sent again after a reconnect. */
-const RESEND_WINDOW_MS = 5000;
 /** How long a press result stays on the block. */
 const FLASH_MS = 1600;
 
@@ -41,11 +40,10 @@ const state = {
   values: {},
   context: null,
   pageView: { page: null, manual: false, serverPage: null },
-  /** press_id -> { blockId, msg, sentAt } */
+  /** press_id -> { blockId } */
   pending: new Map(),
   /** blockId -> { pending?: press_id, flash?: { status, text } } */
   presses: new Map(),
-  reconnected: false,
   pairMode: null, // null | 'pair' | 'revoked'
   pairError: null,
   pairBusy: false,
@@ -322,11 +320,12 @@ function onPress(blockId, which, holdMs) {
   const pressId = newPressId();
   const msg = { type: 'press', press_id: pressId, action };
   if (view.hold) msg.hold_ms = clampHold(holdMs ?? 1);
-  state.pending.set(pressId, { blockId, msg, sentAt: Date.now() });
+  if (!transport.send(msg)) {
+    flash(blockId, 'lost', t('deck.press.lost'));
+    return;
+  }
+  state.pending.set(pressId, { blockId });
   state.presses.set(blockId, { pending: pressId });
-  // If the socket just dropped, the press stays pending and goes out once
-  // after the reconnect (see resendPending).
-  transport.send(msg);
   setTimeout(() => expirePress(pressId), PENDING_TIMEOUT_MS);
   scheduleRender();
 }
@@ -345,13 +344,11 @@ function onActionResult(msg) {
   flash(p.blockId, msg.status, t(`deck.press.${msg.status}`));
 }
 
-/** After a reconnect: unanswered young presses go out once more, same id. */
-function resendPending() {
-  const now = Date.now();
-  for (const [pressId, p] of state.pending) {
-    if (now - p.sentAt <= RESEND_WINDOW_MS) transport.send(p.msg);
-    else expirePress(pressId);
-  }
+/** The connection dropped: unanswered presses are lost, never re-sent. */
+function dropPending() {
+  const lost = [...state.pending.values()];
+  state.pending.clear();
+  for (const p of lost) flash(p.blockId, 'lost', t('deck.press.lost'));
 }
 
 function choosePage(name) {
@@ -380,14 +377,13 @@ function onMessage(msg) {
       state.actionsEnabled = msg.actions_enabled;
       state.status = msg.status;
       state.values = {};
+      // The server sends `context` right after `hello`; a stale one (e.g. a
+      // dead tint) must not survive the resync.
+      state.context = null;
       state.pageView = pageAfterHello(state.pageView, pageNames());
       state.pairMode = null;
       state.pairBusy = false;
       state.pairError = null;
-      if (state.reconnected) {
-        state.reconnected = false;
-        resendPending();
-      }
       break;
     case 'status':
       state.status = msg.status;
@@ -427,7 +423,7 @@ function onMessage(msg) {
 }
 
 function onState(conn) {
-  if (conn === 'closed' && state.conn !== 'closed' && state.hello) state.reconnected = true;
+  if (conn !== 'open') dropPending();
   // A new socket must authenticate again before it may carry presses.
   if (conn !== 'open') state.ready = false;
   state.conn = conn;

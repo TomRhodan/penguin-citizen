@@ -39,7 +39,7 @@ for (const v of variants('src-tauri/src/deck/actions.rs', 'PressStatus')) needed
 for (const v of variants('src-tauri/src/telemetry/status.rs', 'TelemetryStatus')) needed.add(`deck.status.${v}`);
 for (const v of variants('src-tauri/src/deck/protocol.rs', 'AuthFailure')) needed.add(`deck.pair.error.${v}`);
 // Keys the JS builds from variables.
-for (const k of ['deck.conn.connecting', 'deck.conn.open', 'deck.conn.closed', 'deck.press.timeout']) needed.add(k);
+for (const k of ['deck.conn.connecting', 'deck.conn.open', 'deck.conn.closed', 'deck.press.timeout', 'deck.press.lost']) needed.add(k);
 
 const problems = [];
 for (const key of needed) {

@@ -439,6 +439,7 @@ button.deck-block__face:focus-visible {
 .deck-block[data-result='disabled'] .deck-block__flash { background: var(--border); color: var(--text-primary); }
 .deck-block[data-result='error'] .deck-block__flash,
 .deck-block[data-result='timeout'] .deck-block__flash,
+.deck-block[data-result='lost'] .deck-block__flash,
 .deck-block[data-result='unknown_action'] .deck-block__flash { background: var(--bad); color: #fff; }
 
 /* ── Pairing ────────────────────────────────────────────────────────── */
