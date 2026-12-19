@@ -568,6 +568,7 @@ mod tests {
         drop(blocker);
         assert!(deck.apply_server(assets.clone()).await.ok);
         assert!(deck.apply_server(assets.clone()).await.ok);
+        assert_eq!(deck.server.lock().await.as_ref().map(|h| h.local_addr().port()), Some(taken));
         assert!(std::net::TcpStream::connect(("127.0.0.1", taken)).is_ok());
 
         // a hand-edited port 0 never binds a random port
@@ -576,7 +577,8 @@ mod tests {
             deck.apply_server(assets.clone()).await,
             ServerState { ok: false, error: Some("invalid_port".into()) }
         );
-        assert!(std::net::TcpStream::connect(("127.0.0.1", taken)).is_err(), "old server stopped");
+        // the old server was stopped first (another test may reuse the freed port, so no connect check)
+        assert!(deck.server.lock().await.is_none(), "old server stopped");
 
         // disabled again: stopped
         deck.settings.update(|s| s.enabled = false).unwrap();
