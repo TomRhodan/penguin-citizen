@@ -3050,6 +3050,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tempfile",
  "tokio",
+ "tonic",
  "uuid",
  "xz2",
  "zstd",

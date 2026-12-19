@@ -63,6 +63,8 @@ starbreaker-datacore = { git = "https://github.com/diogotr7/StarBreaker.git", re
 
 [dev-dependencies]
 tempfile = "3"
+# only for tonic::Code in gateway tests (same version the SDK uses)
+tonic = "0.14"
 sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 
 [features]

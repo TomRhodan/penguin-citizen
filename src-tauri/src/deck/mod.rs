@@ -1,5 +1,8 @@
 //! Remote Deck: serves a context-aware telemetry/action deck to tablets in the LAN.
 
+// used from Task 6
+#[allow(dead_code)]
+pub mod actions;
 pub mod context;
 pub mod fields;
 pub mod layout;
