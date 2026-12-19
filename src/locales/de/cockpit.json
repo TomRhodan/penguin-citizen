@@ -5,6 +5,7 @@
   "status.connected": "Verbunden",
   "status.stale": "Keine Daten",
   "status.wrongPassphrase": "Falsche Passphrase",
+  "status.error": "Status nicht verfügbar",
   "tile.vehicle": "Fahrzeug",
   "tile.speed": "Geschwindigkeit",
   "tile.hydrogen": "Wasserstoff",
@@ -14,5 +15,6 @@
   "tile.oxygen": "Sauerstoff",
   "tile.location": "Ort",
   "hint.off": "Die Spiel-Telemetrie ist ausgeschaltet. Aktiviere sie in den Einstellungen.",
-  "hint.noData": "Verbunden – gerade keine Fahrzeug- oder Charakterdaten."
+  "hint.noData": "Verbunden – gerade keine Fahrzeug- oder Charakterdaten.",
+  "hint.error": "Telemetrie-Status konnte nicht gelesen werden."
 }

@@ -5,6 +5,7 @@
   "status.connected": "Connected",
   "status.stale": "No data",
   "status.wrongPassphrase": "Wrong passphrase",
+  "status.error": "Status unavailable",
   "tile.vehicle": "Vehicle",
   "tile.speed": "Speed",
   "tile.hydrogen": "Hydrogen",
@@ -14,5 +15,6 @@
   "tile.oxygen": "Oxygen",
   "tile.location": "Location",
   "hint.off": "Game telemetry is turned off. Enable it in Settings.",
-  "hint.noData": "Connected – no vehicle or character data right now."
+  "hint.noData": "Connected – no vehicle or character data right now.",
+  "hint.error": "Could not read telemetry status."
 }

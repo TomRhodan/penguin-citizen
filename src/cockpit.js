@@ -19,6 +19,7 @@ const STATUS_KEYS = {
   connected: 'connected',
   stale: 'stale',
   wrong_passphrase: 'wrongPassphrase',
+  error: 'error',
 };
 
 const pct = (v) => `${Math.round(v * 100)} %`;
@@ -72,6 +73,8 @@ function render() {
   hint.textContent =
     status === 'off'
       ? t('cockpit:hint.off')
+      : status === 'error'
+        ? t('cockpit:hint.error')
       : status === 'connected' && tiles.childElementCount === 0
         ? t('cockpit:hint.noData')
         : '';
@@ -82,24 +85,37 @@ async function init() {
   document.title = t('cockpit:title');
   translateStaticHtml();
 
+  // Register listeners BEFORE reading the initial state so no event can slip
+  // through the gap. Any event seen first wins over the (older) state read.
+  let eventSeen = false;
+  await Promise.all([
+    listen('telemetry-status', (event) => {
+      eventSeen = true;
+      status = event.payload;
+      if (status !== 'connected') snapshot = null;
+      render();
+    }),
+    listen('telemetry-frame', (event) => {
+      eventSeen = true;
+      snapshot = event.payload;
+      render();
+    }),
+  ]);
+
   try {
     const state = await invoke('telemetry_get_state');
-    status = state.status;
-    snapshot = state.snapshot;
+    if (!eventSeen) {
+      status = state.status;
+      snapshot = state.snapshot;
+    }
   } catch (e) {
     log('error', `telemetry_get_state failed: ${e}`);
+    if (!eventSeen) {
+      status = 'error';
+      snapshot = null;
+    }
   }
   render();
-
-  await listen('telemetry-status', (event) => {
-    status = event.payload;
-    if (status !== 'connected') snapshot = null;
-    render();
-  });
-  await listen('telemetry-frame', (event) => {
-    snapshot = event.payload;
-    render();
-  });
 }
 
 init().catch((e) => log('error', `cockpit init failed: ${e}`));
