@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Speicherverwaltung - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Star Citizen Versionen und Data.p4k-Speicher mit Penguin Citizen verwalten." />
+    <title>Speicherplatz - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Data.p4k zwischen Star-Citizen-Versionen teilen, RSI-Launcher-Fehler beim Speicherplatz beheben und Spielversionen löschen." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,47 +51,48 @@
           </button>
 
           <header>
-            <h1>Speicherverwaltung</h1>
-            <p>Star Citizen Versionen verwalten und Speicherplatz mit Kopier- oder Symlink-Strategien optimieren.</p>
+            <h1>Speicherplatz</h1>
+            <p>Teile die große Data.p4k zwischen Spielversionen, behebe Launcher-Fehler und gib Platz frei.</p>
           </header>
 
-          <h2>Versionsverwaltung</h2>
-          <p>Der Speicher-Tab listet alle erkannten Star Citizen Versionen (Kanaele) auf deinem System auf:</p>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/handbook/storage.png" alt="Der Reiter Speicherplatz" />
+            <figcaption>Der Reiter Speicherplatz: Versionsinfo, Data.p4k teilen, das Reparatur-Werkzeug und die Gefahrenzone.</figcaption>
+          </figure>
+
+          <h2>Data.p4k kurz erklärt</h2>
+          <p>Star Citizen legt fast seinen gesamten Inhalt in einer riesigen Datei namens <code>Data.p4k</code> ab, deutlich über 100 GB groß. Jede Spielversion (LIVE, PTU …) hat ihre eigene. Dieser Reiter zeigt dir, wo die Datei liegt, und lässt dich sie zwischen Versionen teilen, damit du sie nicht doppelt speicherst.</p>
+
+          <h2>Versionsspeicher-Verwaltung</h2>
+          <p>Die obere Karte zeigt die gewählte <strong>Spielversion</strong>, ihren <strong>Pfad</strong> auf der Platte und ob die <strong>Data.p4k</strong> <strong>Installiert</strong> ist oder <strong>Fehlt</strong>.</p>
+
+          <h2>Data.p4k mit einer anderen Spielversion teilen</h2>
+          <p>Darunter siehst du Größe und Änderungsdatum der <code>Data.p4k</code> dieser Version. Wähle eine <strong>Ziel-Spielversion</strong> aus der Liste. Jeder Eintrag sagt dir, was dort schon liegt: „kein Data.p4k“, „Data.p4k vorhanden (…)“ oder „Symlink → …“. Dann wählst du eine von drei Aktionen:</p>
           <ul>
-            <li><strong>LIVE</strong> - Die Hauptversion</li>
-            <li><strong>PTU</strong> - Public Test Universe (Testversionen)</li>
-            <li><strong>EPTU</strong> - Evocati PTU (fruehe Testversionen)</li>
+            <li><strong>Symlink</strong> - das Ziel bekommt eine Verknüpfung auf diese Datei statt einer Kopie. Das braucht fast keinen Platz und ist unter Linux die empfohlene Wahl. Beide Versionen nutzen dann dieselbe Datei, ein Patch, der sie ändert, betrifft also beide.</li>
+            <li><strong>Kopieren</strong> - eine unabhängige vollständige Kopie. Sie braucht noch einmal die vollen 100 GB oder mehr. Ein Fortschrittsfenster zeigt Geschwindigkeit und Restzeit; <strong>Abbrechen</strong> stoppt den Vorgang und löscht die halb kopierte Datei. Schließt du die App während des Kopierens, warnt sie dich.</li>
+            <li><strong>Verschieben</strong> - verschiebt die Datei zum Ziel. Diese Version ist danach leer.</li>
           </ul>
-          <p>Fuer jede Version zeigt die Seite den Installationspfad, den Data.p4k-Dateistatus und die Groesse sowie den verfuegbaren Speicherplatz.</p>
+          <p>Hat das Ziel schon eine <code>Data.p4k</code>, fragt die App <strong>Data.p4k im Ziel überschreiben?</strong> und zeigt Größe und Datum der vorhandenen Datei. Das Teilen ist ideal, wenn HOTFIX und LIVE dieselben Daten benutzen sollen.</p>
 
-          <h2>Data.p4k-Verwaltung</h2>
-          <p>Die <code>Data.p4k</code>-Datei enthaelt alle Star Citizen Spiel-Assets und ist typischerweise 100+ GB gross. Wenn du mehrere Versionen nutzt (z.B. LIVE und PTU), hast du zwei Strategien:</p>
+          <h2>RSI Launcher hängt bei „Speicherplatz berechnen“</h2>
+          <p>Bleibt der RSI Launcher mit Fehler 3004, 3005, 5006 oder 5008 stehen, bringt ihn die Schaltfläche <strong>Platzhalterdateien anlegen</strong> meist über diese Phase hinweg. Sie legt leere <code>Data.p4k</code>-Platzhalter an. Ein bereits vorhandener Download wird dabei <strong>nie</strong> angefasst. Du siehst „Platzhalterdateien für … angelegt“ und startest dann Update oder Dateiprüfung im RSI Launcher erneut. Ist alles schon vorhanden, steht dort „Nichts zu tun“.</p>
 
-          <h3>Kopieren</h3>
-          <p>Erstelle eine eigenstaendige Kopie der Data.p4k fuer eine Version. Das verbraucht mehr Speicherplatz, stellt aber sicher, dass jede Version unabhaengig ist. Ein Fortschrittsbalken zeigt den Kopierstatus mit verstrichener Zeit und geschaetzter Restzeit. Der Kopiervorgang kann abgebrochen werden.</p>
-
-          <h3>Symlink</h3>
-          <p>Erstelle einen symbolischen Link von einer Version zur Data.p4k einer anderen. Das spart erheblich Speicherplatz (100+ GB), da beide Versionen dieselbe Datei teilen. Der Spiel-Patcher aktualisiert die Datei bei Bedarf.</p>
-
-          <div class="handbook-tip">
-            Wenn du sowohl LIVE als auch PTU spielst, kann ein Symlink fuer Data.p4k dir ueber 100 GB Speicherplatz sparen. Der PTU-Patcher aktualisiert die gemeinsame Datei bei Bedarf.
-          </div>
-
-          <h2>Version loeschen</h2>
-          <p>Entferne eine Star Citizen Version von deinem System. Ein Bestaetigungsdialog stellt sicher, dass du nicht versehentlich Spieldateien loeschst.</p>
+          <h2>Gefahrenzone: Spielversion löschen</h2>
+          <p>Die Schaltfläche <strong>Spielversion … löschen</strong> (mit dem Namen der Version) entfernt den <strong>gesamten Spielversionsordner</strong> von deiner Platte, samt Einstellungen und <code>Data.p4k</code>. Vorher fragt die App „Bist du absolut sicher …?“, und es lässt sich nicht rückgängig machen. Nutze das, um Platz freizugeben, wenn du zum Beispiel ein PTU nicht mehr brauchst.</p>
 
           <div class="handbook-warning">
-            Das Loeschen einer Version entfernt alle ihre Spieldateien dauerhaft. Wenn du einen Symlink verwendet hast, wird nur der Link entfernt - die originale Data.p4k bleibt unberuehrt.
+            Lösche keine Version, auf deren <code>Data.p4k</code> andere Versionen per <strong>Symlink</strong> verweisen. Diese Versionen würden ihre Daten ebenfalls verlieren.
           </div>
 
           <nav class="handbook-nav-bottom">
             <a href="localization.html" class="nav-prev">
               <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Lokalisierung</span>
+              <span class="nav-title">Sprache</span>
             </a>
-            <a href="settings.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
-              <span class="nav-title">Einstellungen</span>
+            <a href="help.html" class="nav-next">
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Hilfe &amp; Diagnose</span>
             </a>
           </nav>
         </div>

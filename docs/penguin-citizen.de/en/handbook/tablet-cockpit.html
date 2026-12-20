@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tablet &amp; Cockpit - Penguin Citizen Handbook</title>
+    <meta name="description" content="Use a tablet or phone as a Star Citizen cockpit panel: per-profile switch, setup wizard, pairing, Cockpit window, firewall and optional HTTPS." />
+    <link rel="icon" type="image/png" href="../../assets/logo.png" />
+    <link rel="stylesheet" href="../../css/fonts.css" />
+    <link rel="stylesheet" href="../../css/styles.css" />
+    <link rel="stylesheet" href="../../css/handbook.css" />
+  </head>
+  <body>
+    <div class="starfield" id="starfield"></div>
+    <div class="nebula"></div>
+
+    <div class="content">
+      <nav>
+        <a href="../index.html" class="logo">
+          <img src="../../assets/logo.png" alt="Penguin Citizen" class="logo-img" />
+          <span>Penguin Citizen</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="../index.html">Homepage</a></li>
+          <li><a href="index.html">Handbook</a></li>
+          <li>
+            <a href="../../de/handbook/tablet-cockpit.html" class="lang-switch" title="Deutsch">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              DE
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <main class="handbook-page">
+        <aside class="handbook-sidebar" id="handbook-sidebar">
+          <div class="handbook-sidebar-title">Handbook</div>
+          <ul class="handbook-sidebar-nav" id="handbook-sidebar-nav"></ul>
+        </aside>
+
+        <div class="handbook-content">
+          <button class="handbook-mobile-toggle" id="handbook-mobile-toggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            Table of Contents
+          </button>
+
+          <header>
+            <h1>Tablet &amp; Cockpit</h1>
+            <p>Show live Star Citizen values on a tablet, phone or desktop window, and trigger game actions with one press.</p>
+          </header>
+
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/settings-cockpit.png" alt="The Cockpit tab in Settings with telemetry status, paired devices and the network options" />
+            <figcaption>Settings → Cockpit: status of the active launch profile, the setup button and the device management.</figcaption>
+          </figure>
+
+          <h2>What it is</h2>
+          <p><strong>Tablet &amp; Cockpit</strong> turns a tablet or phone into a cockpit panel. It shows live values from Star Citizen (ship, speed, shields, health, location and more) and, if you allow it, presses keys in the game for you: landing gear, lights, power, doors and so on.</p>
+          <p>The tablet does not talk to the game. Star Citizen offers its telemetry on your PC only. Penguin Citizen reads it and serves a small web page in your home network. You open that page in the browser of your tablet or phone. Nothing to install on the device.</p>
+
+          <div class="handbook-tip">
+            You do not need a tablet to try it. The <strong>Cockpit window</strong> shows the same deck on your desktop, for example on a second monitor.
+          </div>
+
+          <h2>The game setting “Access to local services”</h2>
+          <p>Star Citizen only hands out its telemetry to programs on the same PC. In the game's settings this is the option <strong>“Access to local services”</strong>. Leave it on <strong>“Local only”</strong>. That is all the game needs: Penguin Citizen runs on the same PC and can read the data. Your tablet and phone never contact the game, they only contact Penguin Citizen, so you do not have to open the game to the network.</p>
+          <p>You do not have to touch anything else in the game. The setup wizard (below) writes the telemetry settings into the game files for you.</p>
+
+          <h2>One switch per launch profile</h2>
+          <p>On the <strong>Play</strong> page, the <strong>Launch</strong> tab has a card called <strong>Tablet &amp; Cockpit</strong>. Its switch <strong>On for this profile</strong> belongs to the active <a href="launch-profiles.html">launch profile</a>. One switch turns three things on or off together: the game telemetry, the game actions and the tablet server.</p>
+          <ul>
+            <li>Every launch profile has its own setting. If you play LIVE with one profile and test PTU with another, you can use the cockpit in one and keep it off in the other.</li>
+            <li>When you switch to another launch profile, its setting applies. Connected tablets stay connected if the value does not change.</li>
+            <li>The switch is saved at once. It is not part of the unsaved launch options, so “Save to profile” and “Discard” do not touch it.</li>
+            <li>Telemetry is written into the game files at launch. If you change the switch while the game is running, the card says <strong>takes effect at next game start</strong>.</li>
+            <li>Until you have run the setup once, the card says <strong>Not set up</strong>. Turning the switch on then opens the wizard instead.</li>
+          </ul>
+          <p>The card's status line shows whether the game is connected (<strong>Game connected</strong> or <strong>Game not connected</strong>), how many devices are online and whether actions are blocked (<strong>display only</strong>). The buttons are <strong>Cockpit window</strong> and <strong>Manage devices →</strong>, which jumps to the device list in Settings → Cockpit.</p>
+
+          <h2>The setup wizard</h2>
+          <p>The wizard is called <strong>Set up Tablet &amp; Cockpit</strong>. It opens when you press <strong>Set up…</strong> (on the card or in Settings → Cockpit), or when you turn the switch on for the first time. It has four steps:</p>
+
+          <h3>1. Check</h3>
+          <p>The wizard checks that a Star Citizen installation exists, which game versions have game files, and that the game is <strong>not</strong> running. If the game is running, close it and press <strong>Check again</strong>. Star Citizen overwrites its settings when it exits, so the wizard must not write while it runs. If no game version has files yet, start the game once so that they are created. You also see the reminder about “Access to local services” here.</p>
+
+          <h3>2. Passphrase</h3>
+          <p>Star Citizen protects its telemetry with a passphrase. Penguin Citizen manages one shared passphrase for all game versions, and <strong>you never have to type it</strong>.</p>
+          <ul>
+            <li>If the game already has a passphrase, the wizard adopts it. A game version with a different passphrase is aligned.</li>
+            <li><strong>Keep (recommended)</strong> keeps the current one. <strong>Generate new</strong> creates a new one when the settings are written.</li>
+            <li>A new passphrase means that other tools which use the old one (for example StarDeck on a Stream Deck) lose access until they get the new one. Paired tablets and phones stay paired, because they use their own access and not the passphrase.</li>
+            <li>The passphrase is hidden. <strong>Show</strong> reveals it if you want to enter it into another tool.</li>
+          </ul>
+          <p>The passphrase stays on your PC. It is stored in Penguin Citizen's own settings and in your game files, and it is never sent anywhere else.</p>
+
+          <h3>3. Game settings</h3>
+          <p>For every game version the wizard lists what it will write: telemetry on, the shared passphrase, and whether tablets may trigger keys in the game. The checkbox <strong>Allow triggering keys in the game</strong> decides this last point. Without it, tablets only display data.</p>
+          <p><strong>Before anything is written, the wizard makes a backup of each game version</strong>, named “Before tablet setup”. You find it on the Backups tab of <a href="profiles.html">Game versions</a>. If making the backup fails for a game version, that version is not written. Press <strong>Write</strong> to go ahead. Each version reports <em>written</em> or the reason why not, and <strong>Write again</strong> retries.</p>
+          <p>Penguin Citizen touches only three entries in <code>attributes.xml</code> (telemetry on/off, passphrase, trigger keys) and the matching lines in <code>USER.cfg</code>. A missing <code>attributes.xml</code> is never created.</p>
+
+          <h3>4. Pair a device</h3>
+          <p>The last step starts the tablet server and shows a QR code and a code. See the next section. You can skip it with <strong>Pair later</strong> and pair in Settings → Cockpit whenever you like. <strong>Done</strong> closes the wizard, and <strong>Pair another device</strong> starts over.</p>
+
+          <h2>Pairing a tablet or phone</h2>
+          <p>Pairing links a device with Penguin Citizen once. Afterwards it connects on its own. Your tablet and PC must be on the same home network.</p>
+          <ol>
+            <li>Open Settings → <strong>Cockpit</strong> and press <strong>Pair device</strong> (or use the last wizard step). The server must be running, which means the switch for the active launch profile is on.</li>
+            <li><strong>With a camera:</strong> scan the QR code with your tablet or phone. The browser opens the right address.</li>
+            <li><strong>Without a camera, or by hand:</strong> open the address shown below the QR code in the browser of the device and enter the six-character <strong>Code</strong>.</li>
+            <li>Give the device a name and press <strong>Pair</strong>. In Penguin Citizen you see “✓ Name paired”.</li>
+          </ol>
+          <p>A code is valid for five minutes. After five wrong tries, pairing locks until you press <strong>New code</strong>. If you see “No longer paired” on the device, someone removed it. Pair it again with a new code.</p>
+
+          <h3>Managing devices</h3>
+          <p>The list <strong>Paired devices</strong> in Settings → Cockpit shows every device with its status (<strong>Online</strong> or <strong>Offline</strong>) and when it was last seen. You can use two buttons:</p>
+          <ul>
+            <li><strong>Rename</strong> changes the name shown in the list.</li>
+            <li><strong>Remove</strong> unpairs the device. An open connection is closed at once, and the device must be paired again before it works. Do this when you sell or lend a tablet.</li>
+          </ul>
+
+          <h2>Using the deck</h2>
+          <p>The panel on your tablet is called the deck. It has six pages: <strong>Pilot</strong>, <strong>Ship</strong>, <strong>Character</strong>, <strong>Mining</strong>, <strong>Salvage</strong> and <strong>Scanning</strong>. Each page is a grid of tiles that show values or act as buttons.</p>
+          <ul>
+            <li><strong>Pages switch by themselves.</strong> The deck follows what you do in the game: on foot, in a pilot seat, with a mining or salvage head, in scan mode. The page it picked is marked in the tab bar.</li>
+            <li>You can tap a page yourself. It stays until the game suggests another page.</li>
+            <li><strong>One press, one action.</strong> Every tap sends exactly one action to the game and is never repeated. If the connection drops, the press is not retried; the deck tells you it was not confirmed instead of guessing. Pressing too fast shows “Too fast – wait a moment”.</li>
+            <li>Tiles are greyed out when the game does not offer the action right now, when there is no connection, or when actions are switched off.</li>
+            <li>The deck can go full screen. On an iPad, add the page to the Home Screen (Share → Add to Home Screen) or turn off Auto-Lock to keep the screen on.</li>
+          </ul>
+          <p>The connection state is shown on the deck: <strong>Connected</strong>, <strong>Connecting …</strong> or <strong>Connection lost – retrying …</strong>. The game state shows as <strong>Game connected</strong>, <strong>Waiting for game</strong>, <strong>No data</strong> or <strong>Wrong passphrase</strong>. Wrong passphrase means the game uses a different passphrase than Penguin Citizen; run the setup again with <strong>Keep</strong>, and it is aligned.</p>
+
+          <h2>The Cockpit window</h2>
+          <p>The button <strong>Cockpit window</strong> (on the Play card and in Settings → Cockpit) opens the deck in its own window on your PC. It shows the same pages as the tablet, without pairing. It works well on a second monitor, or on the same screen when you play in a window. Actions are triggered by clicking, with the same rules as on the tablet.</p>
+
+          <h2>Firewall</h2>
+          <p>If your PC runs a firewall, it can block the tablet server. Penguin Citizen checks this. In Settings → Cockpit it shows a notice such as “The firewall (…) blocks port 2943” together with a command. You have two choices:</p>
+          <ul>
+            <li>Press <strong>Open port</strong>. Penguin Citizen asks for your password in a system dialog and opens the port (ufw and firewalld are supported).</li>
+            <li>Press <strong>Copy</strong> and run the command in a terminal yourself.</li>
+          </ul>
+          <p>The same help appears in the last step of the wizard. The default port is <strong>2943</strong>. If another program uses it, enter a different port (1024–65535) under <strong>Network</strong> and press <strong>Apply</strong>. With several network cards, choose the <strong>Address</strong> your tablet can reach.</p>
+
+          <h2>Optional: HTTPS through your own reverse proxy</h2>
+          <p>By default the tablet opens a plain <code>http://</code> address in your home network. That is fine for most people. If you run your own reverse proxy (for example Nginx Proxy Manager) you can reach the deck through a name with a valid HTTPS certificate instead.</p>
+          <p>Open the section <strong>Own address with HTTPS (reverse proxy)</strong> in Settings → Cockpit:</p>
+          <ol>
+            <li>Enter your <strong>Public address</strong> (a name such as <code>deck.example.com</code>, not an IP) and press <strong>Save</strong>.</li>
+            <li>Penguin Citizen then shows the values for your proxy: <strong>Forward Hostname / IP</strong>, <strong>Forward Port</strong>, <strong>Scheme</strong> (<code>http</code>) and <strong>Websockets Support</strong> (on). Each has a <strong>Copy</strong> button. The deck needs WebSockets, so this must be on. In a plain nginx config this means the “Upgrade” and “Connection” headers.</li>
+            <li>Press <strong>Test connection</strong>. The app checks DNS, the certificate, the connection to Penguin Citizen and the WebSocket, and tells you which part fails.</li>
+          </ol>
+          <div class="handbook-warning">
+            The proxy address must only be reachable from your home network, for example through an access list or a DNS entry on your local DNS server only. If it is reachable from the internet, your game values could leave your home network, which the game's licence does not allow. Penguin Citizen cannot check this for you.
+          </div>
+
+          <h2>Privacy</h2>
+          <ul>
+            <li>The game values are shown only in the Cockpit window and on paired devices in your home network. They never leave it.</li>
+            <li>The passphrase stays on your PC.</li>
+            <li>Every device has its own access and can be unpaired at any time.</li>
+            <li>Turning the switch <strong>off</strong> really turns it off: at the next launch the telemetry is switched off in the game too, but only for users who have completed the setup.</li>
+          </ul>
+          <p>Penguin Citizen is an independent project and is not endorsed by or affiliated with RSI/CIG. The telemetry may stop working after a Star Citizen update, because RSI does not guarantee compatibility between game releases.</p>
+
+          <h2>Problems</h2>
+          <ul>
+            <li><strong>The setup says Star Citizen is running.</strong> Quit the game, then press <strong>Check again</strong>.</li>
+            <li><strong>The tablet cannot open the page.</strong> Check the firewall notice, that both devices are on the same network, and that the switch for your launch profile is on.</li>
+            <li><strong>“Game not connected”.</strong> The game must be started after the switch is on. Telemetry begins with the next game start.</li>
+            <li><strong>Buttons do nothing.</strong> The status says <strong>display only</strong>. Run the setup again and tick <strong>Allow triggering keys in the game</strong>, or switch it on in Settings → Cockpit, then restart the game.</li>
+          </ul>
+
+          <nav class="handbook-nav-bottom">
+            <a href="launch-profiles.html" class="nav-prev">
+              <span class="nav-label">Previous</span>
+              <span class="nav-title">Launch profiles</span>
+            </a>
+            <a href="wine-runners.html" class="nav-next">
+              <span class="nav-label">Next</span>
+              <span class="nav-title">Wine &amp; DXVK</span>
+            </a>
+          </nav>
+        </div>
+      </main>
+
+      <footer class="footer-legal">
+        <div class="footer-legal-links">
+          <a href="../imprint.html">Imprint</a>
+          <a href="../privacy.html">Privacy</a>
+        </div>
+      </footer>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script src="../../js/handbook.js"></script>
+  </body>
+</html>

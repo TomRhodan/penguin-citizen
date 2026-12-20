@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hilfe &amp; Diagnose - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Systemprüfung, Shader-Cache, Reparatur und Anzeige-Diagnose in Penguin Citizen." />
+    <link rel="icon" type="image/png" href="../../assets/logo.png" />
+    <link rel="stylesheet" href="../../css/fonts.css" />
+    <link rel="stylesheet" href="../../css/styles.css" />
+    <link rel="stylesheet" href="../../css/handbook.css" />
+  </head>
+  <body>
+    <div class="starfield" id="starfield"></div>
+    <div class="nebula"></div>
+
+    <div class="content">
+      <nav>
+        <a href="../index.html" class="logo">
+          <img src="../../assets/logo.png" alt="Penguin Citizen" class="logo-img" />
+          <span>Penguin Citizen</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="../index.html">Startseite</a></li>
+          <li><a href="index.html">Handbuch</a></li>
+          <li>
+            <a href="../../en/handbook/help.html" class="lang-switch" title="English">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              EN
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <main class="handbook-page">
+        <aside class="handbook-sidebar" id="handbook-sidebar">
+          <div class="handbook-sidebar-title">Handbuch</div>
+          <ul class="handbook-sidebar-nav" id="handbook-sidebar-nav"></ul>
+        </aside>
+
+        <div class="handbook-content">
+          <button class="handbook-mobile-toggle" id="handbook-mobile-toggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            Inhaltsverzeichnis
+          </button>
+
+          <header>
+            <h1>Hilfe &amp; Diagnose</h1>
+            <p>Wenn etwas nicht läuft: System prüfen, Caches leeren, die Wine-Umgebung reparieren.</p>
+          </header>
+
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/help.png" alt="Penguin Citizen: Hilfe &amp; Diagnose" />
+            <figcaption>Hilfe &amp; Diagnose mit der Abschnittsliste links: Systemprüfung, Shader-Cache, Reparatur, Anzeige und weitere Hilfe.</figcaption>
+          </figure>
+
+          <h2>Wofür diese Seite da ist</h2>
+          <p><strong>Hilfe &amp; Diagnose</strong> ist die Anlaufstelle, wenn etwas nicht läuft. Sie sammelt die Werkzeuge, die früher in der App verstreut waren: eine Prüfung deines Linux-Systems, den Shader-Cache, die Reparatur der Wine-Umgebung, einen Blick darauf, wie die App ihr eigenes Fenster zeichnet, und Links zu weiterer Hilfe. Du findest die Seite in der Seitenleiste; sie ist schon vor der Einrichtung erreichbar, Shader-Cache und Reparatur funktionieren aber erst, wenn Star Citizen eingerichtet ist (bis dahin steht dort „Verfügbar, sobald Star Citizen eingerichtet ist.“).</p>
+          <p>Eine Liste namens <strong>Abschnitte</strong> links springt zu jedem Teil. Auch andere Seiten verlinken direkt auf einen Teil, zum Beispiel die Zeile zum Shader-Cache auf der Seite <a href="launching.html">Spielen</a>.</p>
+
+          <h2>Systemprüfung</h2>
+          <p>Die Systemprüfung testet, ob dein Linux für Star Citizen bereit ist. Sie listet sieben Punkte, die alle auf <strong>Noch nicht geprüft</strong> stehen, bis du <strong>Prüfung starten</strong> drückst:</p>
+          <ul>
+            <li><strong>Arbeitsspeicher</strong>: Star Citizen braucht mindestens 16 GiB RAM; deutlich mehr (RAM plus Swap) ist empfohlen.</li>
+            <li><strong>AVX-Unterstützung</strong>: eine Prozessor-Funktion, die die Spiel-Engine verlangt.</li>
+            <li><strong>vm.max_map_count</strong>: eine Kernel-Einstellung. Das Spiel braucht mindestens 1.048.576.</li>
+            <li><strong>Dateideskriptor-Limit</strong>: wie viele Dateien ein Programm gleichzeitig öffnen darf.</li>
+            <li><strong>Vulkan-Unterstützung</strong>: die Grafikschnittstelle, in die DXVK übersetzt.</li>
+            <li><strong>Joystick-Berechtigungen</strong>: Regeln, damit Wine deine HOTAS und Joysticks sieht.</li>
+            <li><strong>Speicherplatz</strong>: mindestens 100 GB frei sind empfohlen.</li>
+          </ul>
+          <p>Jeder Punkt endet als <strong>In Ordnung</strong>, <strong>Hinweis</strong> oder <strong>Problem</strong>, mit einer kurzen Angabe daneben (fahre mit der Maus über den Namen, um zu sehen, was er bedeutet). Eine Zeile darunter fasst zusammen: alles in Ordnung; keine Probleme, aber Hinweise (das Spiel läuft trotzdem); oder die Zahl der gefundenen Probleme, die du beheben solltest, sonst kann das Spiel abstürzen. <strong>Erneut prüfen</strong> wiederholt die Prüfung.</p>
+
+          <h3>Ein Problem mit einem Klick beheben</h3>
+          <p>Drei Punkte kann die App selbst reparieren: <strong>vm.max_map_count</strong>, <strong>Dateideskriptor-Limit</strong> und <strong>Joystick-Berechtigungen</strong>. Ist einer davon ein Hinweis oder ein Problem, bekommt er einen Knopf <strong>Beheben</strong>.</p>
+          <ol>
+            <li>Klicke auf <strong>Beheben</strong>. Ein Dialog mit dem Titel <strong>Systemfix anwenden?</strong> sagt genau, was geändert wird.</li>
+            <li>Bestätige. Dein System fragt nach deinem Passwort, weil es sich um systemweite Einstellungen handelt.</li>
+            <li>Bei Erfolg läuft die Prüfung von selbst noch einmal. Hat es nicht geklappt, wird der Knopf zu <strong>Erneut versuchen</strong>.</li>
+          </ol>
+          <p>Stecke nach der Joystick-Korrektur deine Geräte aus und wieder ein. Alles andere (Arbeitsspeicher, AVX, Vulkan, Speicherplatz) lässt sich nicht per Knopf beheben; was dann zu tun ist, steht unter <a href="troubleshooting.html">Fehlerbehebung</a>.</p>
+
+          <h2>Shader-Cache</h2>
+          <p>Shader sind kleine Grafikprogramme, die das Spiel und DXVK übersetzen und zwischenspeichern. Nach einem Spiel-Update können die alten Ruckler oder Grafikfehler verursachen. Löschen ist gefahrlos: Der nächste Start erzeugt sie neu und dauert dann bis zu 10 Minuten länger.</p>
+          <p>Jede Spielversion mit einem Cache bekommt eine Zeile, zum Beispiel <strong>LIVE</strong>, mit einem Status und den Größen der beiden Caches (<strong>Spiel</strong> und <strong>DXVK</strong>). Der Status ist <strong>In Ordnung</strong> oder ein Hinweis, etwa dass der Cache veraltet, nicht vorhanden oder ungewöhnlich groß ist. Pro Zeile kannst du klicken:</p>
+          <ul>
+            <li><strong>Spiel-Cache löschen</strong>: entfernt den eigenen Shader-Cache des Spiels.</li>
+            <li><strong>DXVK-Cache löschen</strong>: entfernt den Cache, den DXVK führt.</li>
+          </ul>
+          <p>Ein Knopf erscheint nur, solange der jeweilige Cache wirklich Daten enthält. Unter den Zeilen siehst du die Gesamtgröße (<strong>Zusammen</strong>) und <strong>Alle Caches löschen</strong>, das jeden Cache jeder Spielversion leert. Jedes Löschen fragt nach und meldet danach, wie viel Platz frei wurde.</p>
+          <p>Warte nach dem Neuaufbau im Hauptmenü zwei bis drei Minuten, bevor du ins Universum gehst.</p>
+
+          <h2>Reparatur</h2>
+          <p>Nutze die Reparatur, wenn der RSI Launcher nicht mehr startet oder die Wine-Umgebung beschädigt ist. Drücke <strong>Installation reparieren</strong>, lies den Dialog und bestätige mit <strong>Reparieren</strong>. Das passiert:</p>
+          <ul>
+            <li>Es wird eine frische Wine-Umgebung angelegt und der RSI Launcher neu installiert; dafür führt dich die App durch die Seiten der <a href="installation.html">Einrichtung</a>, was einige Minuten dauert.</li>
+            <li>Deine Spieldaten (LIVE, PTU …) werden übernommen, nichts wird neu heruntergeladen.</li>
+            <li>Die alte Wine-Umgebung bleibt als Sicherung liegen, bis du sie löschst.</li>
+          </ul>
+          <p><strong>Spielordner öffnen</strong> zeigt deinen Installationsordner im Dateimanager.</p>
+          <p>Solange ein Reparatur-Backup existiert, erscheint in diesem Abschnitt ein Hinweis mit Pfad und Größe. Läuft das Spiel wieder, entfernst du es mit <strong>Backup löschen</strong>, um den Platz freizugeben. Das lässt sich nicht rückgängig machen, deshalb wirst du vorher gefragt.</p>
+
+          <h2>Anzeige</h2>
+          <p>Dieser Abschnitt ist nur für Probleme mit dem Penguin-Citizen-Fenster selbst gedacht, etwa ein leeres oder flackerndes Fenster. Er ändert nichts, sondern zeigt, wie die App ihr Fenster zeichnet: deinen <strong>Grafikkarten-Hersteller</strong>, ob du in einer <strong>Wayland-Sitzung</strong> bist und ob der <strong>WebKit DMABUF Workaround</strong> <strong>Aktiv</strong> oder <strong>Inaktiv</strong> ist, dazu den <strong>Grund</strong>. Die App schaltet den Workaround selbst ein, wo er bekanntermaßen nötig ist, etwa bei einer NVIDIA-Karte unter Wayland. Meldest du ein Anzeigeproblem, helfen diese vier Zeilen am meisten.</p>
+
+          <h2>Weitere Hilfe</h2>
+          <p>Wenn die Diagnose nicht weiterhilft:</p>
+          <ul>
+            <li><strong>LUG-Wiki</strong>: bekannte Probleme und Lösungen für Star Citizen unter Linux.</li>
+            <li><strong>Fehler melden</strong>: öffnet die Fehlerseite von Penguin Citizen auf GitHub.</li>
+          </ul>
+          <p>Beides öffnet sich mit <strong>Öffnen</strong> in deinem Browser. Hänge einem Fehlerbericht das Protokoll <code>~/.config/penguin-citizen/logs/debug.log</code> an. Den Link zum <strong>LUG-Wiki</strong> findest du außerdem immer unten in der Seitenleiste.</p>
+
+          <nav class="handbook-nav-bottom">
+            <a href="storage.html" class="nav-prev">
+              <span class="nav-label">Vorherige</span>
+              <span class="nav-title">Speicherplatz</span>
+            </a>
+            <a href="settings.html" class="nav-next">
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Einstellungen</span>
+            </a>
+          </nav>
+        </div>
+      </main>
+
+      <footer class="footer-legal">
+        <div class="footer-legal-links">
+          <a href="../imprint.html">Impressum</a>
+          <a href="../privacy.html">Datenschutz</a>
+        </div>
+      </footer>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script src="../../js/handbook.js"></script>
+  </body>
+</html>

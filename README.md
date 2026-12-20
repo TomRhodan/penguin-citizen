@@ -20,8 +20,8 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/dashboard.png" alt="Command Center" width="720"><br>
-  <em>Command Center - RSI news, server status, and community stats at a glance</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/play.png" alt="Play" width="720"><br>
+  <em>Play - Launch profile, readiness check, news and server status on one page</em>
 </p>
 
 <details>
@@ -30,38 +30,43 @@
 <br>
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/launch.png" alt="Launch" width="720"><br>
-  <em>Launch - One-click start with performance options and experimental Wayland support</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/launch-options.png" alt="Launch options" width="720"><br>
+  <em>Launch options - Performance and display options per launch profile (ESync, FSync, Wayland, HDR, FSR, Gamescope)</em>
 </p>
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/environments.png" alt="Environments" width="720"><br>
-  <em>Environments - Manage bindings, profiles, and Star Citizen versions (LIVE, PTU, etc.)</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/game-versions.png" alt="Game versions" width="720"><br>
+  <em>Game versions - Key bindings, graphics, backups and language for LIVE, PTU and the other channels</em>
 </p>
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/usercfg-editor.png" alt="USER.cfg Editor" width="720"><br>
-  <em>USER.cfg Editor - Visual editor for graphics and performance settings</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/graphics-settings.png" alt="Graphics & performance" width="720"><br>
+  <em>Graphics & performance - Visual editor for USER.cfg</em>
 </p>
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/wine-runners.png" alt="Wine Runners" width="720"><br>
-  <em>Wine Runners - Download runners, manage DXVK, and access prefix tools</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/wine-runners.png" alt="Wine & DXVK" width="720"><br>
+  <em>Wine & DXVK - Download runners, manage DXVK and the Wine prefix tools</em>
 </p>
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/localization.png" alt="Localization" width="720"><br>
-  <em>Localization - Install community translations with one click</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/help.png" alt="Help & diagnostics" width="720"><br>
+  <em>Help & diagnostics - System check with fixes, shader cache, repair and display diagnostics</em>
 </p>
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/installation.png" alt="Installation" width="720"><br>
-  <em>Installation - Guided Wine prefix setup and RSI Launcher download</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/settings-cockpit.png" alt="Tablet & Cockpit" width="720"><br>
+  <em>Tablet & Cockpit - Pair a tablet or phone for live game data and one-tap game actions</em>
 </p>
 
 <p align="center">
-  <img src="docs/penguin-citizen.de/assets/screenshots/settings.png" alt="Settings" width="720"><br>
-  <em>Settings - Configure application paths, log levels, and GitHub tokens</em>
+  <img src="docs/penguin-citizen.de/assets/screenshots/localization.png" alt="Language" width="720"><br>
+  <em>Language - Install community translations with one click</em>
+</p>
+
+<p align="center">
+  <img src="docs/penguin-citizen.de/assets/screenshots/installation.png" alt="Setup" width="720"><br>
+  <em>Setup - Guided Wine prefix setup and RSI Launcher download</em>
 </p>
 
 <p align="center">
@@ -73,16 +78,15 @@
 
 ## Features
 
-- **Command Center** - Live dashboard with RSI news, server status, and community funding stats.
-- **Launch Manager** - One-click start with performance options (ESync, FSync, DXVK Async, Wayland, HDR, FSR, MangoHUD).
-- **Environments Management** - Manage multiple Star Citizen channels (LIVE, PTU, EPTU) from a single interface.
-- **Controller & Bindings** - View connected devices, keybindings, reorder joystick instances, and manage profiles. Axis detection uses a small bundled Windows helper (`penguin-citizen-helper.exe`) that runs inside Wine to query DirectInput -- this is the only reliable way to read raw axis data from joysticks on Linux/Wine.
-- **USER.cfg Editor** - Visual editor for all Star Citizen graphics, performance, and quality settings.
-- **Wine Runner Management** - Download and manage Wine/Proton runners from multiple sources (LUG, Kron4ek, RawFox, Mactan).
-- **DXVK Management** - Install and update DXVK versions with automatic DLL deployment.
-- **Localization** - Install community translations with one click, with automatic update detection.
-- **System Check & Fix** - Automated system compatibility check with auto-fix capabilities for common Linux issues.
-- **Prefix Tools** - Integrated access to Winecfg, DPI scaling, and PowerShell installation via winetricks.
+- **Play** - One start page: pick a launch profile, see whether everything is ready (game, runner, translation, shader cache, servers) and jump straight to the fix. RSI and LUG news, server status and community stats sit alongside.
+- **Tablet & Cockpit** - Live game data and one-tap game actions on a tablet or phone in your home network, paired by QR code, plus a Cockpit window on the desktop. Uses Star Citizen's game telemetry; switched per launch profile.
+- **Launch Profiles** - Named launch setups with their own runner, DXVK and launch options (ESync, FSync, DXVK Async, Wayland, HDR, FSR, Gamescope, MangoHUD).
+- **Game Versions** - LIVE, PTU, EPTU, TECH-PREVIEW and HOTFIX from a single interface, with backups of your game settings that you write back to the game when you choose.
+- **Key Bindings & Controllers** - View connected devices and bindings, reorder joystick instances, and tune axes. Axis detection uses a small bundled Windows helper (`penguin-citizen-helper.exe`) that runs inside Wine to query DirectInput -- this is the only reliable way to read raw axis data from joysticks on Linux/Wine.
+- **Graphics & Performance** - Visual editor for all Star Citizen graphics, performance, and quality settings in USER.cfg.
+- **Wine & DXVK** - Download and manage Wine/Proton runners from multiple sources (LUG, Kron4ek, RawFox, Mactan) or use the ones already on your system; install and update DXVK; Winecfg, DPI scaling, PowerShell and Winetricks for the prefix.
+- **Language** - Install community translations with one click, with automatic update detection and optional blueprint markers on missions.
+- **Help & Diagnostics** - System check with one-click fixes, shader cache, repair and display diagnostics in one place.
 
 ## Installation
 
@@ -131,24 +135,25 @@ chmod +x Penguin-Citizen_*.AppImage
 ### First Run
 
 1. Launch Penguin Citizen.
-2. The setup wizard will guide you through choosing an installation directory.
-3. Use the **Installation** page to run a system check and set up the RSI Launcher.
+2. **Setup** guides you through the system check, the installation directory and installing the RSI Launcher.
+3. After that the app opens on **Play**.
 
 ### Launching Star Citizen
 
-- Navigate to the **Launch** page.
-- Configure performance options as needed and click the launch button.
+- On **Play**, pick a launch profile and click **Launch Star Citizen**. The readiness list shows anything that still needs attention, with a link to the fix.
+- Tune runner, DXVK and performance options on the **Launch options** tab and save them to the launch profile.
 
-### Environments & Configuration
+### Game Versions & Configuration
 
-- Use the **Environments** page to switch between LIVE/PTU versions.
-- Manage your **Bindings** and **Profiles** (backup/restore) in the respective tabs.
-- Use the visual **USER.cfg Editor** to tune graphics and performance.
+- **Game versions** has a tab each for key bindings, graphics & performance, backups, language, disk space and comparing with the game.
+- Changes go to a backup first; **Write to game** puts them into the game files.
 
-### Wine Runners & DXVK
+### Wine & DXVK
 
-- Go to **Wine Runners** to download and switch between runners.
-- Manage DXVK versions and use prefix tools like Winecfg or DPI scaling.
+- Download and switch runners, manage DXVK and use the prefix tools on **Wine & DXVK**.
+- Problems? **Help & diagnostics** has the system check, shader cache and repair.
+
+The full user handbook is at [penguincitizen.de](https://penguincitizen.de/en/handbook/index.html).
 
 ## Documentation
 

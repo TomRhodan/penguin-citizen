@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Localization - Penguin Citizen Handbook</title>
-    <meta name="description" content="Install and update community language packs for Star Citizen with Penguin Citizen." />
+    <title>Language - Penguin Citizen Handbook</title>
+    <meta name="description" content="Install, update and remove community translations for Star Citizen, including blueprint markers." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,73 +51,58 @@
           </button>
 
           <header>
-            <h1>Localization</h1>
-            <p>Install community-maintained language packs to play Star Citizen in your preferred language.</p>
+            <h1>Language</h1>
+            <p>Install a community translation for the selected game version, keep it up to date, or remove it.</p>
           </header>
 
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/localization.png" alt="Penguin Citizen Localization" />
-            <figcaption>The Localization tab showing installed language, update status, and available language packs.</figcaption>
+            <img src="../../assets/screenshots/localization.png" alt="The Language tab" />
+            <figcaption>The Language tab: status of the installed translation on top, the list of available languages below.</figcaption>
           </figure>
 
-          <h2>Current Status</h2>
-          <p>The top section shows your currently installed language pack (if any), including:</p>
+          <h2>What this tab does</h2>
+          <p>Star Citizen ships in English. Community volunteers maintain translations that you can install into a game version. This tab installs, updates and removes them. Only the <strong>text</strong> is translated: the audio always stays English. Installing a translation also sets the language in the game version's <code>USER.cfg</code> for you.</p>
+
+          <h2>The status card</h2>
+          <p>At the top you see what is installed in the selected game version. Without a translation it says <strong>English (default)</strong> and "No community translation installed". With one, the card lists:</p>
           <ul>
-            <li>Language name</li>
-            <li>Commit SHA (version identifier)</li>
-            <li>Installation date</li>
-            <li>Update indicator - shows if a newer version is available</li>
+            <li><strong>Language</strong> and <strong>Code</strong></li>
+            <li><strong>Source</strong> - which translation project it comes from</li>
+            <li><strong>Translation Version</strong> - date and short ID of the translation you have</li>
+            <li><strong>Repository</strong> - a link to the project's page</li>
+            <li><strong>Installed</strong> - when you installed it, <strong>Variant</strong> (where there is one) and <strong>File Size</strong></li>
+          </ul>
+          <p>Under <strong>Actions</strong> are two buttons:</p>
+          <ul>
+            <li><strong>Update</strong> - downloads the newest version of the same translation. An update <strong>keeps your choices</strong>: the variant (Hybrid or Full Translation) and whether you asked for blueprint markers.</li>
+            <li><strong>Remove</strong> - after a confirmation ("Remove … translation?") the game goes back to English.</li>
           </ul>
 
-          <h2>Available Languages</h2>
-          <p>Below the status, a list of downloadable community language packs is displayed. Each entry shows:</p>
+          <h2>Available languages</h2>
+          <p>The table <strong>Available Languages</strong> lists each language with its <strong>Source</strong> (a small icon opens the project's repository), the date it was last <strong>Updated</strong>, and an <strong>Install</strong> button. The row you have installed shows an <strong>Installed</strong> badge. Currently German, French, Spanish, Italian and Brazilian Portuguese are offered. The list depends on the game version: the German sources are only available for LIVE and HOTFIX.</p>
+          <p>For most languages, <strong>Install</strong> starts the download right away. German is offered from one project in two variants, <strong>Hybrid</strong> and <strong>Full Translation</strong>, and for these a dialog opens first. How the two differ is described by the project itself: click the icon next to the source to open its page. You can switch later by installing the other row.</p>
+
+          <h3>Blueprint markers</h3>
+          <p>In the German install dialog ("Install …", "Variant: …") you find the switch <strong>Add blueprint markers</strong>. It marks missions that reward blueprints directly in the mission text. When you switch it on, the app checks its blueprint data against your game version and tells you one of these:</p>
           <ul>
-            <li>Language name and source repository</li>
-            <li><strong>Install</strong> button for languages not yet installed</li>
-            <li><strong>Update</strong> button when a newer version is available</li>
-            <li><strong>Remove</strong> button for installed languages</li>
+            <li>"… missions will be marked. The data matches your game version." - all good.</li>
+            <li>"The blueprint data was built for game version … but … is installed. Markers may be incomplete." - works, but may miss newer missions.</li>
+            <li>"No blueprint data has been published for … yet." or "Blueprint data could not be reached: …" - no markers are added, and the translation is installed without them.</li>
           </ul>
-          <p>Progress is shown during installation and updates.</p>
-
-          <h2>Blueprint markers</h2>
-          <p>Star Citizen hands out blueprints as rewards on certain missions but does not say which ones in the mission text. Penguin Citizen can add that information while installing a translation: the install dialog has an <strong>Add blueprint markers</strong> option.</p>
-          <p>With it enabled, affected missions get</p>
-          <ul>
-            <li>a marker in the title - <code>[BP]</code> or <code>[BP?]</code></li>
-            <li>a block at the end of the description listing the possible blueprints, the reputation required, the faction and the cooldown</li>
-          </ul>
-
-          <h3>What the markers mean</h3>
-          <p><code>[BP]</code> means the mission draws from a blueprint pool for <em>certain</em>. That is not the same as "you are guaranteed this particular blueprint" - which one drops depends on the pool, your reputation rank and the region. <code>[BP?]</code> marks missions where the payout itself is a chance; the percentage in the block states it.</p>
-
-          <h3>Where the data comes from</h3>
-          <p>The mission-to-blueprint mapping is extracted from the game's own files and lives in a separate repository: <a href="https://github.com/TomRhodan/penguin-citizen-blueprints" target="_blank" rel="noopener">penguin-citizen-blueprints</a>. Rank, faction and item names are resolved against the translation you installed, so the block appears in the language of your language pack.</p>
-
-          <h3>If you see a version notice</h3>
-          <p>The data always belongs to one specific game build. When you tick the option, Penguin Citizen checks whether data exists for your installed version and reports a mismatch:</p>
-          <p><em>"Blueprint data was built for game version X but Y is installed. Markers may be incomplete."</em></p>
-          <p>That is <strong>not an error</strong>, it is a heads-up: after a Star Citizen patch it takes a while for the data to catch up. The install still goes through, and missions present in both versions are marked correctly. Only new or renamed missions are missing.</p>
-
-          <div class="handbook-note">
-            The markers live in the translation file, not in the game itself. Remove the language pack, or reinstall it without the option, and they are gone. If the blueprint data cannot be reached the translation is still installed - you simply get a notice.
-          </div>
+          <p>Click <strong>Install</strong> to continue or <strong>Cancel</strong> to go back.</p>
 
           <div class="handbook-tip">
-            Penguin Citizen automatically checks for translation updates when you open the Dashboard. If an update is available, a yellow indicator appears on the installation status card, and you can update with a single click.
-          </div>
-
-          <div class="handbook-note">
-            Language packs are community-maintained translations, not official CIG translations. The quality and completeness may vary. Remote language information is cached for up to one hour.
+            Translations can lag behind a new game patch. After every Star Citizen update, click <strong>Update</strong> here to fetch the matching text.
           </div>
 
           <nav class="handbook-nav-bottom">
             <a href="usercfg.html" class="nav-prev">
               <span class="nav-label">Previous</span>
-              <span class="nav-title">Graphics Settings</span>
+              <span class="nav-title">Graphics &amp; Performance</span>
             </a>
             <a href="storage.html" class="nav-next">
               <span class="nav-label">Next</span>
-              <span class="nav-title">Storage</span>
+              <span class="nav-title">Disk Space</span>
             </a>
           </nav>
         </div>

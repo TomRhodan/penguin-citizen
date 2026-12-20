@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tastenbelegung - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Controller verwalten, Tastenbelegungen bearbeiten und Joystick-Achsen in Penguin Citizen konfigurieren." />
+    <meta name="description" content="Star-Citizen-Tasten- und Joystick-Belegung in einer Sicherung bearbeiten, Achsen tunen und ins Spiel schreiben." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -52,100 +52,88 @@
 
           <header>
             <h1>Tastenbelegung</h1>
-            <p>Controller-Belegungen anzeigen und bearbeiten, Geräte verwalten und Joystick-Achsen feinabstimmen.</p>
+            <p>Ändere Steuerung und Joystick-Tuning in deiner aktiven Sicherung und schreibe sie dann ins Spiel.</p>
           </header>
 
-          <h2>Binding-Matrix</h2>
-          <p>
-            Die Tastenbelegungs-Seite zeigt alle Star Citizen-Aktionen in einer Tabelle. Jede Zeile ist
-            eine Aktion; die Spalten stellen deine angeschlossenen Geräte dar — Tastatur, Maus und alle
-            Joysticks oder Gamepads. Die Aktionskategorien sind in der Seitenleiste links aufgelistet.
-          </p>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/handbook/keybindings.png" alt="Der Reiter Tastenbelegung" />
+            <figcaption>Der Reiter Tastenbelegung: oben die aktive Sicherung mit ihren Schaltflächen, darunter Suche und Filter, die Kategorienliste und die Belegungsmatrix.</figcaption>
+          </figure>
 
-          <h3>Filtern und Suchen</h3>
-          <ul>
-            <li><strong>Kategorie-Seitenleiste</strong> — Klicke eine Kategorie (z.B. Flugbewegung, Zielerfassung) an, um direkt dorthin zu springen oder sie ein-/auszuklappen.</li>
-            <li><strong>Suche</strong> — Tippe in das Suchfeld, um Aktionen nach Name in Echtzeit zu filtern.</li>
-            <li><strong>Geräte-Tabs</strong> — Zeige nur die Spalten eines bestimmten Gerätetyps (Tastatur, Maus, Joystick, Gamepad) oder alle gleichzeitig.</li>
-            <li><strong>Nur belegte Aktionen</strong> — Aktiviere diesen Filter, um alle Aktionen ohne Belegung auszublenden und nur die tatsächlich gemappten anzuzeigen.</li>
-          </ul>
-
-          <h3>Eine Belegung bearbeiten</h3>
-          <p>Jede Zelle in der Matrix gehört zu einer Aktion und einem Gerät. So änderst du eine Belegung:</p>
-          <ol class="handbook-steps">
-            <li>Klicke den <strong>+</strong>-Button in einer leeren Zelle, um eine neue Belegung für diese Aktion und dieses Gerät hinzuzufügen.</li>
-            <li>Klicke die Beschriftung einer vorhandenen Belegungs-Pille, um sie zu bearbeiten.</li>
-            <li>Der passende Editor-Dialog öffnet sich (siehe unten).</li>
-            <li>Klicke <strong>Speichern</strong> zum Übernehmen, <strong>Auf Standard zurücksetzen</strong> zum Wiederherstellen des Originals oder <strong>Abbrechen</strong> zum Verwerfen.</li>
-          </ol>
-          <p>Um eine Belegung vollständig zu entfernen, klicke den <strong>×</strong>-Button auf der Belegungs-Pille.</p>
+          <h2>Du bearbeitest die Sicherung, nicht das Spiel</h2>
+          <p>Der Reiter <strong>Tastenbelegung</strong> bearbeitet die <a href="profiles.html">aktive Sicherung</a> der gewählten Spielversion. Nichts, was du hier tust, kommt bei Star Citizen an, bis du auf <strong>Ins Spiel schreiben</strong> klickst. Die Leiste oben zeigt die aktive Sicherung (★), ihren Status und, wenn sie passen, die Schaltflächen <strong>Zurücksetzen</strong>, <strong>Sicherung aktualisieren</strong> und <strong>Ins Spiel schreiben</strong>. Was jede davon tut, steht in <a href="profiles.html">Spielversionen &amp; Sicherungen</a>.</p>
+          <p>Gibt es noch keine Sicherung, steht im Reiter <strong>Noch keine Sicherung geladen</strong>. Klicke auf <strong>Zu den Sicherungen</strong> und lege dort eine Sicherung deiner aktuellen Spieleinstellungen an oder schreibe eine vorhandene ins Spiel.</p>
 
           <div class="handbook-note">
-            Änderungen werden direkt in dein aktives Star Citizen-Profil geschrieben. Stelle sicher,
-            dass ein Profil geladen ist, bevor du Belegungen bearbeitest — ist kein Profil aktiv,
-            zeigt der Speichern-Button eine Fehlermeldung.
+            Bearbeite deine Belegung, solange Star Citizen geschlossen ist, und klicke danach auf <strong>Ins Spiel schreiben</strong>. Das laufende Spiel hält eine eigene Kopie im Speicher und kann beim Beenden Dateien überschreiben.
           </div>
 
-          <h2>Tastatur- &amp; Joystick-Belegungen</h2>
-          <p>
-            Für Tastatur- und Joystick-/Gamepad-Belegungen öffnet ein Klick auf eine Zelle den
-            <strong>Live-Capture-Dialog</strong>. Drücke einfach die Taste, den Button oder bewege
-            die Achse, die du zuweisen möchtest — Penguin Citizen erkennt die Eingabe automatisch.
-            Wird die Eingabe bereits von einer anderen Aktion verwendet, erscheint eine Konfliktwarnung.
-          </p>
-
-          <h2>Maus-Belegungen</h2>
-          <p>
-            Maus-Belegungen verwenden einen eigenen <strong>statischen Auswahl-Dialog</strong> statt
-            Live-Capture. Live-Capture ist für die Maus nicht möglich, da der Mauszeiger zum Bedienen
-            der App selbst benötigt wird.
-          </p>
-          <p>Der Dialog zeigt alle 11 Star Citizen-kompatiblen Mauseingaben in drei Spalten:</p>
+          <h2>Eine Aktion finden</h2>
+          <p>Der Abschnitt <strong>Tastenbelegungen</strong> ist standardmäßig geöffnet. Seine Marke zeigt, wie viele Aktionen du angepasst hast und wie viele es insgesamt gibt, zum Beispiel „66 angepasst / 1098 gesamt“.</p>
           <ul>
-            <li><strong>Bewegungsachsen</strong> — X-Achse (horizontal) und Y-Achse (vertikal)</li>
-            <li><strong>Scrollräder</strong> — Scrollrad aufwärts/abwärts und horizontales Scrollrad rechts/links</li>
-            <li><strong>Buttons</strong> — Linksklick, Rechtsklick, Mittelklick, Seitentaste Zurück, Seitentaste Vorwärts</li>
+            <li><strong>Aktionen suchen...</strong> - filtert beim Tippen nach dem Namen der Aktion.</li>
+            <li><strong>Nur angepasste</strong> - zeigt nur Aktionen, die du gegenüber dem Standard geändert hast.</li>
+            <li><strong>Essenzielle Aktionen</strong> - zeigt nur die wichtigen Flugsteuerungen. Das ist standardmäßig an.</li>
+            <li><strong>Nur gebundene</strong> - blendet Aktionen ohne Belegung aus. Diese Option und <strong>Essenzielle Aktionen</strong> schließen sich gegenseitig aus.</li>
           </ul>
-          <p>Klicke eine Zeile, um sie auszuwählen — das <em>Aktuell</em>-Badge oben aktualisiert sich sofort. Klicke <strong>Speichern</strong> zum Übernehmen.</p>
+          <p>Links steht die Liste der Kategorien mit der Zahl ihrer Aktionen. Ein Klick zeigt die Aktionen rechts an.</p>
 
-          <h2>Joystick-Verwaltung</h2>
-          <p>
-            Penguin Citizen erkennt angeschlossene Joysticks und zeigt sie in der Geräte-Seitenleiste an.
-            Du kannst Joysticks per Drag-and-Drop umsortieren, um ihre Instanznummern zu ändern, die
-            bestimmen, wie Star Citizen <code>js1_</code>, <code>js2_</code>, etc. deinen Geräten zuweist.
-          </p>
+          <h2>Die Belegungsmatrix</h2>
+          <p>Jede Zeile ist eine Aktion, mit lesbarem Namen und darunter dem internen Namen. Die Spalten sind deine Geräte: <strong>Tastatur</strong>, <strong>Maus</strong> und pro Joystick der Sicherung eine Spalte (mit dem Alias, falls du einen vergeben hast). Jede Belegung ist eine kleine Kapsel. Kapseln, die du geändert hast, sind als <strong>Angepasst</strong> hervorgehoben.</p>
+          <ul>
+            <li>Klicke auf das <strong>+</strong> in einer leeren Zelle, um für diese Aktion und dieses Gerät eine <strong>Belegung hinzuzufügen</strong>.</li>
+            <li>Klicke auf eine <strong>Kapsel</strong>, um sie zu <strong>bearbeiten</strong>.</li>
+            <li>Klicke auf das <strong>×</strong> an einer Kapsel, um sie zu <strong>entfernen</strong>. Vorher fragt die App: „Belegung für … aus der Sicherung entfernen?“</li>
+            <li>Joystick-Achsen haben auf der Kapsel eine zusätzliche Kurven-Schaltfläche für das <strong>Achsen-Tuning</strong> (siehe unten). Sie ist hervorgehoben, wenn ein Tuning aktiv ist.</li>
+          </ul>
 
-          <div class="handbook-note">
-            Joystick-Instanznummern unter Linux können sich von dem unterscheiden, was Star Citizen erwartet.
-            Wenn deine Belegungen auf dem falschen Gerät zu sein scheinen, versuche hier deine Joysticks umzusortieren.
-          </div>
+          <h3>Der Bearbeiten-Dialog</h3>
+          <p>Bei Tastatur und Joystick heißt der Dialog <strong>Belegung bearbeiten</strong> oder <strong>Belegung hinzufügen</strong>. Er fordert dich auf: <strong>Drücke eine Taste, einen Knopf oder bewege eine Achse</strong>. Mach das einfach an deinem Gerät, die App erkennt es. Im Menü <strong>Gerät</strong> wählst du, welcher Joystick zuhört, oder lässt es auf <strong>Gerät automatisch erkennen</strong>. Die Schaltflächen im Dialog:</p>
+          <ul>
+            <li><strong>Übernehmen</strong> - trägt die Belegung in die aktive Sicherung ein. Das Spiel bleibt <em>unberührt</em>.</li>
+            <li><strong>Abbrechen</strong> - schließt den Dialog, ohne etwas zu ändern.</li>
+            <li><strong>Löschen</strong> (nur beim Bearbeiten) - entfernt diese Belegung sofort aus der Sicherung.</li>
+            <li><strong>Auf Standard zurücksetzen</strong> - entfernt alle deine Änderungen an dieser Aktion und stellt in der Sicherung die Standardbelegung des Spiels wieder her. Das passiert sofort und schließt den Dialog.</li>
+          </ul>
+          <p>Wird die Eingabe schon von einer anderen Aktion benutzt, erscheint <strong>Belegungskonflikt</strong> mit der Frage „Trotzdem zuweisen?“. Bestätige nur, wenn beide Aktionen auf derselben Eingabe liegen sollen.</p>
+
+          <h3>Maus-Belegungen</h3>
+          <p>Die Maus lässt sich nicht live erfassen, denn du brauchst sie zum Klicken in der App. Der Dialog <strong>Maus-Binding</strong> ist deshalb eine Liste mit <strong>Bewegungsachsen</strong> (X-Achse, Y-Achse), <strong>Scrollrädern</strong> (hoch, runter, horizontal links und rechts) und <strong>Buttons</strong> (Linksklick, Rechtsklick, Mittelklick, Seitentaste Zurück, Seitentaste Vorwärts). Wähle eine Zeile, prüfe die Zeile <strong>Aktuell:</strong> oben und klicke auf <strong>Übernehmen</strong>. <strong>Auf Standard zurücksetzen</strong> funktioniert wie oben.</p>
 
           <h2>Achsen-Tuning</h2>
-          <p>
-            Joystick-Achsen-Belegungen zeigen einen kleinen <strong>Tuning-Button (∧)</strong> neben der
-            Belegungs-Pille. Klicke ihn, um den Achsen-Tuning-Editor für diese spezifische Aktion zu öffnen:
-          </p>
+          <p>Klicke bei einer Joystick-Achse auf die Kurven-Schaltfläche, um <strong>Joystick-Tuning</strong> für diese Aktion zu öffnen. Es gibt zwei Gruppen von Reglern, und der Dialog sagt dir, wofür sie jeweils gelten:</p>
           <ul>
-            <li><strong>Deadzone</strong> — Ignoriere kleine Bewegungen um die Mittelposition. Nützlich für Joysticks mit Drift.</li>
-            <li><strong>Empfindlichkeitskurve</strong> — Wähle eine Antwortkurve (Linear, Exponentiell, etc.), die steuert, wie physische Bewegung in Spielbewegung übersetzt wird.</li>
-            <li><strong>Achseninversion</strong> — Kehre die Achsenrichtung um.</li>
-            <li><strong>Empfindlichkeitsmultiplikator</strong> — Skaliere die Gesamtempfindlichkeit hoch oder runter.</li>
+            <li><strong>PER MODE</strong> (gilt nur für den automatisch erkannten Modus, etwa Flight, Turrets, On Foot, EVA, Ground Vehicle, Mining oder Weapons): <strong>Achse invertieren</strong>, <strong>Empfindlichkeit</strong> und der <strong>Exponent</strong> der Antwortkurve.</li>
+            <li><strong>PER AXIS</strong> (gilt für <em>alle</em> Belegungen auf dieser physischen Achse): <strong>Deadzone</strong> und <strong>Sättigung</strong>.</li>
           </ul>
-          <p>Tuning-Einstellungen werden pro Joystick-Gerät gespeichert — ein Wechsel des USB-Ports setzt sie nicht zurück.</p>
+          <p>Eine Vorschaukurve zeigt die Wirkung, während du ziehst. Unter <strong>VERWANDTE BINDINGS</strong> stehen andere Aktionen auf derselben Achse mit eigener Kurve, mit einem Link <strong>Tunen ↗</strong>. Eine Statusmarke vergleicht Sicherung und Spiel: <strong>SYNC</strong> (wie im Spiel), <strong>SICHERUNG WEICHT AB</strong> (die Sicherung hat andere Werte; <strong>Ins Spiel schreiben</strong> überschreibt das Spiel) oder <strong>NICHT IN SC</strong> (das Spiel hat noch keine Werte).</p>
+          <ul>
+            <li><strong>Übernehmen</strong> - speichert die Werte in der aktiven Sicherung.</li>
+            <li><strong>Auf Standardwerte zurücksetzen</strong> - stellt nur die Regler im Dialog auf neutrale Werte. Gespeichert wird erst mit <strong>Übernehmen</strong>.</li>
+            <li><strong>Abbrechen</strong> - schließt ohne zu speichern.</li>
+          </ul>
+          <p>Die Maus hat keine Tuning-Schaltfläche: Star Citizen regelt die Mausempfindlichkeit in seinen eigenen Optionen.</p>
+
+          <h2>Joysticks</h2>
+          <p>Unter der Matrix zeigt der eingeklappte Abschnitt <strong>Joysticks</strong>, wie viele Joysticks in dieser Sicherung zugeordnet sind, zum Beispiel „1 zugeordnet“. Öffne ihn, um pro Joystick eine Karte mit seiner Star-Citizen-Nummer (<code>js1</code>, <code>js2</code> …) zu sehen.</p>
+          <ul>
+            <li><strong>Ziehen zum Umsortieren</strong> - ziehe einen Joystick auf einen anderen, um ihre Nummern zu tauschen. Das ändert, welche Belegungen zu welchem Gerät gehen. Getauscht werden können nur Joysticks untereinander.</li>
+            <li><strong>Alias setzen</strong> (Stift-Symbol) - gibt einem Gerät einen Namen, den du wiedererkennst. Er erscheint auch als Spaltentitel in der Matrix.</li>
+          </ul>
+          <p>Penguin Citizen ordnet die Joysticks der Sicherung über ihren Namen deiner angeschlossenen Hardware zu. Linux und Star Citizen nummerieren Joysticks manchmal unterschiedlich. Landen deine Belegungen auf dem falschen Gerät, tausche die Joysticks hier und klicke dann auf <strong>Ins Spiel schreiben</strong>.</p>
 
           <div class="handbook-tip">
-            Maus-Achsen-Belegungen (X-Achse, Y-Achse) haben keinen Tuning-Button — Star Citizen steuert
-            die Mausempfindlichkeit über seine eigenen Spieleinstellungen und nicht über die Profil-XML.
+            Vor einer größeren Umbelegung lohnt sich <strong>Sicherung anlegen</strong> im Reiter Sicherungen. Dann kommst du jederzeit zur alten Belegung zurück.
           </div>
 
           <nav class="handbook-nav-bottom">
             <a href="profiles.html" class="nav-prev">
               <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Profile</span>
+              <span class="nav-title">Spielversionen &amp; Sicherungen</span>
             </a>
             <a href="usercfg.html" class="nav-next">
               <span class="nav-label">Nächste</span>
-              <span class="nav-title">Grafikeinstellungen</span>
+              <span class="nav-title">Grafik &amp; Leistung</span>
             </a>
           </nav>
         </div>

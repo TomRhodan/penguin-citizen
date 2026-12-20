@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Troubleshooting - Penguin Citizen Handbook</title>
-    <meta name="description" content="Common problems, log file locations, and known limitations when using Penguin Citizen." />
+    <title>Troubleshooting &amp; FAQ - Penguin Citizen Handbook</title>
+    <meta name="description" content="Solutions to common problems, log file locations and known limitations of Penguin Citizen." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -52,103 +52,130 @@
 
           <header>
             <h1>Troubleshooting &amp; FAQ</h1>
-            <p>Solutions to common problems, log file locations, and known limitations.</p>
+            <p>Solutions to common problems, where the logs are and known limitations.</p>
           </header>
 
-          <h2>Log File Locations</h2>
-          <p>When something goes wrong, these log files contain diagnostic information:</p>
+
+          <h2>First aid</h2>
+          <p>Most problems can be narrowed down in two minutes:</p>
+          <ol>
+            <li>Open <a href="help.html">Help &amp; diagnostics</a> and run the <strong>System check</strong>. Fix what it flags as a problem.</li>
+            <li>On <strong>Play</strong>, look at the readiness list on the <strong>Launch</strong> tab. Every row that is not green has a link (for example <strong>Change →</strong> or <strong>Manage →</strong>) that takes you to the place that fixes it.</li>
+            <li>Start the game and read the <strong>Launch log</strong> on the same tab.</li>
+          </ol>
+
+          <h2>Where the logs are</h2>
           <ul>
-            <li><strong>Penguin Citizen application log</strong> - <code>~/.config/penguin-citizen/logs/</code></li>
-            <li><strong>Penguin Citizen debug log</strong> - <code>~/.config/penguin-citizen/logs/debug.log</code></li>
-            <li><strong>Wine/Game output</strong> - Shown in the Launch page log panel during gameplay</li>
+            <li><strong>Launch log</strong>: on <strong>Play</strong> → <strong>Launch</strong>, filled while the game starts.</li>
+            <li><strong>Wine &amp; DXVK → Prefix Tools → Logs</strong>: Penguin Citizen, Wine output, the launch script, the RSI Launcher, Easy Anti-Cheat and the game log of each game version, each with an <strong>Open</strong> button. See <a href="wine-runners.html">Wine &amp; DXVK</a>.</li>
+            <li><strong>Debug log of the app</strong>: <code>~/.config/penguin-citizen/logs/debug.log</code>. It also holds the messages of the interface. Attach it to a bug report.</li>
           </ul>
-          <p>Set the log level to <strong>Debug</strong> in <a href="settings.html">Settings</a> for the most detailed output when diagnosing issues.</p>
+          <p>For the most detail, set <strong>Log Level</strong> to <strong>Debug</strong> in <a href="settings.html">Settings</a> (App tab). Like all settings there, it is saved the moment you change it.</p>
 
-          <h2>Common Problems</h2>
+          <h2>Common problems</h2>
 
-          <h3>Game won't launch</h3>
+          <h3>The game won't launch</h3>
           <ul>
-            <li>Verify a Wine runner is selected and installed (check the <a href="wine-runners.html">Wine Runners</a> page)</li>
-            <li>Run the system check on the <a href="installation.html">Installation</a> page to verify prerequisites</li>
-            <li>Check the Launch page log output for error messages</li>
-            <li>Try a different Wine runner - some versions work better than others</li>
+            <li>Check the readiness list on <strong>Play</strong> → <strong>Launch</strong>: is the game installed, is a runner chosen and installed?</li>
+            <li>Open <a href="wine-runners.html">Wine &amp; DXVK</a> and make sure a runner is installed and used by your launch profile.</li>
+            <li>Run the <strong>System check</strong> in <a href="help.html">Help &amp; diagnostics</a>.</li>
+            <li>Read the <strong>Launch log</strong> and the logs listed under Wine &amp; DXVK → Logs for error messages.</li>
+            <li>Try a different runner. Some builds work better than others on your hardware.</li>
           </ul>
 
-          <h3>System check failures</h3>
+          <h3>The system check reports a problem</h3>
+          <p>For <strong>vm.max_map_count</strong>, <strong>File Descriptor Limit</strong> and <strong>Joystick Permissions</strong> there is a <strong>Fix</strong> button; the system asks for your password. If you prefer to do it by hand:</p>
           <ul>
-            <li><strong>Inotify mapcount too low</strong> - Set <code>vm.max_map_count=1048576</code> in <code>/etc/sysctl.d/</code> and run <code>sudo sysctl --system</code>. See the <a href="https://wiki.starcitizen-lug.org/" target="_blank" rel="noopener">LUG Wiki</a> for distribution-specific instructions.</li>
-            <li><strong>File descriptor limit too low</strong> - Add <code>* soft nofile 524288</code> and <code>* hard nofile 524288</code> to <code>/etc/security/limits.conf</code> and restart your session.</li>
-            <li><strong>No Vulkan support</strong> - Install the appropriate Vulkan driver for your GPU (mesa-vulkan-drivers for AMD/Intel, nvidia-vulkan-icd for NVIDIA).</li>
+            <li><strong>vm.max_map_count</strong>: set <code>vm.max_map_count=1048576</code> in a file in <code>/etc/sysctl.d/</code> and run <code>sudo sysctl --system</code>. The <a href="https://wiki.starcitizen-lug.org/" target="_blank" rel="noopener">LUG Wiki</a> has instructions per distribution.</li>
+            <li><strong>File Descriptor Limit</strong>: add <code>* soft nofile 524288</code> and <code>* hard nofile 524288</code> to <code>/etc/security/limits.conf</code> and log in again.</li>
+            <li><strong>Joystick Permissions</strong>: the fix writes udev rules so Wine can read HOTAS devices. Unplug and replug the devices afterwards.</li>
+            <li><strong>Vulkan Support</strong>: install the Vulkan driver for your graphics card (<code>mesa-vulkan-drivers</code> for AMD and Intel, the NVIDIA driver package for NVIDIA).</li>
+            <li><strong>Memory</strong>, <strong>AVX Support</strong> and <strong>Disk Space</strong> are hardware or storage limits; only more RAM, a newer processor or free disk space helps.</li>
           </ul>
 
           <h3>Poor performance</h3>
           <ul>
-            <li>Enable <strong>ESync</strong> and <strong>FSync</strong> on the <a href="launching.html">Launch page</a></li>
-            <li>Enable <strong>DXVK Async</strong> to reduce shader compilation stuttering</li>
-            <li>Enable <strong>GameMode</strong> to automatically optimize CPU/GPU performance</li>
-            <li>Use the <a href="usercfg.html">USER.cfg editor</a> to lower graphics settings</li>
-            <li>Enable <strong>MangoHUD</strong> to monitor CPU/GPU usage and identify bottlenecks</li>
-            <li>Ensure DXVK is installed and up to date (check <a href="wine-runners.html">Wine Runners</a>)</li>
-            <li>Use GPU-specific options: <strong>NVIDIA DLSS</strong> for frame generation or <strong>AMD RADV Zero VRAM</strong> / <strong>Nogttspill</strong> for AMD stability</li>
+            <li>On <strong>Play</strong> → <strong>Launch options</strong>, section <strong>Performance</strong>: enable <strong>ESync</strong> and <strong>FSync</strong>, and <strong>DXVK Async</strong> against stutter while shaders compile. Enable <strong>GameMode</strong> to let the system tune CPU and scheduler for gaming. <strong>MangoHUD</strong> shows FPS and load so you can see what the bottleneck is. Click <strong>Save to profile</strong> to keep your choice.</li>
+            <li>Stutter right after a game update: delete the shader caches in <a href="help.html">Help &amp; diagnostics</a> and give the first start a few extra minutes.</li>
+            <li>Lower the graphics settings on the <a href="usercfg.html">Graphics &amp; performance</a> tab of your game version.</li>
+            <li>Check that DXVK is installed and current on <a href="wine-runners.html">Wine &amp; DXVK</a>.</li>
+            <li>Section <strong>Graphics card</strong> offers options for your vendor: <strong>DLSS 4.0</strong> for NVIDIA, and for AMD <strong>Fix: Flickering</strong> and <strong>Fix: Stutter</strong>.</li>
           </ul>
 
-          <h3>RSI Launcher won't start or is corrupted</h3>
-          <p>Use the <strong>Repair function</strong> on the <a href="dashboard.html">Dashboard</a>. It renames the current Wine prefix, performs a fresh installation, and automatically restores game data. See <a href="dashboard.html">Dashboard - Installation Repair</a> for details.</p>
-          <p>If automatic repair doesn't help:</p>
+          <h3>The RSI Launcher won't start or is damaged</h3>
+          <p>Use <strong>Repair installation</strong> in <a href="help.html">Help &amp; diagnostics</a>. It creates a fresh Wine environment, reinstalls the RSI Launcher and keeps your game data. If that does not help:</p>
           <ul>
-            <li>Check the log output for specific error messages</li>
-            <li>Enable <strong>In-Process GPU</strong> on the <a href="launching.html">Launch page</a> if the launcher shows a black or white window</li>
-            <li>Try a different Wine runner</li>
+            <li>Read the RSI Launcher log under Wine &amp; DXVK → Logs.</li>
+            <li>If the launcher window stays black or white, enable <strong>--in-process-gpu</strong> (described as "Launcher window stays black or white") in <strong>Launch options</strong> → <strong>Fix problems</strong>.</li>
+            <li>Error <strong>3221225477</strong>: press <strong>vcrun2022</strong> under Wine &amp; DXVK → Repair.</li>
+            <li>Missing or wrong text in the launcher: press <strong>Fonts</strong> in the same place.</li>
+            <li>A <strong>"dotnet48 required"</strong> prompt during installation is harmless; click through it or refresh PowerShell on that page.</li>
+            <li>Try a different runner.</li>
           </ul>
-          <p>From Wine 11.14 on, the wine process the app starts exits by itself a few seconds later — the launcher then keeps running inside the wine session. The app used to report that as "exited", which sent the interface back to its idle state and made a second attempt collide with the launcher that was still running. It now waits until no process is left in the prefix. When the launch console says the RSI Launcher is still running and it is waiting for it, that is the normal course of events.</p>
+          <p>With Wine 11.14 and newer, the wine process the app starts ends by itself a few seconds later while the launcher keeps running in the Wine session. The app waits until nothing is left in the Wine environment before it counts the launcher as closed. If the launch log says the RSI Launcher is still running and the app is waiting for it, that is normal.</p>
+
+          <h3>Easy Anti-Cheat error 60099</h3>
+          <p>This happens with non-English system languages. In <strong>Launch options</strong> → <strong>Fix problems</strong>, enable <strong>Force English locale</strong> (shown under "Easy Anti-Cheat error 60099").</p>
+
+          <h3>AltGr, umlauts or accents do not work</h3>
+          <p>Enable <strong>Keyboard via XIM</strong> in <strong>Launch options</strong> → <strong>Fix problems</strong>.</p>
+
+          <h3>Crash with a Vulkan or swapchain error</h3>
+          <p>Enable <strong>Vulkan Mailbox Mode</strong> in the same section. Turn on the options there only when you have the problem described, because they change how the game starts.</p>
 
           <h3>Gamescope issues</h3>
           <ul>
-            <li><strong>Gamescope not installed</strong> - Install <code>gamescope</code> via your package manager (e.g., <code>sudo pacman -S gamescope</code> or <code>sudo apt install gamescope</code>). The Gamescope card on the Launch page shows a warning if it's not found.</li>
-            <li><strong>Black screen with Gamescope</strong> - Verify that the configured resolution is supported by your monitor. Try disabling HDR in Gamescope.</li>
-            <li><strong>HDR not working</strong> - HDR in Gamescope requires driver support. Ensure your GPU driver supports HDR and is up to date.</li>
+            <li><strong>Gamescope not installed</strong>: install <code>gamescope</code> with your package manager. The Gamescope section shows this warning when it is missing.</li>
+            <li><strong>Black screen</strong>: check that the resolution you set is supported by your monitor and try switching off HDR.</li>
+            <li><strong>HDR does not work</strong>: it needs driver support; update your graphics driver.</li>
+            <li>With NVIDIA and Gamescope, enable <strong>Disable threaded optimizations</strong> in the <strong>Fix problems</strong> section.</li>
           </ul>
 
           <h3>GameMode issues</h3>
           <ul>
-            <li><strong>GameMode not installed</strong> - Install the <code>gamemode</code> package (e.g., <code>sudo pacman -S gamemode</code> or <code>sudo apt install gamemode</code>). The option is disabled with a warning on the Launch page if missing.</li>
-            <li><strong>GameMode has no effect</strong> - Make sure <code>gamemoded</code> (the daemon) is running. Test with <code>gamemoded -t</code>.</li>
+            <li>The warning "gamemoderun not found" means the <code>gamemode</code> package is missing. Install it with your package manager.</li>
+            <li>If GameMode seems to have no effect, check that its daemon runs: <code>gamemoded -t</code> tests it.</li>
           </ul>
 
-          <h3>Keybindings on wrong device</h3>
-          <p>Linux joystick instance numbers can differ from what Star Citizen expects. Use the <a href="keybindings.html">Keybindings</a> page to reorder your joystick instances via drag and drop.</p>
+          <h3>Joysticks are assigned to the wrong device</h3>
+          <p>Linux numbers joysticks differently than Star Citizen expects. In your game version open <strong>Key bindings</strong>; the joysticks stored in the backup are listed there and you can drag them into a different order to change their instance numbers. Details in <a href="keybindings.html">Key bindings</a>. If HOTAS devices do not show up at all, run the <strong>System check</strong> and fix <strong>Joystick Permissions</strong>.</p>
 
           <h3>Wayland issues</h3>
           <ul>
-            <li>Wayland support is experimental. If you experience problems, disable it on the <a href="launching.html">Launch page</a> to fall back to XWayland.</li>
-            <li>Fractional scaling (125%, 150%) is not compatible with native Wayland mode.</li>
+            <li>Wayland support (<strong>Enable Wayland</strong> in Launch options) is marked <strong>Experimental</strong>. If you have trouble, switch it off to fall back to XWayland.</li>
+            <li>Fractional scaling (125 %, 150 %) does not work with native Wayland mode; the option is switched off then.</li>
+          </ul>
+          <p><strong>The launcher starts but no window appears (Wine 11.14 and 11.15).</strong> In those two versions the Wayland driver never gives the RSI Launcher a visible window, although its processes run. Either use a runner with <strong>Wine 11.16 or newer</strong>, which fixes it, or enable <strong>Render via XWayland</strong> next to <strong>Enable Wayland</strong>. The window then appears, but the mouse can react offset in the game. The app warns you at launch when Wayland is combined with one of the affected versions.</p>
+          <p><strong>The mouse reacts offset in the game, or elements only flicker.</strong> This is a property of XWayland, not a bug in the app: the pointer cannot be placed there while it is visible. It shows most clearly with several monitors when the game's monitor is not at the left edge. Native Wayland handles it with a dedicated protocol that works with <strong>Wine 11.9 or newer</strong> and <strong>KWin 6.4 or newer</strong> (or Mutter 49+, wlroots 0.19+). In practice: <strong>Render via XWayland</strong> off, Wayland on, runner 11.16 or newer. If you have to stay on XWayland, the <a href="https://wiki.starcitizen-lug.org/Troubleshooting/mouse-keyboard-issues" target="_blank" rel="noopener">LUG Wiki page on mouse and keyboard</a> lists further remedies.</p>
+
+          <h3>Launch options reset or are missing</h3>
+          <p>Launch options are kept when you leave the page, but only <strong>Save to profile</strong> stores them in the launch profile; <strong>Discard</strong> throws unsaved changes away. See <a href="launching.html">Play</a> and <a href="launch-profiles.html">Launch profiles</a>.</p>
+
+          <h3>I broke my game settings</h3>
+          <p>Restore a backup on the <strong>Backups</strong> tab of your game version and click <strong>Write to game</strong>. See <a href="profiles.html">Game versions &amp; backups</a>.</p>
+
+          <h3>The tablet or phone cannot connect</h3>
+          <p>See <a href="tablet-cockpit.html">Tablet &amp; Cockpit</a>: it covers pairing, the firewall help and the in-game setting for local services.</p>
+
+          <h3>The app window is blank or flickers</h3>
+          <p>Look at the <strong>Display</strong> section in <a href="help.html">Help &amp; diagnostics</a> and include what it shows in a bug report.</p>
+
+          <h3>GitHub rate limit</h3>
+          <p>If listing runners or DXVK versions fails with a rate-limit error, wait a while or enter a GitHub token under <strong>GitHub Token</strong> in <a href="settings.html">Settings</a> (App tab). Without a token GitHub allows 60 requests per hour; with one, many more.</p>
+
+          <h2>Known limitations</h2>
+          <ul>
+            <li>Penguin Citizen is under active development. Features can change between versions.</li>
+            <li>The app is available in English and German.</li>
+            <li>Star Citizen's anti-cheat (Easy Anti-Cheat) has to work with Wine/Proton for the game to run at all.</li>
+            <li>Not every Wine runner works equally well on every hardware and distribution.</li>
           </ul>
 
-          <p><strong>The launcher starts but no window appears (Wine 11.14 and 11.15).</strong> In those two Wine versions the Wayland driver creates the RSI Launcher's surfaces, loses their toplevel role again and never receives a size from the compositor — the launcher demonstrably runs (its processes are there) but stays invisible. Two ways out, in this order:</p>
+          <h2>Getting help</h2>
           <ul>
-            <li>Use a runner with <strong>Wine 11.16 or newer</strong>. It is fixed there, and it is the route without side effects.</li>
-            <li>Otherwise enable <strong>Render via XWayland</strong> on the <a href="launching.html">Launch page</a>. The window then appears, but the mouse can react offset in the game (see the next point). The app warns at launch when Wayland is combined with one of the affected versions.</li>
-          </ul>
-
-          <p><strong>The mouse reacts offset in the game, or elements only flicker.</strong> This is a property of XWayland rather than a bug in the app: the pointer cannot be warped there while it is visible, so the game works with the wrong coordinates. It shows up most clearly on multi-monitor setups where the game's monitor is not at the left edge of the desktop layout. Native Wayland has a dedicated protocol for this by now (<code>wp_pointer_warp_v1</code>); it takes effect when both sides support it — <strong>Wine 11.9 or newer</strong> and <strong>KWin 6.4 or newer</strong> (or Mutter 49+, wlroots 0.19+). In practice: XWayland box off, Wayland on, runner 11.16 or newer. If you have to stay on XWayland, the <a href="https://wiki.starcitizen-lug.org/Troubleshooting/mouse-keyboard-issues" target="_blank" rel="noopener">LUG wiki page on mouse and keyboard</a> lists further remedies (turn off the launcher overlay, set <code>r_width</code>/<code>r_height</code> in USER.cfg, gamescope with <code>--force-grab-cursor</code>).</p>
-
-          <h3>GitHub API rate limit</h3>
-          <p>If you see rate limit errors when browsing Wine runners or checking for updates, set a GitHub personal access token in <a href="settings.html">Settings</a>. This increases the limit from 60 to 5,000 requests per hour.</p>
-
-          <h2>Known Limitations</h2>
-          <ul>
-            <li>Penguin Citizen is in early development. Some features may be incomplete or change between versions.</li>
-            <li>The application currently supports English and German. Other UI languages are not yet available.</li>
-            <li>Star Citizen's anti-cheat (EasyAntiCheat) must be compatible with Wine/Proton for the game to run.</li>
-            <li>Some Wine runners may work better than others depending on your hardware and distribution.</li>
-          </ul>
-
-          <h2>Getting Help</h2>
-          <p>If you encounter an issue not covered here:</p>
-          <ul>
-            <li>Check the <a href="https://github.com/TomRhodan/penguin-citizen/issues" target="_blank" rel="noopener">GitHub Issues</a> page for known bugs and feature requests</li>
-            <li>Open a new issue with your log files and system information</li>
-            <li>Visit the <a href="https://wiki.starcitizen-lug.org/" target="_blank" rel="noopener">Star Citizen LUG Wiki</a> for general Linux-related Star Citizen help</li>
+            <li>The <strong>LUG Wiki</strong> link in the sidebar footer opens the <a href="https://wiki.starcitizen-lug.org/" target="_blank" rel="noopener">Star Citizen LUG Wiki</a> with solutions for Star Citizen on Linux.</li>
+            <li>Check the <a href="https://github.com/TomRhodan/penguin-citizen/issues" target="_blank" rel="noopener">GitHub Issues</a> for known bugs.</li>
+            <li>Open a new issue (also reachable via <strong>Report a bug</strong> in <a href="help.html">Help &amp; diagnostics</a>) and attach <code>debug.log</code> and a few words about your system.</li>
           </ul>
 
           <nav class="handbook-nav-bottom">

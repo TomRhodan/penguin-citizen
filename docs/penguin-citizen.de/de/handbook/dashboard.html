@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dashboard - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Penguin Citizen Dashboard - RSI-News, Serverstatus und Community-Statistiken." />
+    <meta name="description" content="Das Dashboard ist in 0.6.0 entfallen: wohin seine Inhalte gewandert sind." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,84 +51,23 @@
           </button>
 
           <header>
-            <h1>Dashboard</h1>
-            <p>Deine Kommandozentrale mit aktuellen Star Citizen News, Serverstatus und Community-Statistiken.</p>
+            <h1>Das Dashboard ist in 0.6.0 entfallen</h1>
+            <p>News, Serverstatus und Reparatur haben jetzt andere Orte.</p>
           </header>
 
-          <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/dashboard.png" alt="Penguin Citizen Dashboard" />
-            <figcaption>Das Dashboard zeigt deinen Installationsstatus, aktuelle RSI-News, den Serverstatus und Community-Statistiken auf einen Blick.</figcaption>
-          </figure>
-
-          <h2>Statuskarten</h2>
-          <p>Die obere Reihe zeigt drei Statuskarten fuer einen schnellen Ueberblick:</p>
-          <ul>
-            <li><strong>Star Citizen Installation</strong> - Zeigt deinen Installationspfad und die erkannte Sprache. Ein gelber Indikator bedeutet, dass ein Uebersetzungsupdate verfuegbar ist; gruen bedeutet, alles ist aktuell. Mit "Ordner oeffnen" gelangst du schnell zum Installationsverzeichnis. Der Button <strong>"Installation reparieren"</strong> startet die Reparaturfunktion (siehe unten).</li>
-            <li><strong>Wine Runner</strong> - Zeigt den Runner, den das aktive <a href="launch-profiles.html">Launch-Profil</a> nutzt, und seinen Status (bereit, nicht konfiguriert oder fehlend).</li>
-            <li><strong>Start</strong> - Der Play-Button startet und stoppt Star Citizen direkt vom Dashboard aus — kein Seitenwechsel mehr. Die Karte durchlaeuft drei Zustaende (siehe unten), damit ein Gelegenheitsspieler das Dashboard nie verlassen muss.</li>
-          </ul>
-
-          <h2>Zustaende der Start-Karte</h2>
-          <p>Die Start-Karte ist das Herzstueck des Dashboards fuer Gelegenheitsspieler. Sie wechselt das Aussehen je nach Kontext:</p>
-          <ul>
-            <li><strong>Nicht installiert</strong> — deaktivierter "Star Citizen starten"-Button mit dem Hinweis, zuerst die Installation abzuschliessen.</li>
-            <li><strong>Kein nutzbares Profil</strong> — der primaere Button <strong>⚙ Einrichten &amp; Starten</strong> oeffnet den <em>Profil-Assistenten</em>. Erscheint, wenn noch kein Launch-Profil existiert, das aktive Profil keinen Runner hat oder dessen Runner deinstalliert wurde.</li>
-            <li><strong>Wird gestartet</strong> — der Button zeigt einen Spinner und "Wird gestartet…" waehrend <code>launch_game</code> hochfaehrt. Das Live-Log der Startseite ist weiterhin ueber die Sidebar erreichbar, falls du den Start-Output sehen willst.</li>
-            <li><strong>Laeuft</strong> — die Karte wechselt auf einen gruenen Akzentstreifen mit "⦁ Star Citizen laeuft" und einen roten <strong>⏹ Stoppen</strong>-Button. Klick auf Stoppen sendet SIGTERM (Fallback SIGKILL nach 2 Sekunden). Der Profilname bleibt darunter sichtbar.</li>
-            <li><strong>Bereit</strong> — primaerer Button "▶ Star Citizen starten" + "Profil: &lt;Name&gt;"-Zeile + ein kleiner <strong>⚙ Profil-Assistent</strong>-Button darunter, um zusaetzliche Profile anzulegen, ohne das Dashboard zu verlassen.</li>
-          </ul>
-
-          <div class="handbook-tip">
-            Der Profil-Assistent ist ein Single-Step-Modal: Wine-Runner waehlen (der erste <code>lug-…</code>-Build aus deiner installierten Liste wird automatisch empfohlen), Profilnamen vergeben, dann <em>Save &amp; Done</em> (zurueck zum Dashboard) oder <em>Customize</em> (direkt zur <a href="launching.html">Startseite</a> fuer Feintuning). Assistent-Profile haben standardmaessig <code>wayland=false</code> als sichere Voreinstellung — Wayland kannst du spaeter ueber Customize aktivieren.
+          <div class="handbook-note">
+            Das Dashboard wurde in Version 0.6.0 entfernt. Seine Inhalte sind an andere Stellen umgezogen, es geht also nichts verloren.
           </div>
 
-          <h2>Installations-Reparatur</h2>
-          <p>Wenn der RSI Launcher nicht mehr korrekt startet oder beschaedigt ist, bietet Penguin Citizen eine Ein-Klick-Reparaturfunktion. Der Button "Installation reparieren" auf der Installations-Statuskarte fuehrt folgende Schritte aus:</p>
-          <ol>
-            <li>Der aktuelle Wine-Prefix wird in ein Backup umbenannt (z.B. <code>star_citizen_repair_backup_20260406_143022</code>).</li>
-            <li>Der Installations-Assistent wird gestartet, um eine frische Installation durchzufuehren.</li>
-            <li>Nach der Neuinstallation werden vorhandene Star Citizen-Spieldaten (der <code>StarCitizen</code>-Ordner) automatisch aus dem Backup wiederhergestellt.</li>
-          </ol>
-
-          <h3>Reparatur-Backup-Banner</h3>
-          <p>Wenn ein Reparatur-Backup existiert, erscheint ein Info-Banner oberhalb der Statuskarten. Es zeigt den Backup-Pfad und die Groesse an. Mit dem Button "Backup loeschen" kann das Backup nach erfolgreicher Reparatur entfernt werden, um Speicherplatz freizugeben. Vor dem Loeschen erscheint eine Sicherheitsabfrage.</p>
-
-          <h2>RSI-News</h2>
-          <p>Das News-Panel ruft aktuelle Artikel von der Roberts Space Industries Website ab. Jeder Artikel zeigt Titel, Kategorie, Zeitstempel und eine kurze Zusammenfassung. Klicke auf einen Artikel, um ihn im Browser zu oeffnen.</p>
-          <p>Wenn der News-Feed nicht geladen werden kann (z.B. keine Internetverbindung), erscheint ein Wiederholen-Button.</p>
-
-          <h2>Serverstatus</h2>
-          <p>Das Serverstatus-Panel ueberwacht die Star Citizen Infrastruktur und zeigt den Betriebsstatus wichtiger Komponenten. Statusindikatoren sind farbcodiert:</p>
+          <h2>Wohin alles gewandert ist</h2>
           <ul>
-            <li><strong>Gruen</strong> - Betriebsbereit</li>
-            <li><strong>Gelb</strong> - Eingeschraenkte Leistung</li>
-            <li><strong>Rot</strong> - Schwerer Ausfall</li>
-            <li><strong>Grau</strong> - Unbekannt</li>
+            <li><strong>RSI-News, Serverstatus und Community-Statistik</strong> findest du jetzt unter <strong>Spielen</strong>. Siehe <a href="launching.html">Spielen</a>.</li>
+            <li><strong>Das Spiel starten und beenden</strong> geht ebenfalls unter <strong>Spielen</strong>, auf dem Reiter <strong>Start</strong>.</li>
+            <li><strong>Reparatur der Installation, Shader-Cache und Systemprüfung</strong> sind in <strong>Hilfe &amp; Diagnose</strong>. Siehe <a href="help.html">Hilfe &amp; Diagnose</a>.</li>
+            <li><strong>Startprofile anlegen</strong> geht auf dem Reiter <strong>Startprofile</strong> unter Spielen. Siehe <a href="launch-profiles.html">Startprofile</a>.</li>
           </ul>
+          <p>Einen Überblick über das ganze Handbuch bietet die <a href="index.html">Übersicht</a>.</p>
 
-          <h2>Community-Statistiken</h2>
-          <p>Dieses Panel zeigt Echtzeit-Community-Metriken:</p>
-          <ul>
-            <li><strong>Gesamtfinanzierung</strong> - Der Gesamtbetrag, den die Community beigetragen hat</li>
-            <li><strong>Star Citizens</strong> - Gesamtzahl der registrierten Spieler</li>
-            <li><strong>Fahrzeuge</strong> - Anzahl der Fahrzeuge im Spiel</li>
-          </ul>
-          <p>Unterhalb der aktuellen Zahlen zeigen Sparkline-Diagramme historische Trends ueber 7-Tage- und 30-Tage-Zeitraeume. Verwende die Zeitraum-Umschalter, um zwischen den Ansichten zu wechseln. Der Delta-Prozentsatz zeigt, wie stark sich jede Metrik veraendert hat.</p>
-
-          <div class="handbook-tip">
-            Alle Dashboard-Daten werden parallel geladen fuer einen schnellen Start. Wenn ein Panel nicht geladen werden kann, zeigt es einen Fehlerstatus mit Wiederholen-Button - die anderen Panels bleiben davon unbeeinflusst.
-          </div>
-
-          <nav class="handbook-nav-bottom">
-            <a href="getting-started.html" class="nav-prev">
-              <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Erste Schritte</span>
-            </a>
-            <a href="launching.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
-              <span class="nav-title">Spiel starten</span>
-            </a>
-          </nav>
         </div>
       </main>
 

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Profile - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Star Citizen Profile sichern, wiederherstellen und verwalten mit Penguin Citizen." />
+    <title>Spielversionen &amp; Sicherungen - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Spielversion wählen, Sicherungen verstehen, ins Spiel schreiben und die Spieldateien mit der App vergleichen." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,56 +51,124 @@
           </button>
 
           <header>
-            <h1>Profile</h1>
-            <p>Deine Star Citizen Konfigurationsprofile sichern und wiederherstellen.</p>
+            <h1>Spielversionen &amp; Sicherungen</h1>
+            <p>Wähle eine Spielversion, halte Sicherungen deiner Star-Citizen-Einstellungen vor und prüfe, was in den Spieldateien steht.</p>
           </header>
 
+
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/environments.png" alt="Penguin Citizen Profile" />
-            <figcaption>Der Profil-Tab mit Umgebungsauswahl, Profilverwaltung und Binding-Uebersicht.</figcaption>
+            <img src="../../assets/screenshots/game-versions.png" alt="Die Seite Spielversionen in Penguin Citizen" />
+            <figcaption>Die Seite Spielversionen: oben die Versionsauswahl, darunter die sechs Reiter und die aktive Sicherung mit ihren Schaltflächen.</figcaption>
           </figure>
 
-          <h2>Umgebungsauswahl</h2>
-          <p>Oben waehle die Star Citizen Version (Umgebung) aus, die du verwalten moechtest. Die verfuegbaren Optionen haengen davon ab, was installiert ist - typischerweise LIVE, PTU oder EPTU. Die gewaehlte Umgebung bestimmt, welche Konfigurationsdateien fuer alle Profiloperationen verwendet werden.</p>
-
-          <h2>Profil-Backup</h2>
-          <p>Profile erfassen deine Star Citizen Konfiguration zu einem bestimmten Zeitpunkt, einschliesslich:</p>
+          <h2>Spielversion wählen</h2>
+          <p>Alles auf dieser Seite gehört immer zu einer Spielversion. Du wählst sie mit den Schaltflächen unter <strong>Version</strong>: LIVE, PTU, EPTU, TECH-PREVIEW oder HOTFIX. Tastenbelegung, Grafikeinstellungen, Sicherungen, Sprache und Speicherplatz werden für jede Version getrennt geführt.</p>
           <ul>
-            <li><strong>actionmaps.xml</strong> - Deine Tastenbelegungskonfiguration</li>
-            <li><strong>attributes.xml</strong> - Charakter- und Spielattribute</li>
-            <li><strong>USER.cfg</strong> - Grafik- und Leistungseinstellungen</li>
+            <li>Ein <strong>grüner Punkt</strong> heißt: Die Version ist installiert und ihre <code>Data.p4k</code> ist vorhanden.</li>
+            <li>Ein <strong>hohler Punkt</strong> heißt: Den Versionsordner gibt es noch nicht.</li>
+            <li>Gibt es den Ordner, aber keine <code>Data.p4k</code>, zeigt die Karte ein kleines <strong>⤵</strong>. Darüber kannst du die <code>Data.p4k</code> aus einer anderen Version kopieren.</li>
+          </ul>
+          <p>Wählst du eine Version, die es noch nicht gibt, steht dort <strong>Spielversion … nicht gefunden</strong>. Du kannst dann <strong>Leeren Ordner erstellen</strong> klicken oder die neue Version mit der <code>Data.p4k</code> einer anderen füllen: per <strong>Symlink</strong>, <strong>Kopieren</strong> oder <strong>Verschieben</strong>. Die Unterschiede erklärt das Kapitel <a href="storage.html">Speicherplatz</a>.</p>
+          <p>Hast du Grafikänderungen, die noch nicht ins Spiel geschrieben sind, fragt dich die App vor dem Wechsel der Version nach, denn diese Änderungen gingen sonst verloren.</p>
+
+          <h2>Die sechs Reiter</h2>
+          <ul>
+            <li><strong>Tastenbelegung</strong> - Steuerung und Joystick-Tuning ändern. Siehe <a href="keybindings.html">Tastenbelegung</a>.</li>
+            <li><strong>Grafik &amp; Leistung</strong> - Auflösung, Renderer, Qualität und Engine-Tweaks. Siehe <a href="usercfg.html">Grafik &amp; Leistung</a>.</li>
+            <li><strong>Sicherungen</strong> - deine gespeicherten Kopien der Spieleinstellungen. Wird unten erklärt.</li>
+            <li><strong>Sprache</strong> - Community-Übersetzungen. Siehe <a href="localization.html">Sprache</a>.</li>
+            <li><strong>Speicherplatz</strong> - <code>Data.p4k</code>, Platzhalterdateien und Löschen einer Version. Siehe <a href="storage.html">Speicherplatz</a>.</li>
+            <li><strong>Vergleich</strong> - prüfen, was in den Spieldateien gerade steht. Wird am Ende dieser Seite erklärt.</li>
           </ul>
 
-          <h3>Backup erstellen</h3>
-          <p>Klicke auf <strong>Profil speichern</strong>, um einen Snapshot deiner aktuellen Konfiguration zu erstellen. Gib ihm einen beschreibenden Namen - das hilft spaeter bei der Identifikation von Profilen, besonders wenn du verschiedene Setups fuer verschiedene Spielstile pflegst.</p>
+          <h2>Was ist eine Sicherung?</h2>
+          <p>Eine <strong>Sicherung</strong> ist ein gespeicherter Schnappschuss deiner Star-Citizen-Einstellungen für eine Spielversion. Sie enthält:</p>
+          <ul>
+            <li><strong>actionmaps.xml</strong> - deine Tastenbelegung und das Joystick-Tuning</li>
+            <li><strong>attributes.xml</strong> - die Einstellungen, die du auch im Optionsmenü des Spiels siehst, etwa Auflösung und Fenstermodus</li>
+            <li><strong>profile.xml</strong>, deine <strong>Controller-Zuordnungen</strong> und deine <strong>Charakter-Vorlagen</strong>, soweit vorhanden</li>
+          </ul>
+          <p>Die Engine-Tweaks aus der <code>USER.cfg</code> gehören <strong>nicht</strong> zu einer Sicherung. Du änderst sie im Reiter <a href="usercfg.html">Grafik &amp; Leistung</a>, und sie gehen direkt in die Spieldateien.</p>
 
-          <h3>Backup wiederherstellen</h3>
-          <p>Waehle ein gespeichertes Profil aus der Liste und klicke auf <strong>Profil laden</strong>, um es wiederherzustellen. Dies ueberschreibt die aktuellen Konfigurationsdateien mit den gespeicherten Versionen.</p>
-
-          <div class="handbook-warning">
-            Das Wiederherstellen eines Profils ersetzt deine aktuellen Tastenbelegungen, Attribute und USER.cfg. Stelle sicher, dass du dein aktuelles Profil zuerst speicherst, wenn du es behalten moechtest.
+          <div class="handbook-note">
+            In älteren Versionen der App hießen diese Schnappschüsse „Profile“. Seit 0.6.0 heißen sie <strong>Sicherungen</strong>. Das Wort <strong>Profil</strong> bedeutet jetzt nur noch ein <a href="launch-profiles.html">Startprofil</a> (Wine-Runner, DXVK und Startoptionen).
           </div>
 
-          <h2>Profilaktionen</h2>
-          <ul>
-            <li><strong>Vergleichen</strong> - Zeige die Unterschiede zwischen deiner aktiven Konfiguration und einem gespeicherten Profil. Nuetzlich, um nachzuverfolgen, was sich seit deinem letzten Backup geaendert hat.</li>
-            <li><strong>Uebertragen</strong> - Kopiere ein Profil von einer SC-Version auf eine andere (z.B. von LIVE nach PTU). Das stellt konsistente Einstellungen ueber Umgebungen hinweg sicher.</li>
-          </ul>
+          <h3>Zwei Kopien, eine aktive Sicherung</h3>
+          <p>Deine Einstellungen gibt es an zwei Orten: in den <strong>Spieldateien</strong> (das liest Star Citizen) und in der <strong>eigenen Kopie der App</strong> (der Sicherung). Wenn du in der App etwas bearbeitest, ändert sich nur die Kopie der App. Das Spiel merkt erst etwas, wenn du auf <strong>Ins Spiel schreiben</strong> klickst.</p>
+          <p>Pro Spielversion ist immer eine Sicherung die <strong>aktive</strong>. Sie ist mit ★ und dem Hinweis <strong>Aktiv</strong> markiert. Genau diese Sicherung bearbeitest du im Reiter <strong>Tastenbelegung</strong>.</p>
 
-          <h2>Profilstatus</h2>
-          <p>Ein Indikator zeigt, ob deine aktive Konfiguration mit einem gespeicherten Profil uebereinstimmt. Das Aenderungspanel bietet eine detaillierte Ansicht dessen, was sich seit dem letzten Speichern geaendert hat, und hilft dir zu entscheiden, wann ein neues Backup erstellt werden sollte.</p>
+          <h2>Der Reiter Sicherungen</h2>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/handbook/backups.png" alt="Der Reiter Sicherungen" />
+            <figcaption>Der Reiter Sicherungen: eine Karte pro Sicherung, die aktive ist markiert, dazu die Karte zum Anlegen einer neuen Sicherung.</figcaption>
+          </figure>
+
+          <p>Der Reiter zeigt pro Sicherung eine Karte mit Name, Datum, einer Typ-Angabe (<strong>manuell</strong>, <strong>Vor-Import</strong>, <strong>Auto-Sicherung</strong> oder <strong>importiert</strong>), der Zahl der bekannten Joysticks und dem Hinweis <strong>nicht im Spiel</strong>, wenn sie Änderungen enthält, die du noch nicht ins Spiel geschrieben hast.</p>
+          <p>Gibt es für diese Version noch keine Sicherung, siehst du eine leere Seite mit <strong>Sicherung anlegen</strong> und, falls du eine zweite Version hast, <strong>Von Version importieren</strong>. Hat die Version gar keine Einstellungsdateien, bietet ein Hinweisbalken den Import aus einer anderen Version an.</p>
+
+          <h3>Was jede Schaltfläche tut</h3>
+          <p>Das Wichtigste vorweg: Manche Schaltflächen ändern <strong>das Spiel</strong>, andere nur <strong>die Kopie der App</strong>.</p>
+          <ul>
+              <li><strong>Ins Spiel schreiben</strong> <em>(ändert: die Spieldateien)</em><br />Kopiert die Sicherung in den Ordner der Spielversion und <strong>überschreibt</strong> deine aktuellen Spieleinstellungen. Die Sicherung wird zur aktiven. Auf einer Karte fragt die App vorher nach und listet die Dateien auf; in der Leiste der aktiven Sicherung oben schreibt sie sofort. Dabei repariert die App kaputte Einträge der Tastenbelegung und sagt dir, wie viele es waren.</li>
+              <li><strong>Sicherung anlegen</strong> <em>(ändert: die Kopie der App)</em><br />Legt eine <strong>neue</strong> Sicherung aus den Einstellungsdateien an, die gerade im Spiel liegen. Einen Namen kannst du eintippen (optional). Die neue Sicherung wird zur aktiven. Deine bestehenden Sicherungen bleiben unverändert.</li>
+              <li><strong>Sicherung aktualisieren</strong> <em>(ändert: die Kopie der App)</em><br />Überschreibt die <strong>aktive</strong> Sicherung mit den Dateien, die gerade im Spiel liegen. Die App fragt vorher nach, und das lässt sich nicht rückgängig machen. Nimm das, wenn du im Spiel etwas geändert hast und es behalten willst.</li>
+              <li><strong>Zurücksetzen</strong> <em>(ändert: die Spieldateien)</em><br />Verwirft alles, was sich seit dem letzten Schreiben im Spiel geändert hat, und schreibt die aktive Sicherung erneut ins Spiel. Die App fragt vorher nach. (In der englischen Oberfläche heißt diese Schaltfläche „Revert“.)</li>
+              <li><strong>Umbenennen</strong> / <strong>Löschen</strong> (Stift- und Papierkorb-Symbol auf einer Karte) <em>(ändert: die Kopie der App)</em><br />Umbenennen ändert den Namen der Sicherung. Löschen entfernt die Sicherung nach einer Rückfrage. Die Spieldateien bleiben unberührt.</li>
+              <li><strong>Von Version importieren</strong> <em>(ändert: die Kopie der App)</em><br />Legt in dieser Version eine neue Sicherung an, aus den aktuellen Dateien einer anderen Version oder aus einer ihrer Sicherungen. Siehe unten.</li>
+            </ul>
+          <p><strong>Zurücksetzen</strong>, <strong>Sicherung aktualisieren</strong> und das <strong>Ins Spiel schreiben</strong> in der oberen Leiste erscheinen nur, wenn sie sinnvoll sind: wenn die Sicherung Änderungen hat, die nicht im Spiel sind, oder wenn die Spieldateien nicht mehr zur Sicherung passen.</p>
+
+          <div class="handbook-warning">
+            <strong>Ins Spiel schreiben</strong> ersetzt deine aktuelle Tastenbelegung und deine Spieleinstellungen. Hast du im Spiel etwas geändert, das du behalten willst, klicke vorher auf <strong>Sicherung aktualisieren</strong> oder <strong>Sicherung anlegen</strong>.
+          </div>
+
+          <h3>Die Statuszeile</h3>
+          <p>Neben dem Namen der aktiven Sicherung steht eine kurze Zeile, die das Verhältnis zum Spiel beschreibt:</p>
+          <ul>
+            <li><strong>Synchron mit Star Citizen</strong> - die Spieldateien entsprechen der Sicherung.</li>
+            <li><strong>Sicherung geändert. Klicke „Ins Spiel schreiben“, damit das Spiel die Änderungen nutzt.</strong> - du hast die Sicherung in der App bearbeitet (zum Beispiel eine Belegung). Das Spiel weiß noch nichts davon.</li>
+            <li><strong>… Spieldatei(en) seit dem letzten Schreiben geändert</strong> - das Spiel oder der Reiter Grafik hat Dateien geändert, nachdem du die Sicherung zuletzt geschrieben hast. Klicke auf die Zeile, um die Dateien zu sehen, und auf eine geänderte Datei, um die Unterschiede Zeile für Zeile zu sehen. Dann entscheidest du: <strong>Sicherung aktualisieren</strong> übernimmt den neuen Stand, <strong>Zurücksetzen</strong> geht zurück zur Sicherung.</li>
+          </ul>
+          <p>Auch Änderungen im Reiter <a href="usercfg.html">Grafik &amp; Leistung</a> zählen hier, denn sie ändern die <code>attributes.xml</code> im Spiel.</p>
+
+          <h3>Aus einer anderen Version importieren</h3>
+          <p><strong>Von Version importieren</strong> öffnet einen Dialog. Wähle die <strong>Quellversion</strong> (zum Beispiel LIVE) und die <strong>Quelle</strong>: entweder <strong>Aktuelle SC-Dateien</strong> oder eine Sicherung dieser Version. Der Dialog zeigt, was angelegt wird, etwa „2 Einstellungsdatei(en), 1 Steuerungszuordnung(en)“. Nach <strong>Importieren</strong> hast du in der aktuellen Version eine neue Sicherung. Sie ist noch nicht im Spiel: Klicke <strong>Ins Spiel schreiben</strong>, wenn du sie nutzen willst. So holst du deine LIVE-Tastenbelegung am schnellsten in ein frisches PTU.</p>
 
           <div class="handbook-tip">
-            Erstelle vor jedem groesseren Star Citizen Patch ein Profil-Backup. Patches koennen Tastenbelegungen zuruecksetzen, und ein Backup ermoeglicht dir die schnelle Wiederherstellung deines bevorzugten Setups.
+            Lege vor jedem größeren Star-Citizen-Patch eine Sicherung an. Patches setzen manchmal die Tastenbelegung zurück, und mit einer Sicherung bist du in zwei Klicks wieder da.
+          </div>
+
+          <h2>Der Reiter Vergleich</h2>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/handbook/compare.png" alt="Der Reiter Vergleich" />
+            <figcaption>Der Reiter Vergleich: oben die Zähler, darunter Filter und eine Tabelle mit dem Wert der App neben dem Live-Wert von Star Citizen.</figcaption>
+          </figure>
+
+          <p><strong>Vergleich</strong> beantwortet eine Frage: „Was steht in den Einstellungen von Star Citizen gerade, und passt das zu dem, was die App weiß?“ Der Reiter <strong>liest</strong> nur. Er ändert nie eine Datei und hat mit deinen Sicherungen nichts zu tun.</p>
+          <p>Beim ersten Öffnen liest die App die <code>USER.cfg</code>, die <code>attributes.xml</code> und die <code>actionmaps.xml</code> des Spiels automatisch. Mit <strong>SC-Dateien lesen</strong> liest du sie erneut, zum Beispiel nachdem du im Spiel eine Option geändert hast. Eine Zeile zeigt die Uhrzeit des letzten Lesens, drei Marken zeigen, welche der drei Dateien es gibt.</p>
+          <p>Die farbigen Zähler fassen das Ergebnis zusammen:</p>
+          <ul>
+            <li><strong>Abweichungen</strong> - App und Spiel sind bei derselben Einstellung unterschiedlicher Meinung. Diese solltest du dir ansehen.</li>
+            <li><strong>Übereinstimmungen</strong> - beide sind sich einig.</li>
+            <li><strong>nur in SC (nicht verwaltet)</strong> - Einstellungen, die Star Citizen schreibt, die die App aber nicht verwaltet. Nur zur Info, kein Problem.</li>
+            <li><strong>nur in der App</strong> - Einstellungen, die die App kennt, die aber nicht in den Spieldateien stehen (nur sichtbar, wenn es welche gibt).</li>
+            <li><strong>Tuning-Einträge</strong> - Joystick-Tuning-Einträge, die in der <code>actionmaps.xml</code> des Spiels stehen.</li>
+          </ul>
+          <p>Mit <strong>Nur Unterschiede</strong>, <strong>Alle Einstellungen</strong> und <strong>Nur Tuning</strong> filterst du die Liste, und im Suchfeld findest du eine Einstellung über ihren Namen. Die Tabelle zeigt pro <strong>Einstellung</strong> den Wert unter <strong>App (gespeichert)</strong> und <strong>SC (live)</strong>, die <strong>Quelle</strong> (Datei) und ein <strong>Status</strong>-Symbol (✓ gleich, ⚠ unterschiedlich, „SC“ nur im Spiel, „APP“ nur in der App). Die Tuning-Ansicht listet pro Joystick den Options-Tag, Invertierung, Exponent und Empfindlichkeit und ob noch der Standard gilt.</p>
+          <p>Ein typischer Fall: Du hast im Optionsmenü des Spiels die Auflösung geändert und willst wissen, was die App jetzt als Konflikt sieht. Praktisch auch, wenn sich das Spiel nach einem Patch plötzlich anders verhält.</p>
+
+          <div class="handbook-note">
+            Vergleich zeigt die <strong>Grafik</strong>-Seite (USER.cfg und attributes.xml) und die Joystick-Tuning-Einträge. Deine Tastenbelegung vergleicht er nicht mit einer Sicherung. Was sich zwischen einer Sicherung und dem Spiel unterscheidet, siehst du in der Statuszeile im Reiter Sicherungen.
           </div>
 
           <nav class="handbook-nav-bottom">
             <a href="wine-runners.html" class="nav-prev">
               <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Wine Runners</span>
+              <span class="nav-title">Wine &amp; DXVK</span>
             </a>
             <a href="keybindings.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
+              <span class="nav-label">Nächste</span>
               <span class="nav-title">Tastenbelegung</span>
             </a>
           </nav>

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tablet &amp; Cockpit - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Tablet oder Handy als Star-Citizen-Cockpit-Panel nutzen: Schalter pro Startprofil, Einrichtungsassistent, Koppeln, Cockpit-Fenster, Firewall und optionales HTTPS." />
+    <link rel="icon" type="image/png" href="../../assets/logo.png" />
+    <link rel="stylesheet" href="../../css/fonts.css" />
+    <link rel="stylesheet" href="../../css/styles.css" />
+    <link rel="stylesheet" href="../../css/handbook.css" />
+  </head>
+  <body>
+    <div class="starfield" id="starfield"></div>
+    <div class="nebula"></div>
+
+    <div class="content">
+      <nav>
+        <a href="../index.html" class="logo">
+          <img src="../../assets/logo.png" alt="Penguin Citizen" class="logo-img" />
+          <span>Penguin Citizen</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="../index.html">Startseite</a></li>
+          <li><a href="index.html">Handbuch</a></li>
+          <li>
+            <a href="../../en/handbook/tablet-cockpit.html" class="lang-switch" title="English">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              EN
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <main class="handbook-page">
+        <aside class="handbook-sidebar" id="handbook-sidebar">
+          <div class="handbook-sidebar-title">Handbuch</div>
+          <ul class="handbook-sidebar-nav" id="handbook-sidebar-nav"></ul>
+        </aside>
+
+        <div class="handbook-content">
+          <button class="handbook-mobile-toggle" id="handbook-mobile-toggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            Inhaltsverzeichnis
+          </button>
+
+          <header>
+            <h1>Tablet &amp; Cockpit</h1>
+            <p>Zeige Live-Werte aus Star Citizen auf Tablet, Handy oder Desktop-Fenster und löse Spielaktionen mit einem Druck aus.</p>
+          </header>
+
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/settings-cockpit.png" alt="Der Reiter Cockpit in den Einstellungen mit Telemetrie-Status, gekoppelten Geräten und Netzwerkoptionen" />
+            <figcaption>Einstellungen → Cockpit: Status des aktiven Startprofils, die Einrichten-Schaltfläche und die Geräteverwaltung.</figcaption>
+          </figure>
+
+          <h2>Was das ist</h2>
+          <p><strong>Tablet &amp; Cockpit</strong> macht aus einem Tablet oder Handy ein Cockpit-Panel. Es zeigt Live-Werte aus Star Citizen (Schiff, Geschwindigkeit, Schilde, Gesundheit, Standort und mehr) und drückt, wenn du es erlaubst, Tasten im Spiel für dich: Fahrwerk, Licht, Energie, Türen und so weiter.</p>
+          <p>Das Tablet spricht nicht mit dem Spiel. Star Citizen bietet seine Telemetrie nur auf deinem PC an. Penguin Citizen liest sie und stellt in deinem Heimnetz eine kleine Webseite bereit. Diese Seite öffnest du im Browser von Tablet oder Handy. Auf dem Gerät musst du nichts installieren.</p>
+
+          <div class="handbook-tip">
+            Ein Tablet brauchst du zum Ausprobieren nicht. Das <strong>Cockpit-Fenster</strong> zeigt dasselbe Deck auf dem Desktop, zum Beispiel auf einem zweiten Monitor.
+          </div>
+
+          <h2>Die Spieleinstellung „Zugriff auf lokale Dienste“</h2>
+          <p>Star Citizen gibt seine Telemetrie nur an Programme auf demselben PC weiter. Im Spiel steckt dahinter die Option <strong>„Zugriff auf lokale Dienste“</strong>. Lass sie auf <strong>„Nur lokal“</strong>. Mehr braucht das Spiel nicht: Penguin Citizen läuft auf demselben PC und kann die Daten lesen. Tablet und Handy melden sich nie beim Spiel, sondern nur bei Penguin Citizen. Du musst das Spiel also nicht für das Netzwerk öffnen.</p>
+          <p>Sonst musst du im Spiel nichts anfassen. Die Telemetrie-Einstellungen schreibt der Einrichtungsassistent (siehe unten) für dich in die Spieldateien.</p>
+
+          <h2>Ein Schalter pro Startprofil</h2>
+          <p>Auf der Seite <strong>Spielen</strong> hat der Tab <strong>Start</strong> eine Karte <strong>Tablet &amp; Cockpit</strong>. Ihr Schalter <strong>Für dieses Profil an</strong> gehört zum aktiven <a href="launch-profiles.html">Startprofil</a>. Ein Schalter steuert drei Dinge gemeinsam: die Spiel-Telemetrie, die Spielaktionen und den Tablet-Server.</p>
+          <ul>
+            <li>Jedes Startprofil hat seine eigene Einstellung. Spielst du LIVE mit einem Profil und testest PTU mit einem anderen, kannst du das Cockpit im einen nutzen und im anderen ausgeschaltet lassen.</li>
+            <li>Wechselst du das Startprofil, gilt dessen Einstellung. Verbundene Tablets bleiben verbunden, wenn sich der Wert nicht ändert.</li>
+            <li>Der Schalter wird sofort gespeichert. Er gehört nicht zu den ungespeicherten Startoptionen, „Im Profil speichern“ und „Verwerfen“ ändern ihn also nicht.</li>
+            <li>Die Telemetrie wird beim Spielstart in die Spieldateien geschrieben. Änderst du den Schalter bei laufendem Spiel, steht auf der Karte <strong>wirkt ab nächstem Spielstart</strong>.</li>
+            <li>Bis du die Einrichtung einmal durchlaufen hast, zeigt die Karte <strong>Nicht eingerichtet</strong>. Der Schalter öffnet dann den Assistenten, statt etwas einzuschalten.</li>
+          </ul>
+          <p>Die Statuszeile der Karte zeigt, ob das Spiel verbunden ist (<strong>Spiel verbunden</strong> oder <strong>Spiel nicht verbunden</strong>), wie viele Geräte online sind und ob Aktionen gesperrt sind (<strong>nur Anzeige</strong>). Die Schaltflächen sind <strong>Cockpit-Fenster</strong> und <strong>Geräte verwalten →</strong>. Letztere springt zur Geräteliste unter Einstellungen → Cockpit.</p>
+
+          <h2>Der Einrichtungsassistent</h2>
+          <p>Der Assistent heißt <strong>Tablet &amp; Cockpit einrichten</strong>. Er öffnet sich mit <strong>Einrichten…</strong> (auf der Karte oder unter Einstellungen → Cockpit) oder wenn du den Schalter zum ersten Mal einschaltest. Er hat vier Schritte:</p>
+
+          <h3>1. Prüfen</h3>
+          <p>Der Assistent prüft, ob eine Star-Citizen-Installation vorhanden ist, welche Spielversionen Spieldateien haben und ob das Spiel <strong>nicht</strong> läuft. Läuft es, beende es und drücke <strong>Neu prüfen</strong>. Star Citizen überschreibt seine Einstellungen beim Beenden, deshalb darf der Assistent nicht schreiben, solange es läuft. Hat noch keine Spielversion Dateien, starte das Spiel einmal, damit sie angelegt werden. Hier siehst du auch den Hinweis zu „Zugriff auf lokale Dienste“.</p>
+
+          <h3>2. Passphrase</h3>
+          <p>Star Citizen schützt seine Telemetrie mit einer Passphrase. Penguin Citizen verwaltet eine gemeinsame Passphrase für alle Spielversionen, und <strong>du musst sie nie eintippen</strong>.</p>
+          <ul>
+            <li>Hat das Spiel schon eine Passphrase, übernimmt der Assistent sie. Eine Spielversion mit abweichender Passphrase wird angeglichen.</li>
+            <li><strong>Behalten (empfohlen)</strong> lässt die aktuelle bestehen. <strong>Neu erzeugen</strong> erstellt beim Schreiben eine neue.</li>
+            <li>Mit einer neuen Passphrase verlieren andere Programme, die die alte benutzen (zum Beispiel StarDeck auf dem Stream Deck), den Zugriff, bis sie die neue bekommen. Gekoppelte Tablets und Handys bleiben gekoppelt, denn sie haben einen eigenen Zugang und nutzen nicht die Passphrase.</li>
+            <li>Die Passphrase ist verborgen. <strong>Anzeigen</strong> blendet sie ein, falls du sie in ein anderes Programm eintragen willst.</li>
+          </ul>
+          <p>Die Passphrase bleibt auf deinem PC. Sie steht in den eigenen Einstellungen von Penguin Citizen und in deinen Spieldateien und wird nirgendwohin sonst geschickt.</p>
+
+          <h3>3. Spiel-Einstellungen</h3>
+          <p>Für jede Spielversion listet der Assistent auf, was er schreibt: Telemetrie an, die gemeinsame Passphrase und ob Tablets Tasten im Spiel auslösen dürfen. Das Kontrollkästchen <strong>Tasten im Spiel auslösen erlauben</strong> entscheidet über den letzten Punkt. Ohne diese Option zeigen Tablets nur Daten an.</p>
+          <p><strong>Bevor etwas geschrieben wird, legt der Assistent für jede Spielversion eine Sicherung an</strong>, benannt „Vor Tablet-Einrichtung“. Du findest sie im Tab Sicherungen unter <a href="profiles.html">Spielversionen</a>. Scheitert die Sicherung bei einer Spielversion, wird diese Version nicht geschrieben. Mit <strong>Schreiben</strong> geht es los. Jede Version meldet <em>geschrieben</em> oder den Grund, warum nicht, und <strong>Erneut schreiben</strong> versucht es noch einmal.</p>
+          <p>Penguin Citizen ändert nur drei Einträge in der <code>attributes.xml</code> (Telemetrie an/aus, Passphrase, Tasten auslösen) und die passenden Zeilen in der <code>USER.cfg</code>. Eine fehlende <code>attributes.xml</code> wird nie angelegt.</p>
+
+          <h3>4. Gerät koppeln</h3>
+          <p>Der letzte Schritt startet den Tablet-Server und zeigt einen QR-Code und einen Code. Siehe nächsten Abschnitt. Mit <strong>Später koppeln</strong> überspringst du ihn und koppelst jederzeit unter Einstellungen → Cockpit. <strong>Fertig</strong> schließt den Assistenten, <strong>Weiteres Gerät koppeln</strong> beginnt von vorn.</p>
+
+          <h2>Tablet oder Handy koppeln</h2>
+          <p>Beim Koppeln verbindest du ein Gerät einmal mit Penguin Citizen. Danach verbindet es sich von allein. Tablet und PC müssen im selben Heimnetz sein.</p>
+          <ol>
+            <li>Öffne Einstellungen → <strong>Cockpit</strong> und drücke <strong>Gerät koppeln</strong> (oder nutze den letzten Schritt des Assistenten). Der Server muss laufen, der Schalter für das aktive Startprofil muss also an sein.</li>
+            <li><strong>Mit Kamera:</strong> Scanne den QR-Code mit Tablet oder Handy. Der Browser öffnet die richtige Adresse.</li>
+            <li><strong>Ohne Kamera oder von Hand:</strong> Öffne die Adresse unter dem QR-Code im Browser des Geräts und gib den sechsstelligen <strong>Code</strong> ein.</li>
+            <li>Gib dem Gerät einen Namen und drücke <strong>Koppeln</strong>. In Penguin Citizen siehst du „✓ Name gekoppelt“.</li>
+          </ol>
+          <p>Ein Code ist fünf Minuten gültig. Nach fünf Fehlversuchen sperrt das Koppeln, bis du <strong>Neuer Code</strong> drückst. Siehst du auf dem Gerät „Nicht mehr gekoppelt“, wurde es entfernt. Koppel es mit einem neuen Code erneut.</p>
+
+          <h3>Geräte verwalten</h3>
+          <p>Die Liste <strong>Gekoppelte Geräte</strong> unter Einstellungen → Cockpit zeigt jedes Gerät mit Status (<strong>Online</strong> oder <strong>Offline</strong>) und dem Zeitpunkt, wann es zuletzt gesehen wurde. Zwei Schaltflächen stehen bereit:</p>
+          <ul>
+            <li><strong>Umbenennen</strong> ändert den Namen in der Liste.</li>
+            <li><strong>Entfernen</strong> hebt die Kopplung auf. Eine offene Verbindung wird sofort getrennt, und das Gerät muss neu gekoppelt werden, bevor es wieder funktioniert. Mach das, wenn du ein Tablet verkaufst oder verleihst.</li>
+          </ul>
+
+          <h2>Das Deck benutzen</h2>
+          <p>Das Panel auf dem Tablet heißt Deck. Es hat sechs Seiten: <strong>Pilot</strong>, <strong>Schiff</strong>, <strong>Charakter</strong>, <strong>Bergbau</strong>, <strong>Bergung</strong> und <strong>Scannen</strong>. Jede Seite ist ein Raster aus Kacheln, die Werte zeigen oder als Tasten dienen.</p>
+          <ul>
+            <li><strong>Die Seiten wechseln von selbst.</strong> Das Deck folgt dem, was du im Spiel tust: zu Fuß, im Pilotensitz, mit Bergbau- oder Bergungskopf, im Scan-Modus. Die gewählte Seite ist in der Tab-Leiste markiert.</li>
+            <li>Du kannst eine Seite selbst antippen. Sie bleibt, bis das Spiel eine andere Seite vorschlägt.</li>
+            <li><strong>Ein Druck, eine Aktion.</strong> Jeder Tipp sendet genau eine Aktion ans Spiel und wird nie wiederholt. Bricht die Verbindung ab, wird der Druck nicht erneut gesendet. Das Deck meldet stattdessen, dass er nicht bestätigt wurde, statt zu raten. Zu schnelles Drücken zeigt „Zu schnell – kurz warten“.</li>
+            <li>Kacheln sind ausgegraut, wenn das Spiel die Aktion gerade nicht anbietet, keine Verbindung besteht oder Aktionen ausgeschaltet sind.</li>
+            <li>Das Deck kann den Vollbildmodus nutzen. Auf dem iPad legst du die Seite über „Teilen → Zum Home-Bildschirm“ ab oder schaltest die Auto-Sperre aus, damit der Bildschirm anbleibt.</li>
+          </ul>
+          <p>Den Verbindungsstatus zeigt das Deck selbst: <strong>Verbunden</strong>, <strong>Verbinde …</strong> oder <strong>Verbindung getrennt – neuer Versuch …</strong>. Der Spielstatus erscheint als <strong>Spiel verbunden</strong>, <strong>Warte auf Spiel</strong>, <strong>Keine Daten</strong> oder eine Meldung zur Passphrase. Letztere bedeutet, dass das Spiel eine andere Passphrase benutzt als Penguin Citizen. Führe die Einrichtung noch einmal mit <strong>Behalten</strong> aus, dann wird sie angeglichen.</p>
+
+          <h2>Das Cockpit-Fenster</h2>
+          <p>Die Schaltfläche <strong>Cockpit-Fenster</strong> (auf der Karte unter Spielen und unter Einstellungen → Cockpit) öffnet das Deck in einem eigenen Fenster auf deinem PC. Es zeigt dieselben Seiten wie das Tablet, ohne Koppeln. Es eignet sich für einen zweiten Monitor oder für den gleichen Bildschirm, wenn du im Fenster spielst. Aktionen löst du per Klick aus, mit denselben Regeln wie auf dem Tablet.</p>
+
+          <h2>Firewall</h2>
+          <p>Läuft auf deinem PC eine Firewall, kann sie den Tablet-Server blockieren. Penguin Citizen prüft das. Unter Einstellungen → Cockpit erscheint dann ein Hinweis wie „Die Firewall (…) blockiert Port 2943“ samt Befehl. Du hast zwei Möglichkeiten:</p>
+          <ul>
+            <li>Drücke <strong>Port freigeben</strong>. Penguin Citizen fragt in einem Systemdialog nach deinem Passwort und öffnet den Port (ufw und firewalld werden unterstützt).</li>
+            <li>Drücke <strong>Kopieren</strong> und führe den Befehl selbst im Terminal aus.</li>
+          </ul>
+          <p>Dieselbe Hilfe erscheint im letzten Schritt des Assistenten. Der Standard-Port ist <strong>2943</strong>. Belegt ihn ein anderes Programm, trägst du unter <strong>Netzwerk</strong> einen anderen Port ein (1024–65535) und drückst <strong>Übernehmen</strong>. Bei mehreren Netzwerkkarten wählst du die <strong>Adresse</strong>, die dein Tablet erreicht.</p>
+
+          <h2>Optional: HTTPS über deinen eigenen Reverse Proxy</h2>
+          <p>Standardmäßig öffnet das Tablet eine normale <code>http://</code>-Adresse in deinem Heimnetz. Für die meisten reicht das. Betreibst du einen eigenen Reverse Proxy (zum Beispiel Nginx Proxy Manager), erreichst du das Deck stattdessen über einen Namen mit gültigem HTTPS-Zertifikat.</p>
+          <p>Öffne unter Einstellungen → Cockpit den Bereich <strong>Eigene Adresse mit HTTPS (Reverse Proxy)</strong>:</p>
+          <ol>
+            <li>Trage deine <strong>Öffentliche Adresse</strong> ein (ein Name wie <code>deck.example.de</code>, keine IP) und drücke <strong>Speichern</strong>.</li>
+            <li>Penguin Citizen zeigt dir dann die Werte für deinen Proxy: <strong>Forward Hostname / IP</strong>, <strong>Forward Port</strong>, <strong>Scheme</strong> (<code>http</code>) und <strong>Websockets Support</strong> (an). Jeder Wert hat eine Schaltfläche <strong>Kopieren</strong>. Das Deck braucht WebSockets, deshalb muss das an sein. In einer reinen nginx-Konfiguration bedeutet das die Header „Upgrade“ und „Connection“.</li>
+            <li>Drücke <strong>Verbindung testen</strong>. Die App prüft DNS, Zertifikat, die Verbindung zu Penguin Citizen und den WebSocket und sagt dir, woran es hakt.</li>
+          </ol>
+          <div class="handbook-warning">
+            Die Proxy-Adresse darf nur aus deinem Heimnetz erreichbar sein, zum Beispiel per Zugriffsliste oder per DNS-Eintrag nur auf deinem lokalen DNS-Server. Ist sie aus dem Internet erreichbar, könnten deine Spielwerte das Heimnetz verlassen, und das erlaubt die Lizenz des Spiels nicht. Penguin Citizen kann das nicht für dich prüfen.
+          </div>
+
+          <h2>Datenschutz</h2>
+          <ul>
+            <li>Die Spielwerte erscheinen nur im Cockpit-Fenster und auf gekoppelten Geräten in deinem Heimnetz. Sie verlassen es nicht.</li>
+            <li>Die Passphrase bleibt auf deinem PC.</li>
+            <li>Jedes Gerät hat seinen eigenen Zugang und lässt sich jederzeit entkoppeln.</li>
+            <li>Schaltest du den Schalter <strong>aus</strong>, ist er wirklich aus: Beim nächsten Start wird die Telemetrie auch im Spiel ausgeschaltet, aber nur bei Nutzern, die die Einrichtung abgeschlossen haben.</li>
+          </ul>
+          <p>Penguin Citizen ist ein unabhängiges Projekt und wird von RSI/CIG weder unterstützt noch ist es mit ihnen verbunden. Nach einem Star-Citizen-Update kann die Telemetrie aufhören zu funktionieren, denn RSI garantiert keine Kompatibilität zwischen Spielversionen.</p>
+
+          <h2>Probleme</h2>
+          <ul>
+            <li><strong>Die Einrichtung meldet, dass Star Citizen läuft.</strong> Beende das Spiel und drücke <strong>Neu prüfen</strong>.</li>
+            <li><strong>Das Tablet öffnet die Seite nicht.</strong> Prüfe den Firewall-Hinweis, ob beide Geräte im selben Netz sind und ob der Schalter für dein Startprofil an ist.</li>
+            <li><strong>„Spiel nicht verbunden“.</strong> Starte das Spiel, nachdem der Schalter an ist. Die Telemetrie beginnt mit dem nächsten Spielstart.</li>
+            <li><strong>Tasten tun nichts.</strong> Der Status zeigt <strong>nur Anzeige</strong>. Führe die Einrichtung noch einmal aus und setze <strong>Tasten im Spiel auslösen erlauben</strong>, oder schalte es unter Einstellungen → Cockpit ein, und starte das Spiel neu.</li>
+          </ul>
+
+          <nav class="handbook-nav-bottom">
+            <a href="launch-profiles.html" class="nav-prev">
+              <span class="nav-label">Vorherige</span>
+              <span class="nav-title">Startprofile</span>
+            </a>
+            <a href="wine-runners.html" class="nav-next">
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Wine &amp; DXVK</span>
+            </a>
+          </nav>
+        </div>
+      </main>
+
+      <footer class="footer-legal">
+        <div class="footer-legal-links">
+          <a href="../imprint.html">Impressum</a>
+          <a href="../privacy.html">Datenschutz</a>
+        </div>
+      </footer>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script src="../../js/handbook.js"></script>
+  </body>
+</html>

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Grafikeinstellungen - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Star Citizen USER.cfg Grafik- und Leistungseinstellungen mit Penguin Citizens visuellem Editor bearbeiten." />
+    <title>Grafik &amp; Leistung - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Auflösung, Renderer, Qualität und Engine-Tweaks von Star Citizen ändern und ins Spiel schreiben." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,55 +51,61 @@
           </button>
 
           <header>
-            <h1>Grafikeinstellungen</h1>
-            <p>Visueller Editor fuer Star Citizens USER.cfg-Datei mit kategorisierten Einstellungen und Beschreibungen.</p>
+            <h1>Grafik &amp; Leistung</h1>
+            <p>Auflösung, Renderer, Qualität und Engine-Tweaks der gewählten Spielversion, direkt in die Spieldateien geschrieben.</p>
           </header>
 
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/usercfg-editor.png" alt="Penguin Citizen USER.cfg Editor" />
-            <figcaption>Der USER.cfg-Editor mit einklappbaren Kategorien, Reglern, Schaltern und Dropdown-Selektoren.</figcaption>
+            <img src="../../assets/screenshots/graphics-settings.png" alt="Der Reiter Grafik &amp; Leistung" />
+            <figcaption>Der Reiter Grafik &amp; Leistung: oben Ins Spiel schreiben und Zurücksetzen, darunter die Einstellungen nach Kategorien.</figcaption>
           </figure>
 
-          <h2>Uebersicht</h2>
-          <p>Die USER.cfg-Datei steuert Star Citizens Grafik-, Leistungs- und Eingabeeinstellungen. Anstatt diese Textdatei manuell zu bearbeiten, bietet Penguin Citizen einen visuellen Editor mit kategorisierten Einstellungen, Wertebereichen und Beschreibungen.</p>
-
-          <h2>Einstellungskategorien</h2>
-          <p>Einstellungen sind in einklappbaren Gruppen organisiert:</p>
+          <h2>Dieser Reiter schreibt direkt ins Spiel</h2>
+          <p>Anders als die Tastenbelegung laufen die Einstellungen dieses Reiters <strong>nicht</strong> über eine Sicherung. Sie liegen in zwei Spieldateien: der <code>attributes.xml</code> (die Einstellungen, die du auch im Optionsmenü von Star Citizen findest) und der <code>USER.cfg</code> (Engine-Tweaks, die das Optionsmenü nicht anbietet). Mit <strong>Ins Spiel schreiben</strong> werden beide Dateien der gewählten Spielversion aktualisiert.</p>
+          <p>Die Kopfzeile lautet <strong>Einstellungen - LIVE</strong> (oder die Version, die du gewählt hast). Daneben:</p>
           <ul>
-            <li><strong>Grundlegend</strong> (immer sichtbar) - Aufloesung, Fenstermodus, Grafik-Renderer (Vulkan/DX11), VSync, Max FPS, TSR, Debug HUD</li>
-            <li><strong>Qualitaet</strong> - Gesamtvoreinstellung, Objektdetails, Partikel, Physik, Schattierung, Schatten, Texturen, Wasser</li>
-            <li><strong>Shader</strong> - FX, Allgemein, Nachbearbeitung, Schatten, Glas, Partikel-Shader-Qualitaet</li>
-            <li><strong>Texturen</strong> - Textur-Streaming und Pooling-Einstellungen</li>
-            <li><strong>Effekte</strong> - Nachbearbeitung, Bloom, Farbkorrektur</li>
-            <li><strong>Schaerfe</strong> - Anti-Aliasing und temporale Anpassungen</li>
-            <li><strong>LOD</strong> - Detailstufen-Entfernungen</li>
-            <li><strong>Eingabe</strong> - Maus- und Controller-Empfindlichkeit, Deadzones</li>
-            <li><strong>Erweitert</strong> - Speicher, Debug und experimentelle Einstellungen</li>
+            <li><strong>Ins Spiel schreiben</strong> - schreibt die aktuellen Werte in die Spieldateien. Solange du ungespeicherte Änderungen hast, erscheint der Hinweis <strong>Noch nicht ins Spiel geschrieben</strong>.</li>
+            <li><strong>Zurücksetzen</strong> - setzt <strong>alles</strong> auf die Standardwerte zurück und schreibt das sofort ins Spiel. Vorher fragt die App: „Alle Einstellungen auf Standard zurücksetzen?“ Dabei wird deine <code>USER.cfg</code> geleert, auch Tweaks, die du außerhalb der App eingetragen hast, sind danach weg.</li>
           </ul>
+          <p>Eine Infozeile erinnert dich: Mit „Ins Spiel schreiben“ landen diese Einstellungen in den Spieldateien, Engine-Tweaks in der USER.cfg. Daneben zählt die App deine Änderungen (<strong>22 geändert</strong>) oder meldet <strong>Alles Standard</strong>.</p>
 
-          <h2>Steuerungstypen</h2>
-          <p>Jede Einstellung verwendet die passende Steuerung fuer ihren Werttyp:</p>
-          <ul>
-            <li><strong>Regler</strong> - Fuer numerische Bereiche (z.B. Max FPS: 0-300 in 5er-Schritten)</li>
-            <li><strong>Schalter</strong> - Fuer Ein/Aus-Einstellungen (z.B. VSync)</li>
-            <li><strong>Dropdown</strong> - Fuer Voreinstellungsauswahlen (z.B. Niedrig / Mittel / Hoch / Sehr Hoch)</li>
-            <li><strong>Texteingabe</strong> - Fuer Freitext-Werte (z.B. Aufloesung im Format BREITExHOEHE)</li>
-          </ul>
-          <p>Jede Einstellung zeigt ihren aktuellen Wert, den erlaubten Bereich und eine Beschreibung, was sie bewirkt.</p>
-
-          <h2>Aenderungen speichern</h2>
-          <p>Aenderungen werden gegen den zuletzt gespeicherten Zustand nachverfolgt. Verwende die Buttons oben zur Verwaltung deiner Einstellungen:</p>
-          <ul>
-            <li><strong>Speichern</strong> - Schreibt alle Aenderungen in die USER.cfg-Datei</li>
-            <li><strong>Verwerfen</strong> - Verwirft ungespeicherte Aenderungen und stellt den letzten gespeicherten Zustand wieder her</li>
-          </ul>
+          <h3>Wenn du auf Ins Spiel schreiben klickst</h3>
+          <ol class="handbook-steps">
+            <li>Die App bittet dich, die <strong>Ziel-Spielversion zu bestätigen</strong>: „Diese Änderungen werden in die Spieldateien von „LIVE“ geschrieben.“ Das ist ein Sicherheitsnetz, damit nichts in der falschen Version landet. Du kannst <strong>In dieser Sitzung nicht mehr fragen</strong> ankreuzen.</li>
+            <li>Wurde die <code>USER.cfg</code> seit dem Einlesen von etwas anderem geändert, erscheint <strong>Externe Änderungen erkannt</strong> mit der Frage „Trotzdem überschreiben?“.</li>
+            <li>Die Dateien werden geschrieben, und du siehst „Einstellungen ins Spiel geschrieben. Starte Star Citizen neu, damit sie greifen.“</li>
+          </ol>
 
           <div class="handbook-warning">
-            Wenn die USER.cfg-Datei ausserhalb von Penguin Citizen geaendert wird (z.B. durch das Spiel selbst), erscheint eine Warnung. Du kannst waehlen, die externen Aenderungen zu uebernehmen oder deine aktuellen Werte zu behalten.
+            Star Citizen liest diese Dateien nur beim Start. Schließe das Spiel vor dem Schreiben und starte es danach neu.
           </div>
 
+          <h2>So sind die Einstellungen aufgebaut</h2>
+          <p>Jede Einstellung ist eine Zeile: Name, optional eine Hilfe, das Bedienelement (Schalter, Regler, Auswahlmenü oder Zahlenfeld) und der aktuelle Wert. Zwei kleine Marken zeigen, wo eine Einstellung gespeichert wird:</p>
+          <ul>
+            <li><strong>SC</strong> - mit den Spieleinstellungen von Star Citizen synchronisiert (<code>attributes.xml</code>).</li>
+            <li><strong>CFG</strong> - eine Engine-Einstellung in der <code>USER.cfg</code>.</li>
+          </ul>
+          <p>Ein oranger Punkt und „(Standard: …)“ markieren einen Wert, den du geändert hast, dazu ein runder Pfeil, mit dem du genau diese Einstellung <strong>auf Standard zurücksetzt</strong>. Das kleine (i) öffnet eine Erklärung, was die Einstellung bewirkt. Manche Qualitäts-Voreinstellungen tragen eine Warnung: „Überschreibt bei jedem Start die Qualitätsvoreinstellung im Spiel“. Sie erzwingen den Wert bei jedem Spielstart, egal was du im Menü des Spiels wählst.</p>
+          <p>Die Einstellungen sind gruppiert. <strong>Wesentliche Einstellungen</strong> sind immer offen: Auflösung (mit Voreinstellungen), Fenstermodus (Windowed, Fullscreen, Borderless), Grafik-Renderer (<strong>Vulkan</strong> oder <strong>DX11</strong>), VSync, Bildraten-Limits, Upscaling und ein paar Debug- und Anzeige-Schalter. Diese Gruppen kannst du aufklappen: <strong>Grafikqualität</strong>, <strong>Shader-Qualität</strong>, <strong>Texturen</strong>, <strong>Visuelle Effekte</strong>, <strong>Visuelle Klarheit</strong>, <strong>Audio</strong>, <strong>Kampf &amp; HUD</strong>, <strong>Kamera-Vorlauf (fortgeschritten)</strong>, <strong>Kopf-/Eye-Tracking</strong>, <strong>Sichtweite</strong>, <strong>Eingabe</strong> und <strong>Erweitert (unbestätigt)</strong>. Der Kopf jeder Gruppe zeigt, wie viele Einstellungen darin du geändert hast.</p>
+
+          <div class="handbook-note">
+            <strong>Erweitert (unbestätigt)</strong> enthält Einstellungen, die nicht offiziell dokumentiert sind und in aktuellen Star-Citizen-Versionen vielleicht nichts bewirken. Lass sie in Ruhe, wenn du nicht genau weißt, was du willst.
+          </div>
+
+          <h2>Besondere Fälle</h2>
+          <ul>
+            <li><strong>Hinweis auf frische Installation.</strong> Hat eine Spielversion noch keine Einstellungen, steht dort „Frische … -Installation erkannt“. Star Citizen nutzt dann seine eigenen Standardwerte, zum Beispiel den Session-Info-QR-Code im PTU. Klicke im Hinweis auf <strong>Ins Spiel schreiben</strong>, um sie durch deine Werte zu ersetzen.</li>
+            <li><strong>Einstellungen aus einer anderen Spielversion kopieren.</strong> Mit einem Auswahlmenü und <strong>Hierher kopieren</strong> übernimmst du <code>USER.cfg</code> und <code>attributes.xml</code> zum Beispiel aus LIVE in dein PTU. Die App fragt vorher nach, weil dabei die Einstellungen der aktuellen Version überschrieben werden.</li>
+            <li><strong>Im Spiel geändert.</strong> Hat Star Citizen selbst eine Einstellung geändert (du hast sein Optionsmenü benutzt), meldet eine Leiste „… Einstellung(en) wurde(n) im Spiel geändert“ mit <strong>Auflösen</strong>. Pro Einstellung wählst du <strong>App-Wert behalten</strong> oder <strong>SC-Wert übernehmen</strong>, oder du nimmst <strong>Alle App-Werte behalten</strong> / <strong>Alle SC-Werte übernehmen</strong>.</li>
+            <li><strong>Versionswechsel.</strong> Hast du Änderungen, die noch nicht geschrieben sind, und klickst auf eine andere Version, warnt dich die App, dass sie verworfen werden.</li>
+          </ul>
+
+          <h2>Einstellungen und Sicherungen</h2>
+          <p>Was du hier schreibst, aktualisiert deine <a href="profiles.html">Sicherungen</a> nicht. Weil aber die <code>attributes.xml</code> zu einer Sicherung gehört, zeigt die aktive Sicherung danach „… Spieldatei(en) seit dem letzten Schreiben geändert“. Gefallen dir die neuen Einstellungen, klicke im Reiter Sicherungen auf <strong>Sicherung aktualisieren</strong>, um sie zu behalten. Klickst du stattdessen auf <strong>Zurücksetzen</strong>, kommen die alten Werte zurück.</p>
+
           <div class="handbook-tip">
-            Beginne mit der Kategorie Grundlegend. Den Grafik-Renderer auf Vulkan zu setzen und Max FPS zu konfigurieren kann dein Erlebnis deutlich verbessern. Die Qualitaetseinstellungen erlauben dir die Feinabstimmung zwischen visueller Qualitaet und Leistung.
+            Ändere immer nur eine Sache und teste sie im Spiel. Der Reiter <a href="profiles.html">Vergleich</a> zeigt dir danach, was in den Spieldateien wirklich steht.
           </div>
 
           <nav class="handbook-nav-bottom">
@@ -108,8 +114,8 @@
               <span class="nav-title">Tastenbelegung</span>
             </a>
             <a href="localization.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
-              <span class="nav-title">Lokalisierung</span>
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Sprache</span>
             </a>
           </nav>
         </div>

@@ -1,18 +1,19 @@
 // Handbook - Dynamic sidebar TOC and utilities
 (function () {
   const chapters = [
-    { href: 'index.html', title: 'Overview', titleDe: 'Uebersicht' },
+    { href: 'index.html', title: 'Overview', titleDe: 'Übersicht' },
     { href: 'getting-started.html', title: 'Getting Started', titleDe: 'Erste Schritte' },
-    { href: 'dashboard.html', title: 'Dashboard', titleDe: 'Dashboard' },
-    { href: 'launching.html', title: 'Launching the Game', titleDe: 'Spiel starten' },
-    { href: 'launch-profiles.html', title: 'Launch Profiles', titleDe: 'Launch-Profile' },
-    { href: 'installation.html', title: 'Installation', titleDe: 'Installation' },
-    { href: 'wine-runners.html', title: 'Wine Runners', titleDe: 'Wine Runners' },
-    { href: 'profiles.html', title: 'Profiles', titleDe: 'Profile' },
-    { href: 'keybindings.html', title: 'Keybindings', titleDe: 'Tastenbelegung' },
-    { href: 'usercfg.html', title: 'Graphics Settings', titleDe: 'Grafikeinstellungen' },
-    { href: 'localization.html', title: 'Localization', titleDe: 'Lokalisierung' },
-    { href: 'storage.html', title: 'Storage', titleDe: 'Speicherverwaltung' },
+    { href: 'installation.html', title: 'Setup', titleDe: 'Einrichtung' },
+    { href: 'launching.html', title: 'Play', titleDe: 'Spielen' },
+    { href: 'launch-profiles.html', title: 'Launch Profiles', titleDe: 'Startprofile' },
+    { href: 'tablet-cockpit.html', title: 'Tablet & Cockpit', titleDe: 'Tablet & Cockpit' },
+    { href: 'wine-runners.html', title: 'Wine & DXVK', titleDe: 'Wine & DXVK' },
+    { href: 'profiles.html', title: 'Game Versions & Backups', titleDe: 'Spielversionen & Sicherungen' },
+    { href: 'keybindings.html', title: 'Key Bindings', titleDe: 'Tastenbelegung' },
+    { href: 'usercfg.html', title: 'Graphics & Performance', titleDe: 'Grafik & Leistung' },
+    { href: 'localization.html', title: 'Language', titleDe: 'Sprache' },
+    { href: 'storage.html', title: 'Disk Space', titleDe: 'Speicherplatz' },
+    { href: 'help.html', title: 'Help & Diagnostics', titleDe: 'Hilfe & Diagnose' },
     { href: 'settings.html', title: 'Settings', titleDe: 'Einstellungen' },
     { href: 'troubleshooting.html', title: 'Troubleshooting', titleDe: 'Fehlerbehebung' }
   ]

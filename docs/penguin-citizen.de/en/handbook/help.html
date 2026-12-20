@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Help &amp; diagnostics - Penguin Citizen Handbook</title>
+    <meta name="description" content="System check, shader cache, repair and display diagnostics in Penguin Citizen." />
+    <link rel="icon" type="image/png" href="../../assets/logo.png" />
+    <link rel="stylesheet" href="../../css/fonts.css" />
+    <link rel="stylesheet" href="../../css/styles.css" />
+    <link rel="stylesheet" href="../../css/handbook.css" />
+  </head>
+  <body>
+    <div class="starfield" id="starfield"></div>
+    <div class="nebula"></div>
+
+    <div class="content">
+      <nav>
+        <a href="../index.html" class="logo">
+          <img src="../../assets/logo.png" alt="Penguin Citizen" class="logo-img" />
+          <span>Penguin Citizen</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="../index.html">Homepage</a></li>
+          <li><a href="index.html">Handbook</a></li>
+          <li>
+            <a href="../../de/handbook/help.html" class="lang-switch" title="Deutsch">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              DE
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <main class="handbook-page">
+        <aside class="handbook-sidebar" id="handbook-sidebar">
+          <div class="handbook-sidebar-title">Handbook</div>
+          <ul class="handbook-sidebar-nav" id="handbook-sidebar-nav"></ul>
+        </aside>
+
+        <div class="handbook-content">
+          <button class="handbook-mobile-toggle" id="handbook-mobile-toggle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            Table of Contents
+          </button>
+
+          <header>
+            <h1>Help &amp; diagnostics</h1>
+            <p>When something does not work: check the system, clear caches, repair the Wine environment.</p>
+          </header>
+
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/help.png" alt="Penguin Citizen: Help &amp; diagnostics" />
+            <figcaption>Help &amp; diagnostics with its section list on the left: system check, shader cache, repair, display and more help.</figcaption>
+          </figure>
+
+          <h2>What this page is for</h2>
+          <p><strong>Help &amp; diagnostics</strong> is the place to go when something does not work. It gathers the tools that used to be scattered around the app: a check of your Linux system, the shader cache, the repair of the Wine environment, a look at how the app draws its own window, and links to further help. You find it in the sidebar; it is available before the setup too, although the shader cache and the repair only work once Star Citizen is set up (until then they say "Available once Star Citizen is set up.").</p>
+          <p>A list called <strong>Sections</strong> on the left jumps to each part. Other pages link straight to a part, for example the shader cache row on the <a href="launching.html">Play</a> page.</p>
+
+          <h2>System check</h2>
+          <p>The system check looks at whether your Linux is ready for Star Citizen. It lists seven items, all of them <strong>Not checked yet</strong> until you press <strong>Run check</strong>:</p>
+          <ul>
+            <li><strong>Memory</strong>: Star Citizen needs at least 16 GiB of RAM; much more (RAM plus swap) is recommended.</li>
+            <li><strong>AVX Support</strong>: a processor feature the game engine requires.</li>
+            <li><strong>vm.max_map_count</strong>: a kernel setting. The game needs at least 1,048,576.</li>
+            <li><strong>File Descriptor Limit</strong>: how many files a program may open at once.</li>
+            <li><strong>Vulkan Support</strong>: the graphics interface DXVK translates to.</li>
+            <li><strong>Joystick Permissions</strong>: rules that let Wine see your HOTAS and joysticks.</li>
+            <li><strong>Disk Space</strong>: at least 100 GB free is recommended.</li>
+          </ul>
+          <p>Each item ends up as <strong>Fine</strong>, <strong>Note</strong> or <strong>Problem</strong>, with a short detail next to it (hover over the name for what it means). A line below summarizes the result: everything fine; no problems but notes (the game runs anyway); or the number of problems found, which you should fix or the game may crash. <strong>Check again</strong> repeats the check.</p>
+
+          <h3>Fixing a problem with one click</h3>
+          <p>Three items can be repaired by the app: <strong>vm.max_map_count</strong>, <strong>File Descriptor Limit</strong> and <strong>Joystick Permissions</strong>. If one of them is a Note or a Problem, it gets a <strong>Fix</strong> button.</p>
+          <ol>
+            <li>Click <strong>Fix</strong>. A dialog titled <strong>Apply System Fix?</strong> says exactly what will be changed.</li>
+            <li>Confirm. Your system asks for your password, because these are system-wide settings.</li>
+            <li>On success the check runs again by itself. If it did not work, the button turns into <strong>Retry Fix</strong>.</li>
+          </ol>
+          <p>After the joystick fix, unplug and replug your devices. Everything else (memory, AVX, Vulkan, disk space) cannot be fixed by a button; see <a href="troubleshooting.html">Troubleshooting</a> for what to do.</p>
+
+          <h2>Shader cache</h2>
+          <p>Shaders are small graphics programs the game and DXVK compile and store. After a game update the old ones can cause stutter or graphical glitches. Deleting them is harmless: the next start rebuilds them and takes up to 10 minutes longer.</p>
+          <p>Every game version that has a cache gets a row, for example <strong>LIVE</strong>, with a status and the sizes of its two caches (<strong>Game</strong> and <strong>DXVK</strong>). The status is <strong>Fine</strong>, or a hint such as that the cache is outdated, missing or unusually large. Per row you can click:</p>
+          <ul>
+            <li><strong>Delete game cache</strong>: removes the game's own shader cache.</li>
+            <li><strong>Delete DXVK cache</strong>: removes the cache DXVK keeps.</li>
+          </ul>
+          <p>A button only appears while that cache actually holds data. Below the rows you see the <strong>Total</strong> size and <strong>Clear all caches</strong>, which empties every cache of every game version. Each deletion asks for confirmation and afterwards reports how much space was freed.</p>
+          <p>After a rebuild, wait two to three minutes in the main menu before you enter the universe.</p>
+
+          <h2>Repair</h2>
+          <p>Use the repair when the RSI Launcher no longer starts or the Wine environment is damaged. Press <strong>Repair installation</strong>, read the dialog and confirm with <strong>Repair</strong>. What happens:</p>
+          <ul>
+            <li>A fresh Wine environment is created and the RSI Launcher is installed again; the app takes you to the <a href="installation.html">Setup</a> pages for that, which take a few minutes.</li>
+            <li>Your game data (LIVE, PTU …) is kept and nothing is downloaded again.</li>
+            <li>The old Wine environment stays as a backup until you delete it.</li>
+          </ul>
+          <p><strong>Open game folder</strong> shows your installation folder in the file manager.</p>
+          <p>As long as a repair backup exists, a note appears in this section with its path and size. When the game runs fine again, remove it with <strong>Delete Backup</strong> to free the disk space. This cannot be undone, which is why you are asked first.</p>
+
+          <h2>Display</h2>
+          <p>This section is only for problems with the Penguin Citizen window itself, such as a blank or flickering window. It does not change anything; it shows how the app draws its window: your <strong>GPU Vendor</strong>, whether you are in a <strong>Wayland Session</strong> and whether the <strong>WebKit DMABUF Workaround</strong> is <strong>Active</strong> or <strong>Inactive</strong>, plus the <strong>Reason</strong>. The app switches the workaround on by itself where it is known to be needed, for example with an NVIDIA card on Wayland. If you report a display problem, these four lines are what helps most.</p>
+
+          <h2>More help</h2>
+          <p>When the diagnostics do not get you further:</p>
+          <ul>
+            <li><strong>LUG Wiki</strong>: known problems and fixes for Star Citizen on Linux.</li>
+            <li><strong>Report a bug</strong>: opens the issue page of Penguin Citizen on GitHub.</li>
+          </ul>
+          <p>Both open in your browser with <strong>Open</strong>. For a bug report, attach the log <code>~/.config/penguin-citizen/logs/debug.log</code>. The sidebar also has the <strong>LUG Wiki</strong> link at all times.</p>
+
+          <nav class="handbook-nav-bottom">
+            <a href="storage.html" class="nav-prev">
+              <span class="nav-label">Previous</span>
+              <span class="nav-title">Disk Space</span>
+            </a>
+            <a href="settings.html" class="nav-next">
+              <span class="nav-label">Next</span>
+              <span class="nav-title">Settings</span>
+            </a>
+          </nav>
+        </div>
+      </main>
+
+      <footer class="footer-legal">
+        <div class="footer-legal-links">
+          <a href="../imprint.html">Imprint</a>
+          <a href="../privacy.html">Privacy</a>
+        </div>
+      </footer>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script src="../../js/handbook.js"></script>
+  </body>
+</html>

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Keybindings - Penguin Citizen Handbook</title>
-    <meta name="description" content="Manage controllers, edit keybindings, and tune joysticks in Penguin Citizen." />
+    <title>Key Bindings - Penguin Citizen Handbook</title>
+    <meta name="description" content="Edit Star Citizen key and joystick bindings in a backup, tune axes and write the result to the game." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,99 +51,89 @@
           </button>
 
           <header>
-            <h1>Keybindings</h1>
-            <p>View and edit controller bindings, manage devices, and fine-tune joystick axes.</p>
+            <h1>Key Bindings</h1>
+            <p>Change controls and joystick tuning in your active backup, then write it to the game.</p>
           </header>
 
-          <h2>Binding Matrix</h2>
-          <p>
-            The keybindings page displays all Star Citizen actions in a table. Each row is an action;
-            columns represent your connected devices — keyboard, mouse, and any joysticks or gamepads.
-            Action categories are listed in the sidebar on the left.
-          </p>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/handbook/keybindings.png" alt="The Key bindings tab" />
+            <figcaption>The Key bindings tab: active backup with its buttons on top, search and filters, category list and the binding matrix.</figcaption>
+          </figure>
 
-          <h3>Filtering and Search</h3>
-          <ul>
-            <li><strong>Category Sidebar</strong> — Click a category (e.g. Flight Movement, Targeting) to jump to it or collapse it.</li>
-            <li><strong>Search</strong> — Type in the search box to filter actions by name in real-time.</li>
-            <li><strong>Device Tabs</strong> — Show only the columns for a specific device type (Keyboard, Mouse, Joystick, Gamepad), or show all at once.</li>
-            <li><strong>Bound Only</strong> — Toggle to hide all actions that have no bindings yet, so you only see what is actually mapped.</li>
-          </ul>
-
-          <h3>Editing a Binding</h3>
-          <p>Each cell in the matrix belongs to one action and one device. To change a binding:</p>
-          <ol class="handbook-steps">
-            <li>Click the <strong>+</strong> button in an empty cell to add a new binding for that action and device.</li>
-            <li>Click the label of an existing binding pill to edit it.</li>
-            <li>The appropriate editor dialog opens (see below).</li>
-            <li>Click <strong>Save</strong> to apply, <strong>Reset to Default</strong> to restore the original, or <strong>Cancel</strong> to discard.</li>
-          </ol>
-          <p>To remove a binding entirely, click the <strong>×</strong> button on the binding pill.</p>
+          <h2>Edit a backup, not the game</h2>
+          <p>The <strong>Key bindings</strong> tab edits the <a href="profiles.html">active backup</a> of the game version you selected. Nothing you do here reaches Star Citizen until you click <strong>Write to game</strong>. The bar at the top of the tab shows the active backup (★), its status, and the buttons <strong>Revert</strong>, <strong>Update backup</strong> and <strong>Write to game</strong> when they apply. See <a href="profiles.html">Game versions &amp; backups</a> for what each of them does.</p>
+          <p>If there is no backup yet, the tab says <strong>No backup loaded yet</strong>. Click <strong>Go to backups</strong>, then either create a backup of your current game settings or write an existing one to the game.</p>
 
           <div class="handbook-note">
-            Changes are written directly to your active Star Citizen profile. Make sure a profile is
-            loaded before editing bindings — if no profile is active, the save button will show an error.
+            Edit your bindings while Star Citizen is closed, then click <strong>Write to game</strong>. The game keeps its own copy in memory while it runs and can overwrite files when you quit.
           </div>
 
-          <h2>Keyboard &amp; Joystick Bindings</h2>
-          <p>
-            For keyboard and joystick/gamepad bindings, clicking a cell opens the <strong>live capture dialog</strong>.
-            Simply press the key, button, or move the axis you want to assign — Penguin Citizen detects
-            the input automatically. If the input is already used by another action, a conflict warning is shown.
-          </p>
-
-          <h2>Mouse Bindings</h2>
-          <p>
-            Mouse bindings use a dedicated <strong>static selection dialog</strong> instead of live capture.
-            Live capture is not possible for the mouse because the mouse cursor is needed to operate the
-            application itself.
-          </p>
-          <p>The dialog shows all 11 Star Citizen-compatible mouse inputs grouped in three columns:</p>
+          <h2>Find an action</h2>
+          <p>The <strong>Keybindings</strong> section is open by default. Its badge shows how many actions you customised out of the total, for example "66 customized / 1098 total".</p>
           <ul>
-            <li><strong>Movement Axes</strong> — X-Axis (horizontal) and Y-Axis (vertical)</li>
-            <li><strong>Scroll Wheels</strong> — Scroll up/down and horizontal scroll wheel right/left</li>
-            <li><strong>Buttons</strong> — Left click, Right click, Middle click, Side button back, Side button forward</li>
+            <li><strong>Search actions…</strong> - filters by action name while you type.</li>
+            <li><strong>Customized only</strong> - shows only actions you changed from the default.</li>
+            <li><strong>Essential actions</strong> - shows only the important flight controls. It is on by default.</li>
+            <li><strong>Bound only</strong> - hides actions that have no binding. This and <strong>Essential actions</strong> exclude each other.</li>
           </ul>
-          <p>Click any row to select it — the <em>Current</em> badge at the top updates immediately. Click <strong>Save</strong> to apply.</p>
+          <p>On the left is the list of categories with the number of actions in each. Click one to show its actions on the right.</p>
 
-          <h2>Joystick Management</h2>
-          <p>
-            Penguin Citizen detects connected joysticks and displays them in the device sidebar.
-            You can drag and drop joysticks to reorder their instance numbers, which controls how
-            Star Citizen assigns <code>js1_</code>, <code>js2_</code>, etc. to your devices.
-          </p>
-
-          <div class="handbook-note">
-            Joystick instance numbers in Linux can differ from what Star Citizen expects. If your
-            bindings appear to be on the wrong device, try reordering your joysticks here.
-          </div>
-
-          <h2>Axis Tuning</h2>
-          <p>
-            Joystick axis bindings show a small <strong>tuning button (∧)</strong> next to the binding pill.
-            Click it to open the axis tuning editor for that specific action:
-          </p>
+          <h2>The binding matrix</h2>
+          <p>Each row is an action, shown with its readable name and, underneath, its internal name. The columns are your devices: <strong>Keyboard</strong>, <strong>Mouse</strong> and one column per joystick in the backup (with the alias you gave it, if any). Every binding is a small pill. Pills you changed are highlighted as <strong>Custom</strong>.</p>
           <ul>
-            <li><strong>Deadzone</strong> — Ignore small movements around the centre position. Useful for joysticks with drift.</li>
-            <li><strong>Sensitivity Curve</strong> — Choose a response curve (Linear, Exponential, etc.) that controls how physical movement translates to in-game movement.</li>
-            <li><strong>Axis Inversion</strong> — Flip the axis direction.</li>
-            <li><strong>Sensitivity Multiplier</strong> — Scale the overall sensitivity up or down.</li>
+            <li>Click the <strong>+</strong> in an empty cell to <strong>add a binding</strong> for that action and device.</li>
+            <li>Click a <strong>pill</strong> to <strong>edit</strong> it.</li>
+            <li>Click the <strong>×</strong> on a pill to <strong>remove</strong> it. The app asks "Remove binding for … from the backup?" first.</li>
+            <li>Joystick axes have an extra curve button on the pill for <strong>Axis tuning</strong> (see below). It is highlighted when tuning is active.</li>
           </ul>
-          <p>Tuning settings are stored per joystick device, so swapping USB ports does not reset them.</p>
+
+          <h3>The edit dialog</h3>
+          <p>For keyboard and joystick bindings the dialog is titled <strong>Edit Binding</strong> or <strong>Add Binding</strong>. It says <strong>Press a key, button, or move an axis</strong>: just do that on your device and the app picks it up. Use the <strong>Device</strong> menu to choose which joystick listens, or leave it on <strong>Auto-detect device</strong>. Buttons in the dialog:</p>
+          <ul>
+            <li><strong>Apply</strong> - puts the binding into the active backup. It does <em>not</em> touch the game.</li>
+            <li><strong>Cancel</strong> - closes the dialog and changes nothing.</li>
+            <li><strong>Delete</strong> (only when editing) - removes this binding from the backup straight away.</li>
+            <li><strong>Reset to Default</strong> - removes all your changes for this action and restores the game's default binding in the backup. It happens immediately and closes the dialog.</li>
+          </ul>
+          <p>If the input is already used by another action, you get <strong>Binding Conflict</strong> with the question "Assign anyway?". Say yes only if you want both actions on the same input.</p>
+
+          <h3>Mouse bindings</h3>
+          <p>The mouse cannot be captured live, because you need it to click in the app. The <strong>Mouse Binding</strong> dialog is a list instead, with <strong>Movement Axes</strong> (X-Axis, Y-Axis), <strong>Scroll Wheels</strong> (up, down, horizontal left and right) and <strong>Buttons</strong> (left, right, middle, side back, side forward). Pick a row, check the <strong>Current:</strong> line at the top, and click <strong>Apply</strong>. <strong>Reset to Default</strong> works as above.</p>
+
+          <h2>Axis tuning</h2>
+          <p>Click the curve button on a joystick axis to open <strong>Joystick Tuning</strong> for that action. Two groups of controls are shown, and the dialog tells you which one applies where:</p>
+          <ul>
+            <li><strong>PER MODE</strong> (applies only to the automatically detected mode, such as Flight, Turrets, On Foot, EVA, Ground Vehicle, Mining or Weapons): <strong>Invert axis</strong>, <strong>Sensitivity</strong> and the response curve <strong>Exponent</strong>.</li>
+            <li><strong>PER AXIS</strong> (applies to <em>all</em> bindings on that physical axis): <strong>Deadzone</strong> and <strong>Saturation</strong>.</li>
+          </ul>
+          <p>A preview curve shows the effect while you drag. <strong>RELATED BINDINGS</strong> lists other actions that use the same axis but have their own curve, with a <strong>Tune ↗</strong> link. A status badge compares the backup with the game: <strong>SYNC</strong> (same as the game), <strong>BACKUP DIFFERS</strong> (the backup has other values; <strong>Write to game</strong> will overwrite the game) or <strong>NOT IN SC</strong> (the game has no values yet).</p>
+          <ul>
+            <li><strong>Apply</strong> - saves the values into the active backup.</li>
+            <li><strong>Reset to defaults</strong> - only puts the sliders in the dialog back to neutral values. Nothing is saved until you click <strong>Apply</strong>.</li>
+            <li><strong>Cancel</strong> - closes without saving.</li>
+          </ul>
+          <p>The mouse has no tuning button: Star Citizen handles mouse sensitivity in its own options.</p>
+
+          <h2>Joysticks</h2>
+          <p>Below the matrix, the collapsed <strong>Joysticks</strong> section shows how many joysticks are mapped in this backup, for example "1 mapped". Open it to see one card per joystick with its Star Citizen number (<code>js1</code>, <code>js2</code> …).</p>
+          <ul>
+            <li><strong>Drag to reorder</strong> - drag a joystick onto another one to swap their numbers. This changes which bindings go to which device. Only joysticks can be swapped with each other.</li>
+            <li><strong>Set alias</strong> (pencil icon) - gives a device a name you recognise, which then also appears as the column title in the matrix.</li>
+          </ul>
+          <p>Penguin Citizen matches the joysticks in the backup to your connected hardware by name. Linux and Star Citizen sometimes number joysticks differently. If your bindings land on the wrong device, swap the joysticks here, then click <strong>Write to game</strong>.</p>
 
           <div class="handbook-tip">
-            Mouse axis bindings (X-Axis, Y-Axis) do not have a tuning button — Star Citizen handles
-            mouse sensitivity through its own in-game settings rather than the profile XML.
+            Before a big rebinding session, click <strong>Create backup</strong> on the Backups tab. Then you can always return to the old layout.
           </div>
 
           <nav class="handbook-nav-bottom">
             <a href="profiles.html" class="nav-prev">
               <span class="nav-label">Previous</span>
-              <span class="nav-title">Profiles</span>
+              <span class="nav-title">Game Versions &amp; Backups</span>
             </a>
             <a href="usercfg.html" class="nav-next">
               <span class="nav-label">Next</span>
-              <span class="nav-title">Graphics Settings</span>
+              <span class="nav-title">Graphics &amp; Performance</span>
             </a>
           </nav>
         </div>

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lokalisierung - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Community-Sprachpakete fuer Star Citizen mit Penguin Citizen installieren und aktualisieren." />
+    <title>Sprache - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Community-Übersetzungen für Star Citizen installieren, aktualisieren und entfernen, auch mit Bauplan-Markierungen." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,73 +51,58 @@
           </button>
 
           <header>
-            <h1>Lokalisierung</h1>
-            <p>Community-gepflegte Sprachpakete installieren, um Star Citizen in deiner bevorzugten Sprache zu spielen.</p>
+            <h1>Sprache</h1>
+            <p>Installiere eine Community-Übersetzung für die gewählte Spielversion, halte sie aktuell oder entferne sie.</p>
           </header>
 
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/localization.png" alt="Penguin Citizen Lokalisierung" />
-            <figcaption>Der Lokalisierungs-Tab mit installierter Sprache, Update-Status und verfuegbaren Sprachpaketen.</figcaption>
+            <img src="../../assets/screenshots/localization.png" alt="Der Reiter Sprache" />
+            <figcaption>Der Reiter Sprache: oben der Status der installierten Übersetzung, darunter die Liste der verfügbaren Sprachen.</figcaption>
           </figure>
 
-          <h2>Aktueller Status</h2>
-          <p>Der obere Bereich zeigt dein aktuell installiertes Sprachpaket (falls vorhanden), einschliesslich:</p>
+          <h2>Wozu dieser Reiter da ist</h2>
+          <p>Star Citizen erscheint auf Englisch. Freiwillige aus der Community pflegen Übersetzungen, die du in eine Spielversion installieren kannst. Dieser Reiter installiert, aktualisiert und entfernt sie. Übersetzt wird nur der <strong>Text</strong>: Die Sprachausgabe bleibt immer Englisch. Beim Installieren setzt die App außerdem die Sprache in der <code>USER.cfg</code> der Spielversion für dich.</p>
+
+          <h2>Die Statuskarte</h2>
+          <p>Oben siehst du, was in der gewählten Spielversion installiert ist. Ohne Übersetzung steht dort <strong>Englisch (Standard)</strong> und „Keine Community-Übersetzung installiert“. Mit Übersetzung zeigt die Karte:</p>
           <ul>
-            <li>Sprachname</li>
-            <li>Commit SHA (Versionskennung)</li>
-            <li>Installationsdatum</li>
-            <li>Update-Indikator - zeigt an, ob eine neuere Version verfuegbar ist</li>
+            <li><strong>Sprache</strong> und <strong>Code</strong></li>
+            <li><strong>Quelle</strong> - aus welchem Übersetzungsprojekt sie stammt</li>
+            <li><strong>Übersetzungsversion</strong> - Datum und Kurz-ID der Übersetzung, die du hast</li>
+            <li><strong>Repository</strong> - ein Link zur Seite des Projekts</li>
+            <li><strong>Installiert</strong> - wann du sie installiert hast, <strong>Variante</strong> (falls es eine gibt) und <strong>Dateigröße</strong></li>
+          </ul>
+          <p>Unter <strong>Aktionen</strong> sind zwei Schaltflächen:</p>
+          <ul>
+            <li><strong>Aktualisieren</strong> - lädt die neueste Fassung derselben Übersetzung. Ein Update <strong>behält deine Auswahl</strong>: die Variante (Hybrid oder Volle Übersetzung) und ob du Bauplan-Markierungen wolltest.</li>
+            <li><strong>Entfernen</strong> - nach einer Rückfrage („… Übersetzung entfernen?“) ist das Spiel wieder auf Englisch.</li>
           </ul>
 
-          <h2>Verfuegbare Sprachen</h2>
-          <p>Unterhalb des Status wird eine Liste herunterladbarer Community-Sprachpakete angezeigt. Jeder Eintrag zeigt:</p>
+          <h2>Verfügbare Sprachen</h2>
+          <p>Die Tabelle <strong>Verfügbare Sprachen</strong> listet jede Sprache mit ihrer <strong>Quelle</strong> (ein kleines Symbol öffnet das Repository des Projekts), dem Datum der letzten <strong>Aktualisierung</strong> und einer Schaltfläche <strong>Installieren</strong>. Die installierte Zeile trägt die Marke <strong>Installiert</strong>. Angeboten werden derzeit Deutsch, Französisch, Spanisch, Italienisch und brasilianisches Portugiesisch. Die Liste hängt von der Spielversion ab: Die deutschen Quellen gibt es nur für LIVE und HOTFIX.</p>
+          <p>Bei den meisten Sprachen startet <strong>Installieren</strong> sofort den Download. Deutsch gibt es von einem Projekt in zwei Varianten, <strong>Hybrid</strong> und <strong>Volle Übersetzung</strong>, und dort öffnet sich zuerst ein Dialog. Worin sich die beiden unterscheiden, beschreibt das Projekt selbst: Das Symbol neben der Quelle öffnet seine Seite. Später kannst du wechseln, indem du die andere Zeile installierst.</p>
+
+          <h3>Bauplan-Markierungen</h3>
+          <p>Im Installationsdialog für Deutsch („… installieren“, „Variante: …“) findest du den Schalter <strong>Bauplan-Markierungen einfügen</strong>. Er kennzeichnet Missionen, die Baupläne als Belohnung geben, direkt im Missionstext. Schaltest du ihn ein, prüft die App ihre Bauplandaten gegen deine Spielversion und meldet eines von diesen:</p>
           <ul>
-            <li>Sprachname und Quell-Repository</li>
-            <li><strong>Installieren</strong>-Button fuer noch nicht installierte Sprachen</li>
-            <li><strong>Aktualisieren</strong>-Button, wenn eine neuere Version verfuegbar ist</li>
-            <li><strong>Entfernen</strong>-Button fuer installierte Sprachen</li>
+            <li>„… Missionen werden markiert. Daten passen zu deiner Spielversion.“ - alles in Ordnung.</li>
+            <li>„Die Bauplandaten stammen aus Spielversion …, installiert ist …. Die Markierungen können unvollständig sein.“ - funktioniert, kann aber neuere Missionen übersehen.</li>
+            <li>„Für … gibt es noch keine Bauplandaten.“ oder „Bauplandaten nicht erreichbar: …“ - es werden keine Markierungen eingefügt, die Übersetzung wird ohne sie installiert.</li>
           </ul>
-          <p>Der Fortschritt wird waehrend Installation und Aktualisierung angezeigt.</p>
-
-          <h2>Bauplan-Markierungen</h2>
-          <p>Star Citizen vergibt bei bestimmten Missionen Bauplaene als Belohnung, verraet im Missionstext aber nicht, bei welchen. Penguin Citizen kann diese Information beim Installieren einer Uebersetzung mit einbauen: Im Installationsdialog gibt es dafuer die Option <strong>Bauplan-Markierungen einfuegen</strong>.</p>
-          <p>Ist sie aktiv, erhalten betroffene Missionen</p>
-          <ul>
-            <li>eine Markierung im Titel - <code>[BP]</code> oder <code>[BP?]</code></li>
-            <li>einen Block am Ende der Beschreibung mit den moeglichen Bauplaenen, der benoetigten Reputation, der Fraktion und dem Cooldown</li>
-          </ul>
-
-          <h3>Was die Markierungen bedeuten</h3>
-          <p><code>[BP]</code> heisst: Die Mission zieht <em>sicher</em> aus einem Bauplan-Pool. Das ist nicht dasselbe wie „du bekommst garantiert diesen einen Bauplan" - welcher Bauplan faellt, haengt vom Pool, deiner Reputationsstufe und der Region ab. <code>[BP?]</code> steht fuer Missionen, bei denen schon die Ausschuettung selbst eine Chance ist; der angegebene Prozentwert im Block nennt sie.</p>
-
-          <h3>Woher die Daten kommen</h3>
-          <p>Die Zuordnung Mission zu Bauplan wird aus den Spieldateien selbst gewonnen und liegt in einem eigenen Repository: <a href="https://github.com/TomRhodan/penguin-citizen-blueprints" target="_blank" rel="noopener">penguin-citizen-blueprints</a>. Namen von Raengen, Fraktionen und Gegenstaenden werden gegen die von dir installierte Uebersetzung aufgeloest - der Block erscheint also in der Sprache deines Sprachpakets.</p>
-
-          <h3>Wenn eine Versionsmeldung erscheint</h3>
-          <p>Die Daten gehoeren immer zu einem bestimmten Spiel-Build. Hakst du die Option an, prueft Penguin Citizen, ob fuer deine installierte Version Daten vorliegen, und meldet eine Abweichung:</p>
-          <p><em>„Die Bauplandaten stammen aus Spielversion X, installiert ist Y. Die Markierungen koennen unvollstaendig sein."</em></p>
-          <p>Das ist <strong>kein Fehler</strong>, sondern ein Hinweis: Nach einem Star-Citizen-Patch dauert es, bis die Daten nachgezogen sind. Die Installation laeuft trotzdem durch, und Missionen, die es in beiden Versionen gibt, werden korrekt markiert. Nur neue oder umbenannte Missionen fehlen dann.</p>
-
-          <div class="handbook-note">
-            Die Markierungen stehen in der Uebersetzungsdatei, nicht im Spiel selbst. Entfernst du das Sprachpaket oder installierst es ohne die Option neu, sind sie wieder weg. Scheitert der Abruf der Bauplandaten, wird die Uebersetzung trotzdem installiert - du erhaeltst lediglich einen Hinweis.
-          </div>
+          <p>Mit <strong>Installieren</strong> machst du weiter, mit <strong>Abbrechen</strong> gehst du zurück.</p>
 
           <div class="handbook-tip">
-            Penguin Citizen prueft automatisch auf Uebersetzungs-Updates, wenn du das Dashboard oeffnest. Wenn ein Update verfuegbar ist, erscheint ein gelber Indikator auf der Installationsstatuskarte, und du kannst mit einem Klick aktualisieren.
-          </div>
-
-          <div class="handbook-note">
-            Sprachpakete sind Community-gepflegte Uebersetzungen, keine offiziellen CIG-Uebersetzungen. Qualitaet und Vollstaendigkeit koennen variieren. Remote-Sprachinformationen werden bis zu eine Stunde zwischengespeichert.
+            Übersetzungen hinken einem neuen Spielpatch manchmal hinterher. Klicke nach jedem Star-Citizen-Update hier auf <strong>Aktualisieren</strong>, um den passenden Text zu holen.
           </div>
 
           <nav class="handbook-nav-bottom">
             <a href="usercfg.html" class="nav-prev">
               <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Grafikeinstellungen</span>
+              <span class="nav-title">Grafik &amp; Leistung</span>
             </a>
             <a href="storage.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
-              <span class="nav-title">Speicherverwaltung</span>
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Speicherplatz</span>
             </a>
           </nav>
         </div>

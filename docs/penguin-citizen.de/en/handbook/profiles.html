@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Profiles - Penguin Citizen Handbook</title>
-    <meta name="description" content="Backup, restore, and manage Star Citizen profiles with Penguin Citizen." />
+    <title>Game versions &amp; backups - Penguin Citizen Handbook</title>
+    <meta name="description" content="Pick a game version, understand backups, write them to the game, and compare the game files with the app." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,57 +51,125 @@
           </button>
 
           <header>
-            <h1>Profiles</h1>
-            <p>Backup and restore your Star Citizen configuration profiles.</p>
+            <h1>Game versions &amp; backups</h1>
+            <p>Choose a game version, keep backups of your Star Citizen settings, and check what the game files say.</p>
           </header>
 
+
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/environments.png" alt="Penguin Citizen Profiles" />
-            <figcaption>The Profiles tab showing the environment selector, profile management, and binding overview.</figcaption>
+            <img src="../../assets/screenshots/game-versions.png" alt="Penguin Citizen Game versions page" />
+            <figcaption>The Game versions page: version selector on top, the six tabs below, and the active backup with its buttons.</figcaption>
           </figure>
 
-          <h2>Environment Selection</h2>
-          <p>At the top, select which Star Citizen version (environment) to manage. Available options depend on what is installed - typically LIVE, PTU, or EPTU. The selected environment determines which configuration files are used for all profile operations.</p>
-
-          <h2>Profile Backup</h2>
-          <p>Profiles capture your Star Citizen configuration at a point in time, including:</p>
+          <h2>Pick a game version</h2>
+          <p>Everything on this page belongs to one game version at a time. Choose it with the buttons under <strong>Version</strong>: LIVE, PTU, EPTU, TECH-PREVIEW or HOTFIX. Key bindings, graphics settings, backups, language and disk space are all kept separately for each version.</p>
           <ul>
-            <li><strong>actionmaps.xml</strong> - Your keybinding configuration</li>
-            <li><strong>attributes.xml</strong> - Character and game attributes</li>
-            <li><strong>USER.cfg</strong> - Graphics and performance settings</li>
+            <li>A <strong>green dot</strong> means the version is installed and its <code>Data.p4k</code> is there.</li>
+            <li>A <strong>hollow dot</strong> means the version folder does not exist yet.</li>
+            <li>If a folder exists but <code>Data.p4k</code> is missing, the card shows a small <strong>⤵</strong> button. It offers to copy <code>Data.p4k</code> from another version.</li>
+          </ul>
+          <p>If you pick a version that does not exist yet, the page says <strong>Game version … not found</strong>. You can then click <strong>Create Empty Folder</strong>, or fill the new version with a <code>Data.p4k</code> from another version via <strong>Symlink</strong>, <strong>Copy</strong> or <strong>Move</strong>. The <a href="storage.html">Disk space</a> chapter explains the differences.</p>
+          <p>If you have graphics changes that you have not written to the game yet, the app asks before you switch to another version, because those changes would be lost.</p>
+
+          <h2>The six tabs</h2>
+          <ul>
+            <li><strong>Key bindings</strong> - change controls and joystick tuning. See <a href="keybindings.html">Key bindings</a>.</li>
+            <li><strong>Graphics &amp; performance</strong> - resolution, renderer, quality and engine tweaks. See <a href="usercfg.html">Graphics &amp; performance</a>.</li>
+            <li><strong>Backups</strong> - your saved copies of the game settings. Explained below.</li>
+            <li><strong>Language</strong> - community translations. See <a href="localization.html">Language</a>.</li>
+            <li><strong>Disk space</strong> - <code>Data.p4k</code>, placeholder files and deleting a version. See <a href="storage.html">Disk space</a>.</li>
+            <li><strong>Compare</strong> - check what the game files say right now. Explained at the end of this page.</li>
           </ul>
 
-          <h3>Creating a Backup</h3>
-          <p>Click <strong>Save Profile</strong> to create a snapshot of your current configuration. Give it a descriptive name - this helps identify profiles later, especially if you maintain different setups for different play styles.</p>
+          <h2>What is a backup?</h2>
+          <p>A <strong>backup</strong> is a saved snapshot of your Star Citizen settings for one game version. It contains:</p>
+          <ul>
+            <li><strong>actionmaps.xml</strong> - your key bindings and joystick tuning</li>
+            <li><strong>attributes.xml</strong> - the settings you also see in the game's own options menu, such as resolution and window mode</li>
+            <li><strong>profile.xml</strong>, your <strong>controller mappings</strong> and your <strong>character presets</strong>, if they exist</li>
+          </ul>
+          <p>The engine tweaks in <code>USER.cfg</code> are <strong>not</strong> part of a backup. You change them on the <a href="usercfg.html">Graphics &amp; performance</a> tab, and they go straight into the game files.</p>
 
-          <h3>Restoring a Backup</h3>
-          <p>Select a saved profile from the list and click <strong>Load Profile</strong> to restore it. This overwrites the current configuration files with the saved versions.</p>
-
-          <div class="handbook-warning">
-            Restoring a profile replaces your current keybindings, attributes, and USER.cfg. Make sure to save your current profile first if you want to preserve it.
+          <div class="handbook-note">
+            In older versions of the app these snapshots were called "profiles". In 0.6.0 they are called <strong>backups</strong>. The word <strong>profile</strong> now only means a <a href="launch-profiles.html">launch profile</a> (Wine runner, DXVK and launch options).
           </div>
 
-          <h2>Profile Actions</h2>
-          <ul>
-            <li><strong>Compare</strong> - View the differences between your active configuration and a saved profile. Useful for tracking what changed since your last backup.</li>
-            <li><strong>Transfer</strong> - Copy a profile from one SC version to another (e.g., from LIVE to PTU). This ensures consistent settings across environments.</li>
-          </ul>
+          <h3>Two copies, one active backup</h3>
+          <p>Your settings exist in two places: the <strong>game files</strong> (what Star Citizen reads) and the <strong>app's own copy</strong> (the backup). Editing in the app only changes the app's copy. The game does not see it until you click <strong>Write to game</strong>.</p>
+          <p>At any time one backup per game version is the <strong>active</strong> backup, marked with a ★ and the label <strong>Active</strong>. It is the backup that the <strong>Key bindings</strong> tab edits.</p>
 
-          <h2>Profile Status</h2>
-          <p>An indicator shows whether your active configuration matches a saved profile. The changes panel provides a detailed view of what has changed since the last save, helping you decide when to create a new backup.</p>
+          <h2>The Backups tab</h2>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/handbook/backups.png" alt="The Backups tab" />
+            <figcaption>The Backups tab: one card per backup, the active one marked, and the card for creating a new backup.</figcaption>
+          </figure>
+
+          <p>The tab shows one card per backup, with its name, date, a type label (<strong>manual</strong>, <strong>pre-import</strong>, <strong>auto-save</strong> or <strong>imported</strong>), the number of joysticks it knows, and the badge <strong>not in game</strong> if it holds changes that you have not written to the game yet.</p>
+          <p>If this version has no backup yet, you see an empty page with <strong>Create backup</strong> and, if you have another version, <strong>Import from Version</strong>. If the version has no settings files at all, a banner offers to import them from another version.</p>
+
+          <h3>What every button does</h3>
+          <p>The most important thing to know: some buttons change <strong>the game</strong>, others only change <strong>the app's copy</strong>.</p>
+          <ul>
+              <li><strong>Write to game</strong> <em>(changes: the game files)</em><br />Copies the backup into the game version's folder and <strong>overwrites</strong> your current game settings. The backup becomes the active one. On a card it asks for confirmation first and lists the files; in the active-backup bar at the top it writes immediately. The app also repairs broken key-binding entries on the way and tells you how many it fixed.</li>
+              <li><strong>Create backup</strong> <em>(changes: the app's copy)</em><br />Makes a <strong>new</strong> backup from the settings files that are in the game right now. You can type a name (optional). The new backup becomes the active one. Your existing backups stay as they are.</li>
+              <li><strong>Update backup</strong> <em>(changes: the app's copy)</em><br />Overwrites the <strong>active</strong> backup with the files that are in the game right now. It asks first, and you cannot undo it. Use it when you changed something in the game and want to keep it.</li>
+              <li><strong>Revert</strong> <em>(changes: the game files)</em><br />Throws away whatever changed in the game since the last write and writes the active backup into the game again. It asks first. (The German UI calls this button "Zurücksetzen".)</li>
+              <li><strong>Rename</strong> / <strong>Delete</strong> (pencil and bin icons on a card) <em>(changes: the app's copy)</em><br />Rename changes the backup's name. Delete removes the backup after a confirmation. The game files are not touched.</li>
+              <li><strong>Import from Version</strong> <em>(changes: the app's copy)</em><br />Creates a new backup in this version from another version's current files or from one of its backups. See below.</li>
+            </ul>
+          <p><strong>Revert</strong>, <strong>Update backup</strong> and the top-bar <strong>Write to game</strong> only appear when they make sense: when the backup has changes that are not in the game, or when the game files no longer match the backup.</p>
+
+          <div class="handbook-warning">
+            <strong>Write to game</strong> replaces your current key bindings and game settings. If you made changes in the game that you want to keep, click <strong>Update backup</strong> or <strong>Create backup</strong> first.
+          </div>
+
+          <h3>The status line</h3>
+          <p>Next to the active backup's name, a short line tells you how it relates to the game:</p>
+          <ul>
+            <li><strong>In sync with Star Citizen</strong> - the game files match the backup.</li>
+            <li><strong>Backup changed. Click "Write to game" so the game uses your changes.</strong> - you edited the backup in the app (for example a key binding). The game does not know yet.</li>
+            <li><strong>… game file(s) changed since the last write</strong> - the game, or the Graphics tab, changed files after you last wrote the backup. Click the line to see which files, and click a changed file to see a line-by-line difference. Then decide: <strong>Update backup</strong> keeps the new state, <strong>Revert</strong> goes back to the backup.</li>
+          </ul>
+          <p>Changes on the <a href="usercfg.html">Graphics &amp; performance</a> tab count here too, because they change <code>attributes.xml</code> in the game.</p>
+
+          <h3>Importing from another version</h3>
+          <p><strong>Import from Version</strong> opens a dialog. Choose the <strong>Source version</strong> (for example LIVE) and the <strong>Source</strong>: either <strong>Current SC files</strong> or one of that version's backups. The dialog tells you what will be created, for example "2 settings file(s), 1 control mapping(s)". After clicking <strong>Import</strong>, you get a new backup in the version you are on. It is not written to the game yet: click <strong>Write to game</strong> when you want to use it. This is the quickest way to bring your LIVE key bindings over to a fresh PTU.</p>
 
           <div class="handbook-tip">
-            Create a profile backup before every major Star Citizen patch. Patches can reset keybindings, and having a backup lets you quickly restore your preferred setup.
+            Create a backup before every major Star Citizen patch. Patches sometimes reset key bindings, and with a backup you are back in two clicks.
+          </div>
+
+          <h2>The Compare tab</h2>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/handbook/compare.png" alt="The Compare tab" />
+            <figcaption>The Compare tab: counters at the top, filters, and a table with the app value next to the live Star Citizen value.</figcaption>
+          </figure>
+
+          <p><strong>Compare</strong> answers one question: "What does Star Citizen's own settings say right now, and does it match what the app knows?" It only <strong>reads</strong>. It never changes any file and it does not involve your backups.</p>
+          <p>When you open the tab for the first time, the app reads the game's <code>USER.cfg</code>, <code>attributes.xml</code> and <code>actionmaps.xml</code> automatically. Click <strong>Read SC files</strong> to read them again, for example after you changed an option in the game. A line shows the time of the last read, and three badges show which of the three files exist.</p>
+          <p>The coloured counters summarise the result:</p>
+          <ul>
+            <li><strong>mismatches</strong> - the app and the game disagree about the same setting. These are the ones to look at.</li>
+            <li><strong>matches</strong> - both agree.</li>
+            <li><strong>unmanaged in SC</strong> - settings that Star Citizen writes but that the app does not manage. Informational, no problem.</li>
+            <li><strong>only in app</strong> - settings the app knows that are not in the game files (only shown when there are any).</li>
+            <li><strong>tuning entries</strong> - joystick tuning entries found in the game's <code>actionmaps.xml</code>.</li>
+          </ul>
+          <p>Use <strong>Differences only</strong>, <strong>All settings</strong> or <strong>Tuning only</strong> to filter, and the search box to find a setting by name. The table lists each <strong>Setting</strong> with <strong>App (saved)</strong>, <strong>SC (live)</strong>, the <strong>Source</strong> file and a <strong>Status</strong> symbol (✓ equal, ⚠ different, "SC" only in the game, "APP" only in the app). The tuning view lists, per joystick, the options tag, invert, exponent and sensitivity, and whether it is still the default.</p>
+          <p>A typical use: you changed the resolution in the game's options menu and want to know what the app will now consider a conflict. Also handy when the game suddenly behaves differently after a patch.</p>
+
+          <div class="handbook-note">
+            Compare shows the <strong>graphics</strong> side (USER.cfg and attributes.xml) plus the joystick tuning entries. It does not compare your key bindings with a backup. To see what differs between a backup and the game, use the status line on the Backups tab.
           </div>
 
           <nav class="handbook-nav-bottom">
             <a href="wine-runners.html" class="nav-prev">
               <span class="nav-label">Previous</span>
-              <span class="nav-title">Wine Runners</span>
+              <span class="nav-title">Wine &amp; DXVK</span>
             </a>
             <a href="keybindings.html" class="nav-next">
               <span class="nav-label">Next</span>
-              <span class="nav-title">Keybindings</span>
+              <span class="nav-title">Key Bindings</span>
             </a>
           </nav>
         </div>

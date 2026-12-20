@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Launching the Game - Penguin Citizen Handbook</title>
-    <meta name="description" content="Configure and launch Star Citizen with Penguin Citizen - GPU-specific options, Gamescope, GameMode, Wayland, and custom environment variables." />
+    <title>Play - Penguin Citizen Handbook</title>
+    <meta name="description" content="The Play page - launch Star Citizen, readiness list, news and server status, and the launch options." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,133 +51,152 @@
           </button>
 
           <header>
-            <h1>Launching the Game</h1>
-            <p>Configure GPU-specific options, enable Gamescope and GameMode, and start Star Citizen with a single click.</p>
+            <h1>Play</h1>
+            <p>Your home page: start Star Citizen, see at a glance whether everything is ready, and tune the launch options.</p>
           </header>
 
+          <p><strong>Play</strong> is the first item in the sidebar and the page the app opens on. It has three tabs: <strong>Launch</strong>, <strong>Launch profiles</strong> and <strong>Launch options</strong>. This chapter covers Launch and Launch options. Launch profiles has its <a href="launch-profiles.html">own chapter</a>.</p>
+
+          <h2>The Launch Tab</h2>
+
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/launch.png" alt="Penguin Citizen Launch Page" />
-            <figcaption>The Launch page: profile bar at the top with the active <em>Launch Profile</em>, dirty/saved pill and per-profile Wine runner selector, followed by the launch bar, the collapsible option cards, and the real-time log output.</figcaption>
+            <img src="../../assets/screenshots/play.png" alt="The Launch tab on the Play page" />
+            <figcaption>The Launch tab. Left: launch profile, the start button, readiness list, Tablet &amp; Cockpit and the launch log. Right: news, server status and community figures.</figcaption>
           </figure>
 
-          <h2>Launch Profile Bar</h2>
-          <p>Above the launch bar, the <strong>profile bar</strong> exposes the active <em>Launch Profile</em> — a saved bundle of Wine runner + every option on this page. From left to right it shows:</p>
+          <h3>Launch Profile and Start Button</h3>
+          <p>At the top, the <strong>Launch profile</strong> drop-down picks the profile the game will start with. A launch profile is a named set of launch options plus a Wine runner (see <a href="launch-profiles.html">Launch Profiles</a>). The <strong>Edit launch options</strong> link next to it jumps to the Launch options tab.</p>
+          <p>The big brass button underneath changes with the situation:</p>
           <ul>
-            <li><strong>Profile dropdown</strong> with all saved profiles. The active one is starred (★). Switching takes effect immediately.</li>
-            <li><strong>Dirty / Saved pill</strong> — green <code>Saved</code> when the working state matches the active profile, amber <code>Unsaved Changes</code> when any toggle on this page differs.</li>
-            <li><strong>Wine runner selector</strong> — lists installed runners; lets you change the runner for the active profile without leaving the page. Profiles whose runner is no longer installed get a warning pill.</li>
-            <li><strong>Update Profile</strong> / <strong>Revert</strong> — only visible when dirty. Update writes the current state back into the active profile; Revert restores the saved values and discards your tweaks.</li>
-            <li><strong>Manage Profiles</strong> link — opens the dedicated <a href="launch-profiles.html">Launch Profiles</a> page for create / rename / duplicate / delete actions and the global Wine Runner Fallback.</li>
+            <li><strong>Launch Star Citizen</strong> - Everything is in place. Pressing it saves your current options, updates installed language packs that have a newer version (a small overlay shows this, usually for a moment), and then starts the RSI Launcher. The button reads <em>Launching …</em> while it works.</li>
+            <li><strong>Quit game</strong> - Shown while the game is running, together with <em>Star Citizen is running</em>. It ends the game.</li>
+            <li><strong>Set up a launch profile</strong> - The active launch profile has no runner installed. This opens the profile wizard, which sets one up in a few steps.</li>
+            <li><strong>Go to setup</strong> - Star Citizen is not installed yet. It takes you to Setup.</li>
+            <li><strong>Try again</strong> - Something failed. The error is shown under the button.</li>
           </ul>
+          <p>While the game is starting or running, the profile drop-down is locked. If the launch options differ from the saved profile, a <em>Not saved</em> note appears. The game then starts with the current state, not the saved one.</p>
 
-          <div class="handbook-tip">
-            Switching profiles while dirty surfaces a confirm dialog so you don't lose tweaks accidentally. Pick <em>Discard &amp; Switch</em> to drop them, or <em>Cancel</em> to stay on the current profile.
-          </div>
+          <h3>Readiness</h3>
+          <p>This list shows what the game needs and where to fix it when something is off. A green dot means fine, orange means attention, red means a problem. Most rows have a link on the right that takes you to the right place:</p>
+          <ul>
+            <li><strong>Game</strong> - <em>Installed</em> with the game version and the install path. If it says <em>Not installed</em>, <strong>Set up →</strong> opens Setup.</li>
+            <li><strong>Runner</strong> - The Wine runner of the active launch profile. <strong>Change →</strong> opens the Runner section of the Launch options tab. If none is chosen, the link reads <strong>Choose runner →</strong>. If the chosen runner has been removed, you get <strong>Install runner →</strong>, which opens Wine &amp; DXVK.</li>
+            <li><strong>Translation</strong> - The installed language pack for your game version. <strong>Change →</strong>, <strong>Add →</strong> (none installed) or <strong>Update →</strong> (a newer version exists) open the Language tab under Game versions.</li>
+            <li><strong>Shader cache</strong> - <em>Present</em> with <strong>Manage →</strong>, or <em>Will be rebuilt</em> with the note that the next launch takes up to 10 minutes longer, and <strong>Learn more →</strong>. Both open the shader section of Help &amp; diagnostics.</li>
+            <li><strong>Servers</strong> - The worst status among the Star Citizen services. When something is down, the affected services are named next to it.</li>
+          </ul>
+          <p>Game, Translation and Shader cache only appear once the game is installed.</p>
 
-          <h2>Launch Bar</h2>
-          <p>Below the profile bar, the compact launch bar shows the Play/Stop button, the runner currently in use (taken from the active profile), the Wine prefix path, and a color-coded status indicator (ready, running, error). While the game is running, the button switches to a Stop button.</p>
+          <h3>While Playing: Tablet &amp; Cockpit</h3>
+          <p>This card controls the optional tablet and phone companion. It shows a status line (for example <em>Game not connected</em>, or how many devices are online) and a switch, <strong>On for this profile</strong>, that turns the feature on or off for the active launch profile. The buttons are <strong>Set up…</strong> (only while it is not set up yet), <strong>Cockpit window</strong> and <strong>Manage devices →</strong>, which opens the Cockpit tab in Settings. Everything about it is in the <a href="tablet-cockpit.html">Tablet &amp; Cockpit chapter</a>.</p>
 
-          <h2>GPU Detection</h2>
-          <p>Penguin Citizen automatically detects your graphics card (NVIDIA, AMD, or Intel) when loading the launch page. GPU-specific option cards are only enabled for the detected GPU - non-matching cards are greyed out with a notice.</p>
+          <h3>Launch Log</h3>
+          <p>The collapsed <strong>Launch log</strong> at the bottom shows what the launch process prints, live. It opens by itself while the game is starting and when an error occurs, which makes it the first place to look when a launch fails. Before the first launch it says <em>No launch in this session yet.</em> The log is kept for the current session.</p>
 
-          <h2>Option Cards</h2>
-          <p>All launch options are organized in a collapsible 3-column card grid. Each card shows badges with active options when collapsed. Click a card to expand it and adjust settings.</p>
+          <h3>News, Server Status and Community</h3>
+          <p>The right-hand column is for reading and needs no action:</p>
+          <ul>
+            <li><strong>News</strong> - Switch between <strong>RSI</strong> (patch notes and announcements from RSI) and <strong>LUG</strong> (Linux notes from the LUG wiki for the current patch). Click a headline to open it in your browser.</li>
+            <li><strong>Server status</strong> - Each Star Citizen service (for example Platform, Persistent Universe, Arena Commander) with its state: Operational, Degraded, Major Outage, Maintenance or Unknown.</li>
+            <li><strong>Community</strong> - Total funding, number of Star Citizens and vehicles in the game, with a small trend line and the change over <strong>7d</strong> or <strong>30d</strong>.</li>
+          </ul>
+          <p>News and community figures are kept from the last visit so the page fills instantly, then refresh in the background. If a block cannot be loaded, it shows a <strong>Try again</strong> button.</p>
+
+          <h2>The Launch Options Tab</h2>
+
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/launch-options.png" alt="The Launch options tab" />
+            <figcaption>The Launch options tab: a section index on the left, the options of the active launch profile on the right.</figcaption>
+          </figure>
+
+          <p>This tab holds every setting that changes how the game is started. It always works on the <strong>active launch profile</strong>, whose name is shown at the top. The index on the left jumps to a section: Runner, Performance, Picture &amp; display, Graphics card, Overlays, Fix problems and Advanced.</p>
+
+          <h3>Saving: How Changes Are Kept</h3>
+          <p>There is no Save button per setting. Instead:</p>
+          <ul>
+            <li>Every change counts immediately. It is stored and the <strong>next launch uses it</strong>. If you leave the page and come back, or restart the app, it is still there.</li>
+            <li>A change belongs to the <strong>launch profile</strong> only after you press <strong>Save to profile</strong>. Until then, a bar at the top reads for example <em>3 changes · not saved in launch profile Default</em>, and a dot appears on the tab.</li>
+            <li><strong>Discard</strong> in that bar (after a confirmation) throws the changes away and returns to the saved profile.</li>
+            <li>If you switch to another launch profile while there are unsaved changes, the app asks first: <em>Discard and switch</em> or cancel.</li>
+          </ul>
+          <p>While the game is running or starting, all options are locked. They become editable again after you quit.</p>
+
+          <h3>Runner</h3>
+          <p>The Wine or Proton version the game starts with. Choose from the installed runners. <strong>Manage runners →</strong> opens Wine &amp; DXVK. If the runner of the profile is gone, a warning tells you so.</p>
 
           <h3>Performance</h3>
           <ul>
-            <li><strong>ESync</strong> - Eventfd-based synchronization for Wine. Reduces CPU overhead. Recommended.</li>
-            <li><strong>FSync</strong> - Futex-based synchronization (requires kernel 5.16+). More efficient than ESync. Enable both if possible.</li>
-            <li><strong>DXVK Async</strong> - Asynchronous shader compilation. Reduces stuttering during gameplay. Highly recommended.</li>
-            <li><strong>GameMode</strong> - Launches the game with <code>gamemoderun</code> for optimized CPU/GPU performance. Requires the <code>gamemode</code> package on your system. If not installed, the option is disabled with a warning.</li>
+            <li><strong>ESync</strong> - Eventfd-based synchronization, reduces CPU load in Wine.</li>
+            <li><strong>FSync</strong> - Futex-based synchronization, faster than ESync on kernels that support it.</li>
+            <li><strong>DXVK Async</strong> - Compiles shaders in the background, reduces stutter.</li>
+            <li><strong>GameMode</strong> - Runs the game through Feral GameMode. Needs the <code>gamemode</code> package; if it is missing, the switch is disabled with a hint.</li>
           </ul>
 
-          <h3>Display</h3>
+          <h3>Picture &amp; Display</h3>
           <ul>
-            <li><strong>HDR</strong> - High Dynamic Range output. Requires an HDR-capable monitor and compositor support (e.g., KDE Plasma 6 with HDR enabled).</li>
-            <li><strong>FSR</strong> - AMD's FidelityFX Super Resolution. Renders at lower resolution and upscales for better performance.</li>
+            <li><strong>HDR</strong> - High Dynamic Range output. Needs an HDR monitor and compositor support.</li>
+            <li><strong>FSR</strong> - AMD FidelityFX Super Resolution upscaling.</li>
+          </ul>
+          <h4>Wayland</h4>
+          <p>Marked <em>Experimental</em>. These settings may have no effect depending on your runner.</p>
+          <ul>
+            <li><strong>Enable Wayland</strong> - Use Wine's native Wayland support instead of XWayland. It is disabled, with an explanation, when a monitor uses fractional scaling.</li>
+            <li><strong>Render via XWayland</strong> - Keeps all Wayland settings but lets Wine draw its windows through XWayland. This is needed with <strong>Wine 11.14 and 11.15</strong>, where the RSI Launcher window stays invisible in Wayland mode. From <strong>Wine 11.16</strong> that is fixed and native Wayland is the better choice, because under XWayland the mouse can react offset in the game (see <a href="troubleshooting.html">Troubleshooting</a>). Available while Wayland is on.</li>
+            <li><strong>Wayland Monitor</strong> - Pins the game to one monitor. Switch it on and pick the monitor; connected monitors are listed with their resolution, the primary one marked. <strong>Re-detect monitors</strong> refreshes the list. If detection fails you can type a name such as <code>DP-1</code>. This needs a GE-Proton or Mactan runner.</li>
+          </ul>
+          <h4>Gamescope</h4>
+          <p>Gamescope is Valve's game compositor. It is useful for HDR, resolution scaling and cursor capture. The block shows whether it is <em>Installed</em> or <em>Not installed</em> on your system.</p>
+          <ul>
+            <li><strong>Enable Gamescope</strong> - Starts the game inside Gamescope. Disabled when it is not installed.</li>
+            <li><strong>Resolution</strong> - Width and height of the Gamescope output.</li>
+            <li><strong>HDR</strong> - HDR pass-through in Gamescope.</li>
+            <li><strong>Force Grab Cursor</strong> - Keeps the mouse cursor inside the game window.</li>
+            <li><strong>Keyboard Grab</strong> - Captures keyboard input so system shortcuts do not interfere.</li>
+            <li><strong>Force WSI bypass</strong> - Fixes a black game window under Gamescope.</li>
+          </ul>
+          <p>The Gamescope sub-options are greyed out until you enable Gamescope.</p>
+
+          <h3>Graphics Card</h3>
+          <p>The tab detects your graphics card and shows it as <em>Detected: …</em>. Only the block for your vendor appears:</p>
+          <ul>
+            <li><strong>NVIDIA</strong> - <strong>DLSS 4.0</strong>, <strong>Smooth Motion</strong> (reduced-latency rendering) and <strong>G-Sync Optimization</strong>. DLSS and Smooth Motion together, Smooth Motion with MangoHUD, and Smooth Motion under Wayland are known to cause trouble. The tab warns you when you combine them.</li>
+            <li><strong>AMD</strong> - <strong>Fix: Flickering</strong> (bright flickering at the edges of in-game screens) and <strong>Fix: Stutter</strong> (frame-rate drops, especially with less than 8 GB VRAM).</li>
+            <li><strong>VRAM cap</strong> (all cards) - Reports less video memory than your card has, so the game plans more carefully. It can help against stutter caused by full VRAM. <strong>Apply through the Vulkan layer</strong> is for when the game runs on Vulkan instead of DX11 and only works with a cap selected.</li>
           </ul>
 
           <h3>Overlays</h3>
           <ul>
-            <li><strong>MangoHUD</strong> - Performance overlay showing FPS, CPU/GPU usage, temperatures, and frame times.</li>
-            <li><strong>DXVK HUD</strong> - DXVK debug overlay for rendering diagnostics.</li>
+            <li><strong>MangoHUD</strong> - FPS, CPU/GPU load, temperatures and more in the game.</li>
+            <li><strong>DXVK HUD</strong> - A DXVK overlay for rendering diagnostics.</li>
           </ul>
 
-          <h3>NVIDIA</h3>
-          <p>Only active when an NVIDIA GPU is detected.</p>
+          <h3>Fix Problems</h3>
+          <p>Turn these on only if you have the problem described above the switch:</p>
           <ul>
-            <li><strong>DLSS 4.0</strong> - NVIDIA's AI-powered upscaling and frame generation for higher frame rates.</li>
-            <li><strong>Smooth Motion</strong> - Frame interpolation for smoother visuals.</li>
-            <li><strong>G-Sync</strong> - Synchronizes the monitor refresh rate with GPU output to eliminate tearing.</li>
+            <li>Launcher window stays black or white - <strong>--in-process-gpu</strong></li>
+            <li>Crash with a Vulkan or swapchain error - <strong>Vulkan Mailbox Mode</strong></li>
+            <li>HDR on NVIDIA without a colour manager - <strong>HDR WSI Layer</strong></li>
+            <li>Easy Anti-Cheat error 60099 - <strong>Force English locale</strong></li>
+            <li>AltGr, umlauts or accents don't work - <strong>Keyboard via XIM</strong></li>
+            <li>Gamescope on NVIDIA - <strong>Disable threaded optimizations</strong></li>
           </ul>
 
-          <h3>AMD</h3>
-          <p>Only active when an AMD GPU is detected.</p>
+          <h3>Advanced</h3>
           <ul>
-            <li><strong>RADV Zero VRAM</strong> - Sets <code>radv_zero_vram</code> to fix rendering artifacts on RADV drivers.</li>
-            <li><strong>Nogttspill</strong> - Disables GTT spillover. Can improve stability on AMD GPUs with limited VRAM.</li>
-          </ul>
-
-          <h3>Troubleshooting</h3>
-          <ul>
-            <li><strong>In-Process GPU</strong> - Sets <code>--in-process-gpu</code> to fix black or white launcher windows.</li>
-            <li><strong>Vulkan Mailbox</strong> - Enables the Vulkan mailbox present mode for lower latency.</li>
-            <li><strong>HDR WSI Layer</strong> - Enables the HDR WSI layer for extended HDR support via the Vulkan interface.</li>
-          </ul>
-
-          <h3>Wayland</h3>
-          <ul>
-            <li><strong>Enable Wayland</strong> - Toggle to use Wayland instead of XWayland. Automatically disabled if fractional scaling is detected.</li>
-            <li><strong>Render via XWayland</strong> - Sub-option of Wayland: every Wayland setting stays in place, only the drawing of windows goes through XWayland. Selectable while Wayland is enabled.</li>
-            <li><strong>Primary Monitor</strong> - Select which monitor to use for the game. Connected monitors are auto-detected with their resolutions. A refresh button allows re-detecting monitors.</li>
-          </ul>
-          <p>Which graphics driver Wine uses lives in the prefix registry, not in an environment variable — the LUG wayland builds load <code>winewayland.drv</code> whether or not <code>DISPLAY</code> is set. The two switches therefore write that value into the prefix directly: Wayland on without the XWayland box gives <code>wayland,x11</code>, with the box (or Wayland off) gives <code>x11</code>. The launch console reports the chosen driver on its <code>Driver:</code> line.</p>
-          <p>The XWayland box is needed with <strong>Wine 11.14 and 11.15</strong>, where the RSI Launcher window never appears in Wayland mode — the launcher runs but stays invisible. The app warns at launch when it sees that combination. <strong>Wine 11.16</strong> and newer have it fixed; native Wayland is then the better choice, because under XWayland the mouse can react offset in the game (see <a href="troubleshooting.html">Troubleshooting</a>).</p>
-
-          <div class="handbook-warning">
-            Wayland support is experimental. If you experience issues, disable it to fall back to XWayland. Fractional scaling (e.g., 125%, 150%) is not compatible with native Wayland mode.
-          </div>
-
-          <h3>Gamescope</h3>
-          <p>Gamescope is a standalone Wayland compositor by Valve that provides a controlled rendering environment for games. It is commonly used for HDR support, resolution management, and better fullscreen control.</p>
-          <ul>
-            <li><strong>Enable Gamescope</strong> - Launches the game inside Gamescope. Requires <code>gamescope</code> to be installed on your system. If not installed, the card displays an installation warning.</li>
-            <li><strong>Resolution</strong> - Width and height of the Gamescope output (default: 2560x1440).</li>
-            <li><strong>HDR</strong> - Enables HDR output within Gamescope.</li>
-            <li><strong>Force Grab Cursor</strong> - Forces mouse cursor capture inside the game window.</li>
-            <li><strong>Keyboard Grab</strong> - Captures keyboard input so system shortcuts don't interfere with the game.</li>
+            <li><strong>GPU Selection</strong> - Choose a specific Vulkan device on systems with more than one graphics card (laptops). The default is <em>Automatic</em>.</li>
+            <li><strong>CPU Topology</strong> - Sets Wine's CPU topology for fine-tuning.</li>
+            <li><strong>LANG override</strong> - Only needed if non-US keys stay dead after enabling XIM.</li>
+            <li><strong>Custom Environment Variables</strong> - Your own variables for the launch. Each row has an on/off switch, a name (capital letters, digits and underscore only; the app corrects it as you type) and a value. A badge <em>override</em> warns when your variable replaces one that the app sets itself. <strong>Add variable</strong> adds a row, the cross removes it.</li>
           </ul>
 
           <div class="handbook-tip">
-            When collapsed, the Gamescope card shows badges for the current status: "Active", "HDR", the configured resolution, or "Disabled" / "Not Installed".
-          </div>
-
-          <h3>GPU &amp; CPU</h3>
-          <ul>
-            <li><strong>GPU Device Filter</strong> - Select a specific Vulkan device for launching. Useful for hybrid systems (e.g., laptop with integrated and dedicated GPU). Available devices are auto-detected.</li>
-            <li><strong>CPU Topology</strong> - Sets the Wine CPU topology (e.g., core and thread mapping) for optimized game performance.</li>
-          </ul>
-
-          <h2>Custom Environment Variables</h2>
-          <p>For advanced users, you can define custom environment variables that will be set when launching Star Citizen. Each variable has:</p>
-          <ul>
-            <li>An <strong>enable/disable toggle</strong> to quickly activate or deactivate without deleting</li>
-            <li>A <strong>KEY</strong> field (automatically converted to uppercase, only A-Z, 0-9, and underscore allowed)</li>
-            <li>A <strong>VALUE</strong> field</li>
-          </ul>
-          <p>A conflict warning badge appears if a custom variable would override one of the built-in options (like ESync or FSync).</p>
-
-          <h2>Log Output</h2>
-          <p>The log panel at the bottom shows real-time output from the game launch process. It streams log lines as they arrive and auto-scrolls to the latest entry. This is helpful for diagnosing launch failures or monitoring the startup sequence.</p>
-
-          <div class="handbook-tip">
-            All launch options are disabled while the game is running to prevent configuration changes during gameplay. They become editable again once the game exits.
+            Not sure what to change? Leave the defaults. ESync, FSync and DXVK Async are good for almost every system. Use the <em>Fix problems</em> switches only when you actually hit one of those problems.
           </div>
 
           <nav class="handbook-nav-bottom">
-            <a href="dashboard.html" class="nav-prev">
+            <a href="installation.html" class="nav-prev">
               <span class="nav-label">Previous</span>
-              <span class="nav-title">Dashboard</span>
+              <span class="nav-title">Setup</span>
             </a>
             <a href="launch-profiles.html" class="nav-next">
               <span class="nav-label">Next</span>

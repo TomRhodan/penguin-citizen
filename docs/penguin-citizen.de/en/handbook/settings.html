@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Settings - Penguin Citizen Handbook</title>
-    <meta name="description" content="Configure Penguin Citizen application settings - paths, log level, UI scale, language, and GitHub token." />
+    <meta name="description" content="Penguin Citizen settings: the App tab (paths, log level, UI scale, language, GitHub token, reset) and the Cockpit tab for Tablet &amp; Cockpit." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -52,72 +52,80 @@
 
           <header>
             <h1>Settings</h1>
-            <p>Configure application paths, appearance, and manage your GitHub API token.</p>
+            <p>The App tab for paths and preferences, and the Cockpit tab for Tablet &amp; Cockpit.</p>
           </header>
 
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/settings.png" alt="Penguin Citizen Settings" />
-            <figcaption>The Settings page with path configuration, application preferences, and the danger zone.</figcaption>
+            <img src="../../assets/screenshots/settings.png" alt="Penguin Citizen Settings, App tab" />
+            <figcaption>Settings, App tab: paths, application options and the reset area.</figcaption>
           </figure>
 
-          <h2>Paths</h2>
+          <p>The Settings page has two tabs: <strong>App</strong> and <strong>Cockpit</strong>. Penguin Citizen remembers which tab you used last.</p>
+
+          <h2>App tab</h2>
+          <p>Changes here take effect immediately. There is no Save button: as soon as you change a field, it is stored, and a short <strong>Saved</strong> appears next to the field.</p>
+
+          <h3>Paths</h3>
           <ul>
-            <li><strong>Base Directory</strong> - The root directory where Star Citizen is installed. Use the browse button to select it. Penguin Citizen validates the path for existence, write permissions, and available disk space.</li>
-            <li><strong>Star Citizen Path</strong> - Automatically derived from the base directory. This read-only field shows where the game files are located within the Wine prefix.</li>
+            <li><strong>Base Directory</strong> - The root directory for your Star Citizen Wine prefix and runners. Type a path or press <strong>Browse</strong>. Penguin Citizen checks the path (it must exist, be writable and have enough room). If something is wrong, a message appears under the field and nothing is saved.</li>
+            <li><strong>Star Citizen</strong> - Read-only. Shows where the game files lie inside the Wine prefix, derived from the base directory.</li>
           </ul>
 
-          <h2>Application</h2>
-
-          <h3>Log Level</h3>
-          <p>Controls the verbosity of Penguin Citizen's log output:</p>
+          <h3>Application</h3>
           <ul>
-            <li><strong>Debug</strong> - Most verbose, includes detailed diagnostic information</li>
-            <li><strong>Info</strong> - Standard logging (default)</li>
-            <li><strong>Warn</strong> - Only warnings and errors</li>
-            <li><strong>Error</strong> - Only errors</li>
-          </ul>
-
-          <h3>UI Scale</h3>
-          <p>Adjust the application's interface scaling from 50% to 200%. The slider shows the current percentage in real-time. This is especially useful for high-DPI displays or if you prefer larger text and controls.</p>
-
-          <h3>Language</h3>
-          <p>Switch Penguin Citizen's interface language:</p>
-          <ul>
-            <li><strong>Auto-detect</strong> - Uses your system language (English or German)</li>
-            <li><strong>English</strong></li>
-            <li><strong>German</strong></li>
-          </ul>
-          <p>The language switches immediately without requiring a restart.</p>
-
-          <h3>GitHub Token</h3>
-          <p>An optional GitHub personal access token increases the API rate limit from 60 to 5,000 requests per hour. This is useful when frequently browsing available Wine runners or checking for updates.</p>
-          <ul>
-            <li>When no token is set, a password input field with a Save button is shown</li>
-            <li>When a token is set, it displays obfuscated (first 4 and last 4 characters visible) with Edit and Delete buttons</li>
+            <li><strong>Log Level</strong> - How much Penguin Citizen writes into its log file: <strong>Debug</strong> (most detail), <strong>Info</strong> (standard), <strong>Warning</strong> or <strong>Error</strong>. Choose Debug when you report a problem. See <a href="troubleshooting.html">Troubleshooting</a> for where the log file lives.</li>
+            <li><strong>UI Scale</strong> - Makes the whole interface larger or smaller, from 50% to 200%. The percentage updates while you drag; the new size is applied and saved when you let go. Useful on high-resolution screens.</li>
+            <li><strong>Language</strong> - <strong>Auto (System)</strong> follows your system language, or you pick a language yourself. The interface switches at once, no restart needed.</li>
+            <li><strong>GitHub Token</strong> - Optional. Penguin Citizen downloads Wine runners and DXVK from GitHub, which allows 60 requests per hour without a token. That is enough for normal use. Enter a token only if you hit the limit. Type it and press <strong>Save</strong>. A stored token is shown masked (only the first and last four characters). Use the pencil button to replace it and the bin button to remove it.</li>
           </ul>
 
           <div class="handbook-tip">
-            You only need a GitHub token if you hit rate limits. For normal usage, the default 60 requests per hour is usually sufficient.
+            You only need a GitHub token if the runner lists stop loading because of rate limits.
           </div>
 
-          <h2>Danger Zone: Reset App</h2>
-          <p>The reset function at the bottom removes all Penguin Citizen configuration and installation data. Before executing, a checklist shows what will be deleted:</p>
-          <ul>
-            <li>Installation directory (with the full path displayed)</li>
-            <li>Configuration files</li>
-            <li>Application requires a restart after reset</li>
-            <li>Your GitHub token is preserved (not deleted)</li>
-          </ul>
-          <p>A confirmation dialog ensures you don't accidentally reset. The application restarts automatically after the reset completes.</p>
+          <h3>Reset Application</h3>
+          <p>The red area at the bottom resets Penguin Citizen to its state before the first setup. Its checklist shows exactly what happens: the installation directory (with its path) is deleted, the app configuration and cache are removed, and Penguin Citizen restarts with the <a href="installation.html">Setup</a>. Your GitHub token is kept.</p>
+          <p>Press <strong>Reset &amp; Restart</strong> and confirm with <strong>Yes, delete everything</strong>. Without that confirmation nothing happens.</p>
 
           <div class="handbook-warning">
-            Resetting the app removes your Wine prefix, installed runners, and all Star Citizen data managed by Penguin Citizen. This cannot be undone. Your GitHub token is the only setting that survives a reset.
+            This permanently deletes the Wine prefix, the runners and all game files that Penguin Citizen manages. It cannot be undone. Only the GitHub token survives.
           </div>
 
+          <h2>Cockpit tab</h2>
+
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/settings-cockpit.png" alt="Penguin Citizen Settings, Cockpit tab" />
+            <figcaption>Settings, Cockpit tab: game telemetry status on top, device management below.</figcaption>
+          </figure>
+
+          <p>This tab is the control room for <a href="tablet-cockpit.html">Tablet &amp; Cockpit</a>. Read that chapter first if the feature is new to you.</p>
+
+          <h3>Game Telemetry</h3>
+          <p>The upper card explains where the data comes from: Star Citizen's own game telemetry on your PC. It also repeats the limits: this may stop working after a game update, and Penguin Citizen is not affiliated with RSI/CIG. Below that you see:</p>
+          <ul>
+            <li><strong>Profile</strong> - Whether the cockpit is on or off for your active launch profile, for example “For profile “LIVE”: on”. The link <strong>Change on Play</strong> takes you to the Play page, where the switch lives. When the setup has not been done, the text says that Tablet &amp; Cockpit is not set up yet. A note tells you when a change only takes effect at the next game start.</li>
+            <li><strong>Game telemetry</strong> - The state of the connection to the game: <strong>Off</strong>, <strong>Waiting for game</strong>, <strong>Connected</strong>, <strong>No data</strong> or <strong>Wrong passphrase</strong>.</li>
+            <li><strong>Set up…</strong> - Opens the four-step setup wizard. You can run it again at any time, for example to generate a new passphrase.</li>
+            <li><strong>Cockpit window</strong> - Opens the deck in a window on your PC.</li>
+          </ul>
+
+          <h3>Tablet &amp; Cockpit</h3>
+          <p>The lower card manages the tablet server and your devices:</p>
+          <ul>
+            <li><strong>Allow triggering buttons in the game</strong> - When on, tablets can press keys in the game. When off, they only display data. It takes effect at the next game start; Penguin Citizen writes the matching game setting itself, during setup and at every launch.</li>
+            <li><strong>Status</strong> - Shows the address the tablet opens and how many devices are online, or why the server is not running (<strong>Try again</strong> restarts it). If the switch for your launch profile is off, it says so.</li>
+            <li>A firewall notice appears when the firewall blocks the port, with <strong>Open port</strong> and <strong>Copy</strong>.</li>
+            <li><strong>Pair device</strong> - Shows a QR code and a code for a new device.</li>
+            <li><strong>Network</strong> - Pick the address (<strong>Automatic</strong> or a specific network card) and the port (default 2943). <strong>Apply</strong> restarts the server with the new values.</li>
+            <li><strong>Paired devices</strong> - The list of devices with <strong>Rename</strong> and <strong>Remove</strong>. “Manage devices →” on the Play page jumps straight here.</li>
+            <li><strong>Own address with HTTPS (reverse proxy)</strong> - Optional. Public address, the values for your proxy and <strong>Test connection</strong>.</li>
+          </ul>
+          <p>All steps, including pairing and the proxy, are described in <a href="tablet-cockpit.html">Tablet &amp; Cockpit</a>.</p>
+
           <nav class="handbook-nav-bottom">
-            <a href="storage.html" class="nav-prev">
+            <a href="help.html" class="nav-prev">
               <span class="nav-label">Previous</span>
-              <span class="nav-title">Storage</span>
+              <span class="nav-title">Help &amp; diagnostics</span>
             </a>
             <a href="troubleshooting.html" class="nav-next">
               <span class="nav-label">Next</span>

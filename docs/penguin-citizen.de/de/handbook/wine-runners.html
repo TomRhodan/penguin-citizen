@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wine Runners - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Wine/Proton Runner, DXVK-Versionen und Prefix-Tools in Penguin Citizen verwalten." />
+    <title>Wine &amp; DXVK - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Wine/Proton-Runner, DXVK-Versionen und Prefix-Werkzeuge in Penguin Citizen verwalten." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,103 +51,98 @@
           </button>
 
           <header>
-            <h1>Wine Runners</h1>
-            <p>Wine/Proton Runner herunterladen und verwalten, DXVK-Versionen und Wine-Prefix-Tools.</p>
+            <h1>Wine &amp; DXVK</h1>
+            <p>Wine-Runner installieren, die DXVK-Version wählen und die Werkzeuge für die Wine-Umgebung nutzen.</p>
           </header>
 
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/wine-runners.png" alt="Penguin Citizen Wine Runners" />
-            <figcaption>Die Wine Runners Seite mit installierten Runnern, verfuegbaren Downloads, DXVK-Verwaltung und Prefix-Tools.</figcaption>
+            <img src="../../assets/screenshots/wine-runners.png" alt="Penguin Citizen: Wine &amp; DXVK" />
+            <figcaption>Die Seite Wine &amp; DXVK: oben die installierten Runner, darunter die Download-Liste, DXVK und die Prefix-Werkzeuge.</figcaption>
           </figure>
 
+          <h2>Wofür diese Seite da ist</h2>
+          <p>Star Citizen läuft über Wine, und Wine gibt es in vielen Ausführungen. Eine solche Ausführung heißt <strong>Runner</strong>. Auf dieser Seite installierst und entfernst du Runner, wählst die DXVK-Version (die Schicht, die DirectX in Vulkan übersetzt) und nutzt ein paar Werkzeuge für die Wine-Umgebung, in der das Spiel läuft. Du erreichst sie über <strong>Wine &amp; DXVK</strong> in der Seitenleiste; sie erscheint erst, wenn Star Citizen eingerichtet ist.</p>
+          <p>Die Seite hat vier Blöcke: <strong>Installierte Runner</strong>, <strong>Runner herunterladen</strong>, <strong>DXVK</strong> und <strong>Prefix-Werkzeuge</strong>.</p>
+
           <h2>Installierte Runner</h2>
-          <p>Der obere Bereich listet alle aktuell auf deinem System installierten Wine/Proton Runner auf. Jeder Runner zeigt:</p>
+          <p>Der erste Block listet alle Runner auf deinem Rechner. Der oberste, markiert mit <strong>Im Startprofil</strong>, ist der Runner, mit dem deine aktuellen <a href="launching.html">Startoptionen</a> das Spiel starten. Unter jedem Namen siehst du Größe, Wine-Version, Installationsdatum und ein kleines Etikett für die Herkunft (zum Beispiel <code>LUG</code>). Fährst du mit der Maus über einen Namen, erscheint der Ordner, in dem er liegt. Diese Detailzeile erscheint einen Moment nach der Liste selbst.</p>
+          <p>Neben dem Namen können Etiketten stehen:</p>
           <ul>
-            <li>Runner-Name — der Hover zeigt den vollstaendigen Installationspfad</li>
-            <li><strong>Groesse auf der Platte</strong>, die von <code>wine --version</code> gemeldete <strong>Wine-Version</strong> und das <strong>Installationsdatum</strong></li>
-            <li><strong>Herkunft</strong> — die Quelle, aus der der Build stammt (z. B. <code>LUG</code>). Bei Runnern, die vor Version 0.5.14 installiert wurden, kann die Herkunft fehlen; sie wird dann nicht angezeigt.</li>
-            <li>Bei Proton-Builds zusaetzlich das erkannte Verzeichnis-Layout (<code>proton</code> bzw. <code>proton-legacy</code>)</li>
-            <li>Ob er vom aktuell aktiven <a href="launch-profiles.html">Launch-Profil</a> genutzt wird (hervorgehoben)</li>
-            <li><strong>Nutzungs-Badges</strong> — <code>Von N Profilen genutzt</code> (Hover zeigt die Profilnamen) und <code>Fallback</code> wenn dieser Runner als globaler Wine-Runner-Fallback gesetzt ist</li>
+            <li><strong>Von 1 Profil genutzt</strong> / <strong>Von N Profilen genutzt</strong>: So viele <a href="launch-profiles.html">Startprofile</a> verwenden den Runner. Mit der Maus über dem Etikett siehst du ihre Namen.</li>
+            <li><strong>Fallback</strong>: Der Runner ist der Ersatz-Runner. Penguin Citizen weicht auf ihn aus, wenn ein Startprofil auf einen Runner zeigt, der nicht mehr installiert ist.</li>
+            <li><strong>System</strong>, <code>CachyOS</code>, <code>Steam</code>: siehe „System-Runner“ weiter unten.</li>
           </ul>
-          <p>Diese Angaben werden nachgeladen, sobald die Liste steht — der Runner-Name erscheint also sofort, die Detailzeile Sekundenbruchteile spaeter.</p>
-          <p>Der <strong>Auswaehlen</strong>-Button setzt einen Runner fuer das aktive Profil. Der Runner ist jetzt eine <em>profil-spezifische</em> Einstellung — ein Wechsel hier markiert das aktive Profil als Dirty, bis du den neuen Stand via Update Profile auf der Startseite uebernimmst (oder einfach so weiter spielst).</p>
-          <p>Der <strong>Loeschen</strong>-Button entfernt einen Runner von deinem System. Wenn der Runner von einem oder mehreren Profilen genutzt wird, listet der Bestaetigungsdialog diese Profile plus den Fallback-Hinweis auf, damit du nicht versehentlich ein funktionierendes Setup zerlegst.</p>
+
+          <h3>Einen anderen Runner verwenden</h3>
+          <p>Jeder andere Runner hat einen Knopf mit dem Namen deines aktiven Startprofils, zum Beispiel <strong>In „Default“ verwenden</strong>. Ein Klick speichert den Runner sofort im Startprofil; eine Meldung bestätigt es („Default“ startet jetzt mit &lt;Runner&gt;). Du musst danach nichts mehr speichern. Ohne Startprofil heißt der Knopf <strong>Für den Start verwenden</strong> und ändert nur deine aktuellen Startoptionen.</p>
+          <p>Gibt es in deinen Startoptionen noch andere ungespeicherte Änderungen, warnt dich der Dialog <strong>Startoptionen mitspeichern?</strong>, dass sie mitgespeichert werden. Mit <strong>Mitspeichern und übernehmen</strong> machst du weiter; schließt du den Dialog, bleibt alles, wie es war.</p>
+
+          <h3>Einen Runner löschen</h3>
+          <p><strong>Löschen</strong> entfernt einen Runner von deiner Festplatte. Die App fragt vorher nach und nennt die Startprofile, die den Runner noch nutzen. Diese brauchen danach einen anderen Runner; bis du einen wählst, weichen sie auf den Fallback-Runner aus oder starten nicht. Der Runner im aktiven Startprofil hat keinen Löschen-Knopf, System-Runner ebenfalls nicht.</p>
 
           <h3>System-Runner</h3>
-          <p>Neben den Runnern, die Penguin Citizen selbst installiert, findet die Liste auch Wine- und Proton-Builds, die schon auf dem System liegen — etwa aus den CachyOS-Paketen <code>wine-cachyos-opt</code> und <code>proton-cachyos-slr</code> oder aus allem, was ProtonPlus und protonup-qt in ein Steam-Verzeichnis gelegt haben. Gescannt werden:</p>
-          <ul>
-            <li><code>/opt/wine-cachyos</code></li>
-            <li><code>/usr/share/steam/compatibilitytools.d/</code></li>
-            <li><code>~/.steam/root/compatibilitytools.d/</code> und die entsprechenden Steam-Verzeichnisse im Benutzerordner (auch die Flatpak-Variante)</li>
-          </ul>
-          <p>Solche Runner tragen ein Badge mit ihrer Herkunft — <code>CachyOS</code>, <code>Steam</code> oder <code>System</code> — und lassen sich normal auswaehlen und in Launch-Profilen verwenden. Sie haben <strong>keinen Loeschen-Button</strong>: sie gehoeren dem Paketmanager, und Updates kommen von dort. Ein gleichnamiger, selbst installierter Runner hat immer Vorrang.</p>
-          <p>Ueber das Kontrollfeld <strong>System-Runner</strong> in der Kopfzeile der Liste blendest du sie aus, wenn du nur deine eigenen Runner sehen willst. Ein bereits in einem Profil gesetzter System-Runner funktioniert dann weiter — er verschwindet nur aus der Auswahl.</p>
+          <p>Neben den Runnern, die Penguin Citizen selbst installiert, zeigt die Liste auch Wine- und Proton-Builds, die schon auf deinem System liegen: Pakete von CachyOS (<code>wine-cachyos-opt</code>, <code>proton-cachyos-slr</code>) und Kompatibilitätstools, die ProtonPlus, protonup-qt oder Steam in ihre Ordner gelegt haben. Sie tragen ein Etikett mit ihrer Herkunft (<code>CachyOS</code>, <code>Steam</code> oder <code>System</code>) und funktionieren wie jeder andere Runner, haben aber <strong>keinen Löschen-Knopf</strong>: Sie gehören deinem Paketmanager, der auch ihre Updates liefert. Ein Runner, den du selbst installiert hast, hat immer Vorrang vor einem gleichnamigen System-Runner.</p>
+          <p>Nimm das Häkchen bei <strong>System-Runner</strong> in der Kopfzeile des Blocks weg, wenn du nur deine eigenen Runner sehen willst. Ein System-Runner, der schon in einem Startprofil eingetragen ist, funktioniert weiter; er verschwindet nur aus dieser Liste. <strong>Aktualisieren</strong> in derselben Kopfzeile sucht erneut nach Runnern.</p>
 
           <div class="handbook-tip">
-            Fuer den taeglichen Runner-Wechsel nimm das Runner-Dropdown direkt in der Profil-Leiste der <a href="launching.html">Startseite</a> — kein Umweg ueber diese Seite noetig. Die Wine-Runner-Seite ist fuer Installation, Loeschen und Bulk-Verwaltung von Runnern.
+            Bleib bei dem Runner, den das <a href="https://wiki.starcitizen-lug.org/" target="_blank" rel="noopener">LUG-Wiki</a> empfiehlt, solange du keinen Grund zum Wechseln hast. Wenn das Spiel oder der RSI Launcher nach einem Runner-Wechsel Probleme macht, ist der Wechsel zurück der schnellste Test.
           </div>
 
-          <h2>Verfuegbare Runner</h2>
-          <p>Durchsuche und lade Runner aus mehreren Community-Quellen herunter:</p>
+          <h2>Runner herunterladen</h2>
+          <p>Hier holst du neue Runner. Jede <strong>Quelle</strong> hat über der Liste einen eigenen Reiter. Nach einer normalen Einrichtung siehst du <strong>LUG</strong> (von der Star Citizen Linux Users Group zusammengestellt, die empfohlene Quelle), <strong>LUG Experimental</strong> (neuere, weniger erprobte Builds) und <strong>RawFox</strong>. Die Liste des gewählten Reiters zeigt den neuesten Build zuerst, mit Name, Quelle, Dateigröße und Veröffentlichungsdatum.</p>
           <ul>
-            <li><strong>LUG</strong> - Von der Star Citizen Linux Users Group kuratierte Runner. Dies ist die primaere und empfohlene Quelle.</li>
-            <li><strong>LUG Experimental</strong> - Experimentelle LUG-Builds mit neueren Patches.</li>
-            <li><strong>RawFox</strong> - Spezialisierte Wine Builds.</li>
-            <li><strong>Kron4ek</strong> - Allgemeine Wine Builds (32-Bit- und WOW64-Varianten werden herausgefiltert, da Star Citizen sie nicht braucht).</li>
+            <li><strong>Installieren</strong> lädt den Runner herunter und entpackt ihn. Ein Fortschrittsbalken zeigt Download und Entpacken; mit <strong>Abbrechen</strong> stoppst du den Vorgang. Runner, die schon auf deiner Platte liegen, zeigen <strong>Installiert</strong> statt des Knopfs.</li>
+            <li><strong>Aktualisieren</strong> holt die Listen erneut von GitHub. Um das GitHub-Limit zu schonen, werden die Listen eine Stunde lang zwischengespeichert; den Zeitpunkt des letzten Abrufs zeigt die Kopfzeile unter <strong>Zwischengespeichert</strong>.</li>
+            <li><strong>LUG-Quellen laden</strong> importiert die aktuelle Quellenliste aus dem LUG-Helper-Projekt, zum Beispiel wenn dort eine neue Quelle dazugekommen ist.</li>
+            <li><strong>+</strong> fügt eine eigene Quelle hinzu. Du wirst nach einem Namen gefragt und dann nach einer GitHub-API-Adresse der Form <code>https://api.github.com/repos/…/releases</code>. Die neue Quelle bekommt einen eigenen Reiter.</li>
           </ul>
-          <p>Ueber den <strong>+</strong>-Button laesst sich jede weitere GitHub-Releases-Quelle ergaenzen; jede Quelle bekommt einen eigenen Tab.</p>
-          <p>Jeder verfuegbare Runner zeigt seinen Namen, die Quelle, die Dateigroesse und das Veroeffentlichungsdatum. Die Liste ist <strong>absteigend sortiert</strong> — der neueste Build steht oben. Klicke auf <strong>Installieren</strong>, um ihn herunterzuladen und zu entpacken. Ein Fortschrittsbalken zeigt den Download-Status.</p>
-          <p>Builds fuer andere Prozessor-Architekturen werden nicht angeboten. Das betrifft vor allem proton-cachyos, das neben den x86_64-Archiven auch arm64-Varianten veroeffentlicht: die installieren sich sauber, legen ihr Wine aber unter einem Pfad ab, den kein x86_64-System ausfuehren kann. Aus demselben Grund gilt ein Archiv erst als installiert, wenn im Zielverzeichnis tatsaechlich ein nutzbares Wine-Binary liegt — <strong>Bereits installiert</strong> in dieser Liste und die Liste der installierten Runner sagen also immer dasselbe. Liefert ein Archiv kein nutzbares Wine, bricht die Installation mit einer Meldung ab und raeumt das Verzeichnis wieder weg, statt Erfolg zu melden.</p>
-          <p>Verwende den <strong>Aktualisieren</strong>-Button, um die neuesten Runner-Listen von GitHub abzurufen, und <strong>LUG-Quellen laden</strong>, um die LUG-Quellenliste neu zu importieren. Runner-Listen werden eine Stunde lang zwischengespeichert, um uebermassige API-Aufrufe zu vermeiden.</p>
+          <p>Braucht eine Quelle eine neuere <code>glibc</code>, als dein System hat, erscheint über der Liste die Warnung <strong>Runner passt nicht zum System</strong>. Solche Runner starten höchstwahrscheinlich nicht; nimm dann eine andere Quelle.</p>
 
           <div class="handbook-tip">
-            Wenn du einen GitHub-Token in den <a href="settings.html">Einstellungen</a> hinterlegst, erhaeltst du hoehere API-Rate-Limits beim Durchsuchen verfuegbarer Runner. Das ist nuetzlich, wenn du haeufig nach Updates suchst.
+            Wer oft Runner durchstöbert, stößt irgendwann an das Anfrage-Limit von GitHub. Ein GitHub-Token in den <a href="settings.html">Einstellungen</a> (Reiter App, <strong>GitHub-Token</strong>) hebt es an.
           </div>
 
-          <h2>DXVK-Verwaltung</h2>
-          <p>DXVK uebersetzt DirectX-Aufrufe in Vulkan, was fuer den Betrieb von Star Citizen unter Linux unerlasslich ist. Dieser Bereich zeigt:</p>
-          <ul>
-            <li>Die aktuell installierte DXVK-Version</li>
-            <li>Verfuegbare Versionen von GitHub Releases</li>
-            <li>Einen <strong>Installieren/Aktualisieren</strong>-Button zum Herunterladen und Bereitstellen der neuesten Version</li>
-          </ul>
-          <p>DXVK-DLLs werden waehrend der Installation automatisch an den richtigen Stellen im Wine-Prefix platziert.</p>
+          <h2>DXVK</h2>
+          <p>DXVK übersetzt DirectX-Aufrufe in Vulkan; Star Citizen braucht es unter Linux. Der Block zeigt hinter <strong>Aktuell:</strong> die installierte Version und die DLL-Dateien, die in deiner Wine-Umgebung gefunden wurden (<code>d3d9.dll</code>, <code>d3d10core.dll</code>, <code>d3d11.dll</code>, <code>dxgi.dll</code>). Darunter steht die Liste der DXVK-Versionen: Die installierte ist mit <strong>Aktuell</strong> markiert, jede andere hat einen Knopf <strong>Installieren</strong>. Die Installation legt die DLLs dorthin, wo Wine sie erwartet. <strong>Aktualisieren</strong> holt die Versionsliste neu.</p>
+          <p>Ohne abgeschlossene Einrichtung weist der Block nur darauf hin, zuerst die Einrichtung auszuführen.</p>
 
           <div class="handbook-note">
-            Verwalte DXVK ausschliesslich ueber diesen Bereich und <strong>nicht</strong> ueber <code>winetricks dxvk</code>. Winetricks wuerde die DLLs durch seine eigene mitgelieferte Version ersetzen, waehrend Penguin Citizen weiterhin die hier ausgewaehlte Version anzeigt. Genau deshalb fehlt <code>dxvk</code> auch bei den Reparatur-Aktionen weiter unten.
+            Verwalte DXVK hier und <strong>nicht</strong> mit <code>winetricks dxvk</code>. Winetricks würde die DLLs unbemerkt durch seine eigene Version ersetzen, während diese Seite weiter die Version anzeigt, die du gewählt hast. Aus demselben Grund steht DXVK nicht bei den Reparatur-Knöpfen weiter unten.
           </div>
 
           <h2>Prefix-Werkzeuge</h2>
-          <p>Star Citizen laeuft in genau <strong>einem</strong> Wine-Prefix — er ist identisch mit deinem Installationspfad. Die Kopfzeile dieses Bereichs zeigt daher den Prefix-Pfad und ein Auswahlfeld fuer den Runner, mit dem die Werkzeuge ausgefuehrt werden. Vorbelegt ist der aktive Runner; die Auswahl gilt <em>nur</em> fuer die Werkzeuge und laesst deine <a href="launch-profiles.html">Launch-Profile</a> unveraendert.</p>
+          <p>Star Citizen lebt in genau einer Wine-Umgebung (einem „Prefix“): deinem Installationsordner. Der Block beginnt deshalb mit diesem Ordner unter <strong>Prefix</strong> und einem Menü <strong>Runner</strong>. Das Menü bestimmt, mit welchem Runner die Werkzeuge darunter laufen. Es startet mit dem Runner deiner Startoptionen, und eine Änderung betrifft nur die Werkzeuge; deine Startprofile bleiben unberührt. Ist noch kein Runner installiert, bittet dich der Block, zuerst einen herunterzuladen.</p>
           <ul>
-            <li><strong>Winecfg</strong> - Oeffnet den Wine-Konfigurationsdialog. Nuetzlich zum Anpassen der DPI-Skalierung, Windows-Version und anderer Wine-Einstellungen.</li>
-            <li><strong>Wine Shell</strong> - Oeffnet eine Terminal-Sitzung innerhalb des Wine-Prefix. Hilfreich fuer Debugging und manuelle Konfiguration.</li>
-            <li><strong>Winetricks</strong> - Oeffnet das grafische Winetricks-Menue fuer diesen Prefix. Benoetigt <code>zenity</code> oder <code>kdialog</code> auf dem System.</li>
-            <li><strong>PowerShell</strong> - Installiert PowerShell Core im Wine-Prefix ueber winetricks; der RSI Launcher braucht es. Ist es bereits installiert, bleibt ein <strong>Erneuern</strong>-Button stehen (siehe Hinweis unten).</li>
+            <li><strong>Winecfg</strong> (<strong>Starten</strong>) öffnet das Konfigurationsfenster von Wine, zum Beispiel für die Windows-Version oder Anzeigeeinstellungen.</li>
+            <li><strong>Wine Shell</strong> (<strong>Starten</strong>) öffnet ein Terminal, das schon für diese Wine-Umgebung eingerichtet ist, nützlich für Fehlersuche von Hand.</li>
+            <li><strong>Winetricks</strong> (<strong>Öffnen</strong>) öffnet das Winetricks-Menü für diese Umgebung. Dafür brauchst du <code>zenity</code> oder <code>kdialog</code> auf dem System.</li>
+            <li><strong>PowerShell</strong> installiert PowerShell in die Wine-Umgebung (der RSI Launcher braucht es) und dauert einige Minuten. Ist es installiert, wird der Knopf zu <strong>Neu installieren</strong>.</li>
           </ul>
 
           <h3>Reparatur</h3>
-          <p>Ein-Klick-Aktionen fuer bekannte Probleme. Die Auswahl ist bewusst klein gehalten und stammt vollstaendig aus der <a href="https://wiki.starcitizen-lug.org/" target="_blank" rel="noopener">LUG-Wissensdatenbank</a> — es sind keine allgemeinen Windows-Gaming-Pakete:</p>
+          <p>Drei Ein-Klick-Lösungen für bekannte Probleme, entnommen der <a href="https://wiki.starcitizen-lug.org/" target="_blank" rel="noopener">LUG-Wissensdatenbank</a>. Halte die Maus über einen Knopf für eine kurze Erklärung:</p>
           <ul>
-            <li><code>vcrun2022</code> - Die Visual-C++-2022-Runtime. Dokumentierte Abhilfe gegen RSI-Launcher-Fehler <strong>3221225477</strong>.</li>
-            <li><strong>Schriftarten</strong> - Installiert <code>arial</code> und <code>tahoma</code> neu, also genau die Schriften, die auch bei der Erstinstallation gesetzt werden. Hilft bei fehlendem oder falsch dargestelltem Text im RSI Launcher.</li>
-            <li><code>win11</code> - Setzt die Windows-Version des Prefix zurueck.</li>
+            <li><strong>vcrun2022</strong> installiert die Visual-C++-2022-Runtime. Sie behebt den RSI-Launcher-Fehler 3221225477.</li>
+            <li><strong>Schriftarten</strong> installiert die Schriften arial und tahoma neu. Nimm es, wenn Text im RSI Launcher fehlt oder falsch aussieht.</li>
+            <li><strong>win11</strong> setzt die Windows-Version der Wine-Umgebung auf Windows 11 zurück.</li>
           </ul>
-          <p>Ein Haken markiert Aktionen, die im Prefix bereits angewandt wurden — abgelesen aus dem <code>winetricks.log</code> des Prefix. Erneutes Ausfuehren ist trotzdem moeglich und erzwingt die Neuinstallation. Waehrend eine Aktion laeuft, zeigt eine Konsole die Ausgabe live mit, samt laufender Zeitanzeige; Winetricks laedt teilweise minutenlang still im Hintergrund.</p>
+          <p>Ein Häkchen auf einem Knopf heißt: Die Aktion wurde in deiner Wine-Umgebung schon angewendet. Du kannst sie trotzdem erneut ausführen, um neu zu installieren. Während eine Aktion läuft, zeigt eine Konsole unter den Knöpfen ihre Ausgabe samt Zeitzähler; Winetricks arbeitet manchmal minutenlang still, eine ruhige Konsole heißt also nicht, dass die App hängt.</p>
 
           <div class="handbook-tip">
-            Erscheint beim Installieren oder Aktualisieren des RSI Launchers der Hinweis <strong>„dotnet48 required"</strong>, kannst du ihn wegklicken — er bricht die Installation nicht ab. Er stammt von <code>LauncherSupport.exe</code>, einer .NET-4.8-Anwendung, die der Launcher mitbringt. Die von der LUG empfohlene Abhilfe ist, PowerShell im Prefix zu erneuern.
+            Zeigt die Installation oder das Update des RSI Launchers den Hinweis <strong>„dotnet48 required“</strong>, kannst du ihn einfach wegklicken; die Installation bricht deswegen nicht ab. Die LUG empfiehlt als Abhilfe, PowerShell (Knopf oben) neu zu installieren.
           </div>
 
+          <h3>Logs</h3>
+          <p>Der letzte Teil des Blocks listet die Logdateien, die bei einem fehlgeschlagenen Start helfen: <strong>Penguin Citizen</strong>, <strong>Wine-Ausgabe</strong>, <strong>Start-Skript (LUG Helper)</strong>, <strong>RSI Launcher</strong>, <strong>Easy Anti-Cheat</strong> und je Spielversion ein <strong>Spiel-Log</strong>. Jeder Eintrag zeigt Pfad, Größe und letzte Änderung; <strong>Öffnen</strong> öffnet die Datei. Dateien, die es noch nicht gibt, sind abgeblendet und tragen den Vermerk „noch nicht geschrieben“. Auch das ist eine Auskunft: Fehlt das Easy-Anti-Cheat-Log, ist das Spiel meist gar nicht so weit gekommen. Wie du die Logs nutzt, steht unter <a href="troubleshooting.html">Fehlerbehebung</a>.</p>
+
           <nav class="handbook-nav-bottom">
-            <a href="installation.html" class="nav-prev">
+            <a href="tablet-cockpit.html" class="nav-prev">
               <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Installation</span>
+              <span class="nav-title">Tablet &amp; Cockpit</span>
             </a>
             <a href="profiles.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
-              <span class="nav-title">Profile</span>
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Spielversionen &amp; Sicherungen</span>
             </a>
           </nav>
         </div>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dashboard - Penguin Citizen Handbook</title>
-    <meta name="description" content="Penguin Citizen Dashboard - RSI news, server status, and community statistics." />
+    <meta name="description" content="The Dashboard is gone in 0.6.0: where its contents moved." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,84 +51,23 @@
           </button>
 
           <header>
-            <h1>Dashboard</h1>
-            <p>Your command center with live Star Citizen news, server status, and community statistics.</p>
+            <h1>The dashboard is gone in 0.6.0</h1>
+            <p>News, server status and repair now live elsewhere.</p>
           </header>
 
-          <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/dashboard.png" alt="Penguin Citizen Dashboard" />
-            <figcaption>The Dashboard shows your installation status, live RSI news, server status, and community statistics at a glance.</figcaption>
-          </figure>
-
-          <h2>Status Cards</h2>
-          <p>The top row displays three status cards that give you a quick overview:</p>
-          <ul>
-            <li><strong>Star Citizen Installation</strong> - Shows your install path and detected language. A yellow indicator means a translation update is available; green means everything is current. Use the "Open Folder" button to quickly access the installation directory. The <strong>"Repair Installation"</strong> button starts the repair function (see below).</li>
-            <li><strong>Wine Runner</strong> - Displays the runner used by the active <a href="launch-profiles.html">Launch Profile</a> and its status (ready, not configured, or missing).</li>
-            <li><strong>Launch</strong> - The play button starts and stops Star Citizen directly from the Dashboard — no page jump. The card walks through three states (see below) so a casual player never has to leave the Dashboard.</li>
-          </ul>
-
-          <h2>Launch Card States</h2>
-          <p>The launch card is the centerpiece of the Dashboard for casual players. It morphs depending on context:</p>
-          <ul>
-            <li><strong>Not installed</strong> — disabled "Launch Star Citizen" button with a "complete install first" hint. Run through the Installation page before continuing.</li>
-            <li><strong>No usable profile</strong> — primary <strong>⚙ Set up &amp; Launch</strong> button opens the <em>Profile Wizard</em>. Reached when no Launch Profile exists yet, the active profile has no runner, or the active profile's runner has been uninstalled.</li>
-            <li><strong>Starting</strong> — the button shows a spinner and "Starting…" while <code>launch_game</code> spins up. The Launch page log is still reachable from the sidebar if you want to see the live launch output.</li>
-            <li><strong>Running</strong> — the card switches to a green accent stripe with "⦁ Star Citizen is running" and a red <strong>⏹ Stop</strong> button. Click Stop to send SIGTERM (with SIGKILL fallback after 2 seconds). The active profile's name stays visible below.</li>
-            <li><strong>Ready</strong> — primary "▶ Launch Star Citizen" button + "Profile: &lt;name&gt;" meta line + a small <strong>⚙ Profile Wizard</strong> button below for creating additional profiles without leaving the Dashboard.</li>
-          </ul>
-
-          <div class="handbook-tip">
-            The Profile Wizard is a single-step modal: pick a Wine runner (the first <code>lug-…</code> build in your installed set is recommended automatically), name the profile, then choose <em>Save &amp; Done</em> (back to Dashboard) or <em>Customize</em> (jump to the <a href="launching.html">Launch page</a> for fine-tuning). Wizard profiles default to <code>wayland=false</code> for stability — flip Wayland on later via Customize if you want it.
+          <div class="handbook-note">
+            The Dashboard was removed in version 0.6.0. Its contents moved to other places, so nothing is lost.
           </div>
 
-          <h2>Installation Repair</h2>
-          <p>If the RSI Launcher no longer starts correctly or is corrupted, Penguin Citizen offers a one-click repair function. The "Repair Installation" button on the installation status card performs the following steps:</p>
-          <ol>
-            <li>The current Wine prefix is renamed to a backup (e.g., <code>star_citizen_repair_backup_20260406_143022</code>).</li>
-            <li>The installation wizard is launched to perform a fresh installation.</li>
-            <li>After reinstallation, existing Star Citizen game data (the <code>StarCitizen</code> folder) is automatically restored from the backup.</li>
-          </ol>
-
-          <h3>Repair Backup Banner</h3>
-          <p>When a repair backup exists, an info banner appears above the status cards. It shows the backup path and size. Use the "Delete Backup" button to remove the backup after a successful repair to free up disk space. A confirmation dialog appears before deletion.</p>
-
-          <h2>RSI News Feed</h2>
-          <p>The news panel fetches live articles from the Roberts Space Industries website. Each article shows a title, category, timestamp, and brief summary. Click any article to open it in your browser.</p>
-          <p>If the news feed fails to load (e.g., no internet connection), a retry button appears to refresh the feed.</p>
-
-          <h2>Server Status</h2>
-          <p>The server status panel monitors the Star Citizen infrastructure and shows the operational status of key components. Status indicators are color-coded:</p>
+          <h2>Where things went</h2>
           <ul>
-            <li><strong>Green</strong> - Operational</li>
-            <li><strong>Yellow</strong> - Degraded performance</li>
-            <li><strong>Red</strong> - Major outage</li>
-            <li><strong>Gray</strong> - Unknown</li>
+            <li><strong>RSI news, server status and community statistics</strong> are now on <strong>Play</strong>. See <a href="launching.html">Play</a>.</li>
+            <li><strong>Starting and stopping the game</strong> is done on <strong>Play</strong> as well, on the <strong>Launch</strong> tab.</li>
+            <li><strong>Repair of the installation, the shader cache and the system check</strong> are in <strong>Help &amp; diagnostics</strong>. See <a href="help.html">Help &amp; diagnostics</a>.</li>
+            <li><strong>Creating launch profiles</strong> happens on the <strong>Launch profiles</strong> tab of Play. See <a href="launch-profiles.html">Launch profiles</a>.</li>
           </ul>
+          <p>For an overview of the whole handbook, go back to the <a href="index.html">Overview</a>.</p>
 
-          <h2>Community Statistics</h2>
-          <p>This panel shows real-time community metrics:</p>
-          <ul>
-            <li><strong>Total Funding</strong> - The total amount pledged by the community</li>
-            <li><strong>Star Citizens</strong> - Total number of registered players</li>
-            <li><strong>Vehicles</strong> - Number of vehicles in the game</li>
-          </ul>
-          <p>Below the current numbers, sparkline charts show historical trends over 7-day and 30-day periods. Use the period toggle buttons to switch between views. The delta percentage shows how much each metric has changed.</p>
-
-          <div class="handbook-tip">
-            All Dashboard data loads in parallel for fast startup. If any panel fails to load, it shows an error state with a retry button - the other panels remain unaffected.
-          </div>
-
-          <nav class="handbook-nav-bottom">
-            <a href="getting-started.html" class="nav-prev">
-              <span class="nav-label">Previous</span>
-              <span class="nav-title">Getting Started</span>
-            </a>
-            <a href="launching.html" class="nav-next">
-              <span class="nav-label">Next</span>
-              <span class="nav-title">Launching the Game</span>
-            </a>
-          </nav>
         </div>
       </main>
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Launch Profiles - Penguin Citizen Handbook</title>
-    <meta name="description" content="Save and switch between named launch configurations. Each profile bundles a Wine runner and the full set of launch options. Includes the Profile Wizard and the Wine Runner Fallback." />
+    <meta name="description" content="Launch profiles - create, switch, duplicate and delete named launch configurations, the profile wizard and the fallback runner." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -52,82 +52,73 @@
 
           <header>
             <h1>Launch Profiles</h1>
-            <p>Save and switch between named launch configurations. Each profile bundles a Wine runner and every option from the Launch page so swapping between "Stable" and "Wayland Test" is one click instead of a manual reset.</p>
+            <p>Named launch configurations you can switch between: create, rename, duplicate and delete them, set them up with the wizard, and choose a fallback runner.</p>
           </header>
 
-          <h2>What is a Launch Profile?</h2>
-          <p>A <em>Launch Profile</em> is a saved snapshot of:</p>
-          <ul>
-            <li>The chosen <strong>Wine runner</strong></li>
-            <li>All <strong>performance &amp; graphics options</strong> from the Launch page (ESync, FSync, DXVK Async, GPU-specific flags, Gamescope, MangoHUD, custom env vars, …)</li>
-          </ul>
-          <p>One profile is always <strong>active</strong>. The active profile drives the actual launch when you press Play, both from the <a href="launching.html">Launch page</a> and from the <a href="dashboard.html">Dashboard</a>.</p>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/launch-profiles.png" alt="The Launch profiles tab on the Play page" />
+            <figcaption>The Launch profiles tab: the list of profiles with their actions, and the fallback runner at the bottom.</figcaption>
+          </figure>
 
-          <h2>The Profile Wizard</h2>
-          <p>The fastest path from a fresh install to a working game. Open it from the Dashboard:</p>
+          <h2>What Is a Launch Profile?</h2>
+          <p>A <strong>launch profile</strong> keeps a Wine runner and all your launch options (performance switches, Wayland, Gamescope, environment variables and so on) under one name. The game always starts with the profile that is <em>in use</em>.</p>
+          <p>That makes it easy to keep, for example, a stable everyday setup and an experimental one with Wayland switched on, and to change between them with one click. Launch profiles are only about <em>how the game is started</em>. Your key bindings and graphics settings are separate and live under <a href="profiles.html">Game versions</a> as backups.</p>
+          <p>You find the profiles on <strong>Play</strong> under the <strong>Launch profiles</strong> tab. You can also switch the profile in use with the drop-down on the <a href="launching.html">Launch tab</a>.</p>
+
+          <h2>The Profile List</h2>
+          <p>Each profile is one row with:</p>
           <ul>
-            <li>The <strong>⚙ Set up &amp; Launch</strong> button (when no usable profile exists yet)</li>
-            <li>The small <strong>⚙ Profile Wizard</strong> button below the play button (in the Ready state)</li>
+            <li>its <strong>name</strong>, with an <em>In use</em> badge on the active one (and <em>Not saved</em> next to it when it has unsaved launch options),</li>
+            <li>an optional <strong>description</strong>,</li>
+            <li>the <strong>Runner</strong>, with a red <em>Not installed</em> note if that runner has been removed,</li>
+            <li>the date it was last <strong>Changed</strong>.</li>
           </ul>
-          <p>The wizard is a single-step modal:</p>
-          <ol>
-            <li>Pick a <strong>Wine runner</strong> from your installed set. The wizard automatically pre-selects a recommended runner: a LUG-Helper build first (most reliable for SC), then any GE-Proton build, then the alphabetically first installed runner.</li>
-            <li>Pick a <strong>profile name</strong> (defaults to <code>My Setup</code>; conflicts with existing names show a red border with inline validation).</li>
+          <p>The buttons on the right of a row:</p>
+          <ul>
+            <li><strong>Use</strong> - Makes this the profile in use. Its runner and options become active right away. Not available while the game is running. If your current launch options have unsaved changes, the app asks whether to discard them first (<em>Discard and switch</em>).</li>
+            <li><strong>Edit launch options</strong> - Shown instead of Use on the active profile. Opens the <a href="launching.html">Launch options</a> tab.</li>
+            <li><strong>Rename</strong> - Names must be unique.</li>
+            <li><strong>Description</strong> - A short note for yourself. Leave it empty to remove it.</li>
+            <li><strong>Duplicate</strong> - Copies the profile under a new name (suggested: <em>name (copy)</em>). The copy does not become active.</li>
+            <li><strong>Delete</strong> - After a confirmation, because it cannot be undone. The profile in use and the last remaining profile cannot be deleted; the button is greyed out. Use another profile first.</li>
+          </ul>
+
+          <h2>Creating a Launch Profile</h2>
+
+          <h3>With the Wizard</h3>
+          <p><strong>Create with wizard</strong> at the top opens <em>Quick launch profile</em>, the quickest way to a working profile. You can also reach it from the Launch tab, where the start button reads <strong>Set up a launch profile</strong> when no usable profile exists.</p>
+          <ol class="handbook-steps">
+            <li><strong>Wine Runner</strong> - Choose one of your installed runners. The app preselects a recommendation, marked with a star: a LUG build if you have one, otherwise a GE-Proton build, otherwise the first in the list.</li>
+            <li><strong>Launch profile name</strong> - Suggested is <em>My Setup</em> (numbered if that name exists). A name that is empty or already taken turns red and the save buttons are disabled.</li>
             <li>Choose how to finish:
               <ul>
-                <li><strong>Save &amp; Done</strong> — closes the wizard and returns to the Dashboard. The new profile is active and ready to launch.</li>
-                <li><strong>Customize</strong> — saves the profile and jumps to the Launch page so you can fine-tune individual toggles before playing.</li>
+                <li><strong>Save &amp; Done</strong> - Creates the profile and makes it the profile in use.</li>
+                <li><strong>Customize</strong> - Same, then jumps to the Launch options tab so you can adjust things.</li>
+                <li><strong>Cancel</strong> - Or press Esc, or click outside the window.</li>
               </ul>
             </li>
           </ol>
-          <div class="handbook-tip">
-            Wizard profiles default to <code>wayland=false</code> on purpose — Wayland for SC is still rough at the edges and the wizard sells itself as the safe path. Power users can toggle Wayland on later via the Launch page.
+          <p>A wizard profile starts with the app's standard launch options and Wayland switched off, which is the safe choice for most setups. If you have no Wine runner at all, the wizard says so and offers <strong>Install a Wine Runner</strong>, which takes you to <a href="wine-runners.html">Wine &amp; DXVK</a>.</p>
+
+          <h3>From Your Current Options</h3>
+          <p><strong>Current options as new profile</strong> saves what is currently set on the Launch options tab, including unsaved changes, as a new profile. Give it a name (for example <em>Wayland test</em>) and click <strong>Create</strong>. The new profile appears in the list but does not become active, so nothing changes for the profile you are using.</p>
+          <p>The usual way to build a variant: change options on the Launch options tab, create a new profile from them, then switch the current profile back with <strong>Discard</strong>.</p>
+
+          <h2>Fallback Runner</h2>
+          <p>At the bottom you can pick a <strong>Fallback runner</strong>. It is used when the runner of a profile is no longer installed, for example after you removed an old Wine build. Without a fallback, such a profile does not start. The choice is saved as soon as you make it, and <em>Saved</em> flashes next to the field. Choose <em>No fallback</em> to turn it off. If the fallback itself disappears, a warning appears here.</p>
+
+          <div class="handbook-note">
+            The Tablet &amp; Cockpit switch on the Launch tab is also per launch profile. A profile created with the wizard starts with it off.
           </div>
-
-          <h2>Profile Management Page</h2>
-          <p>Open <strong>Launch Profiles</strong> from the sidebar to access the management UI: a card grid of all your profiles, plus the Wine Runner Fallback section.</p>
-
-          <h3>Profile Cards</h3>
-          <p>Each card shows the profile name (with a star ★ on the active one), an optional description, the runner, and creation/update timestamps. The available actions per card:</p>
-          <ul>
-            <li><strong>Set Active</strong> — only on non-active profiles. Switching while the current profile has unsaved changes triggers a confirm dialog so you don't lose your tweaks.</li>
-            <li><strong>Rename</strong> — opens a styled prompt. Names must be unique across all profiles; collisions are rejected by the backend.</li>
-            <li><strong>Edit description</strong> — optional free-text note that shows up in the card header. Leave empty to clear.</li>
-            <li><strong>Duplicate</strong> — deep copy of the profile body under a new name. Useful for "Stable + DXVK HUD on top" without touching the original.</li>
-            <li><strong>Delete</strong> — disabled for the active profile (switch first) and for the very last remaining profile (the system always keeps at least one).</li>
-          </ul>
-
-          <h3>Create New Profile</h3>
-          <p>The <strong>+ Create new profile from current settings</strong> button at the top snapshots the current Launch page state into a new profile. Different from the wizard, which always uses safe defaults.</p>
-
-          <h2>Wine Runner Fallback</h2>
-          <p>The fallback is a global runner that takes over at launch time if the active profile's runner has been uninstalled. Configure it via the dropdown at the bottom of the Launch Profiles page.</p>
-          <ul>
-            <li>The dropdown lists all currently installed runners. The selected one is validated when saved — if it disappears later, the launch flow surfaces an error toast.</li>
-            <li>If the active profile's runner is missing AND a fallback is configured, launching emits a <code>runner-fallback-used</code> event and a toast indicates the fallback was used.</li>
-            <li>Set the dropdown to <em>— none —</em> to disable the fallback. Without it, a missing profile runner aborts the launch with a clear error pointing at this page.</li>
-          </ul>
-
-          <h2>Dirty Workflow on the Launch Page</h2>
-          <p>When you toggle any option on the Launch page, the working state diverges from the saved profile. The profile bar reflects this:</p>
-          <ul>
-            <li>Pill changes from green <code>Saved</code> to amber <code>Unsaved Changes</code></li>
-            <li><strong>Update Profile</strong> button — commits the working state into the active profile</li>
-            <li><strong>Revert</strong> button — restores the saved profile values, discarding the tweaks</li>
-          </ul>
-          <p>Launching with unsaved changes works fine — the launch uses the live working state. The profile just stays dirty until you commit or revert.</p>
-
-          <h2>Wine Runner Page Cross-Reference</h2>
-          <p>The <a href="wine-runners.html">Wine Runners</a> page shows per-runner usage badges so you can see at a glance which profiles depend on a given runner before deleting it: <code>Used by N profile(s)</code> and <code>Fallback</code> badges. Hover the "Used by" badge to see the profile names.</p>
 
           <nav class="handbook-nav-bottom">
             <a href="launching.html" class="nav-prev">
               <span class="nav-label">Previous</span>
-              <span class="nav-title">Launching the Game</span>
+              <span class="nav-title">Play</span>
             </a>
-            <a href="installation.html" class="nav-next">
+            <a href="tablet-cockpit.html" class="nav-next">
               <span class="nav-label">Next</span>
-              <span class="nav-title">Installation</span>
+              <span class="nav-title">Tablet &amp; Cockpit</span>
             </a>
           </nav>
         </div>

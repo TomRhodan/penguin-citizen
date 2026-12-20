@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Erste Schritte - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Erste Schritte mit Penguin Citizen - Download, erster Start und der Setup-Assistent." />
+    <meta name="description" content="Erste Schritte mit Penguin Citizen - Download, erster Start und Orientierung in der App." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -52,91 +52,65 @@
 
           <header>
             <h1>Erste Schritte</h1>
-            <p>Penguin Citizen herunterladen, zum ersten Mal starten und den Setup-Assistenten durchlaufen.</p>
+            <p>Penguin Citizen herunterladen, zum ersten Mal starten und sich in der App zurechtfinden.</p>
           </header>
 
           <h2>Download-Optionen</h2>
-          <p>Penguin Citizen ist in vier Formaten verfuegbar. Arch-Nutzer bekommen das Paket aus dem AUR, alle anderen Pakete liegen auf der <a href="https://github.com/TomRhodan/penguin-citizen/releases" target="_blank" rel="noopener">GitHub Releases</a>-Seite:</p>
+          <p>Penguin Citizen gibt es in vier Formaten. Arch-Nutzer bekommen das Paket aus dem AUR, alle anderen Pakete liegen auf der <a href="https://github.com/TomRhodan/penguin-citizen/releases" target="_blank" rel="noopener">GitHub-Releases</a>-Seite:</p>
           <ul>
-            <li><strong>AUR</strong> - Fuer Arch, Manjaro, EndeavourOS, CachyOS und Derivate. Installation mit <code>yay -S penguin-citizen-bin</code> (oder jedem anderen AUR-Helper). Siehe <a href="https://aur.archlinux.org/packages/penguin-citizen-bin" target="_blank" rel="noopener">penguin-citizen-bin im AUR</a>.</li>
-            <li><strong>DEB-Paket</strong> - Fuer Debian, Ubuntu, Linux Mint und Derivate. Installation mit <code>sudo dpkg -i penguin-citizen_*.deb</code>.</li>
-            <li><strong>AppImage</strong> - Portabel, funktioniert auf jeder Linux-Distribution. Ausfuehrbar machen mit <code>chmod +x Penguin-Citizen_*.AppImage</code> und starten.</li>
-            <li><strong>Portables ZIP</strong> - Entpacken und direkt ausfuehren. Keine Installation noetig.</li>
+            <li><strong>AUR</strong> - Für Arch, Manjaro, EndeavourOS, CachyOS und Derivate. Installation mit <code>yay -S penguin-citizen-bin</code> (oder jedem anderen AUR-Helper). Siehe <a href="https://aur.archlinux.org/packages/penguin-citizen-bin" target="_blank" rel="noopener">penguin-citizen-bin im AUR</a>.</li>
+            <li><strong>DEB-Paket</strong> - Für Debian, Ubuntu, Linux Mint und Derivate. Installation mit <code>sudo dpkg -i penguin-citizen_*.deb</code>.</li>
+            <li><strong>AppImage</strong> - Portabel, läuft auf jeder Linux-Distribution. Mit <code>chmod +x Penguin-Citizen_*.AppImage</code> ausführbar machen und starten.</li>
+            <li><strong>Portables Archiv</strong> - Ein <code>.tar.gz</code>, das du entpackst und direkt startest. Keine Installation nötig.</li>
           </ul>
 
           <h2>Erster Start</h2>
-          <p>Beim ersten Start von Penguin Citizen wird die Anwendung:</p>
+          <p>Beim allerersten Start führt dich ein kurzer Willkommensbereich durch die ersten Schritte, bevor das Hauptfenster erscheint. Solange er offen ist, bleibt die Seitenleiste ausgeblendet.</p>
           <ol class="handbook-steps">
-            <li>Das Konfigurationsverzeichnis unter <code>~/.config/penguin-citizen/</code> erstellen</li>
-            <li>Die Systemsprache erkennen und die Oberflaeche entsprechend einstellen (Englisch oder Deutsch)</li>
-            <li>Das Dashboard als Startpunkt oeffnen</li>
+            <li><strong>Willkommen</strong> - Eine kurze Einführung, die die Community-Projekte nennt, auf denen Penguin Citizen aufbaut (LUG Wiki, LUG Helper, SC Launcher Konfigurator). Klicke auf <strong>Weiter</strong>.</li>
+            <li><strong>Installationsverzeichnis</strong> - Wähle, wo Star Citizen liegen soll. In diesem einen Ordner liegen die Wine-Umgebung, deine Wine-Runner und die Spieldateien. Vorgeschlagen wird <code>~/Games/star-citizen</code>. Tippe einen Pfad ein oder nutze <strong>Durchsuchen</strong>. Die App prüft den Pfad sofort: Der Ordner muss beschreibbar sein und mindestens <strong>100 GB</strong> freien Platz bieten. <strong>Weiter</strong> bleibt gesperrt, bis der Pfad besteht.</li>
+            <li><strong>Schon eine Installation vorhanden?</strong> - Findet die App im gewählten Ordner einen RSI Launcher, fragt sie nach: Die <strong>Schnellinstallation</strong> (vorausgewählt) installiert oder aktualisiert nur Wine- und DXVK-Teile und lässt den RSI Launcher in Ruhe, <strong>Alles neu installieren</strong> macht alles von vorn, auch den RSI Launcher.</li>
           </ol>
+          <p>Außerdem legt Penguin Citizen seinen Einstellungsordner unter <code>~/.config/penguin-citizen/</code> an und wählt die Anzeigesprache passend zur Systemsprache (Englisch oder Deutsch). Die Sprache kannst du später unter <strong>Einstellungen</strong> ändern.</p>
 
           <div class="handbook-tip">
-            Wenn du zuvor LUG-Helper verwendet oder Star Citizen manuell installiert hast, kann Penguin Citizen bestehende Installationen erkennen. Pruefe auf der Einstellungen-Seite, ob der Basispfad korrekt konfiguriert ist.
+            Du hast schon ein Wine-Setup vom LUG Helper oder von Hand? Wähle diesen Ordner als Installationsverzeichnis. Penguin Citizen erkennt den RSI Launcher und bietet die Schnellinstallation an.
           </div>
 
-          <h2>Der Setup-Assistent</h2>
-          <p>Der empfohlene Weg, Star Citizen mit Penguin Citizen einzurichten, fuehrt ueber die Installationsseite, die dich in drei Schritten durch den kompletten Prozess leitet.</p>
+          <p>Nach dem Willkommensbereich landest du auf der Seite <strong>Einrichtung</strong>. Dort prüfst du dein System, wählst einen Wine-Runner und installierst den RSI Launcher. Das Kapitel <a href="installation.html">Einrichtung</a> führt dich durch alles.</p>
 
-          <h3>Schritt 1: Systemkompatibilitaetspruefung</h3>
-          <p>Penguin Citizen prueft, ob dein System die Anforderungen fuer Star Citizen unter Linux erfuellt:</p>
+          <h2>Orientierung in der App</h2>
+          <p>Die Seitenleiste links ist deine Landkarte. Solange Star Citizen nicht installiert ist, zeigt sie nur, was du für den Anfang brauchst:</p>
           <ul>
-            <li><strong>Arbeitsspeicher (RAM)</strong> - Prueft den verfuegbaren Systemspeicher</li>
-            <li><strong>AVX-Unterstuetzung</strong> - Prueft, ob die CPU AVX-Instruktionen unterstuetzt</li>
-            <li><strong>Inotify Mapcount</strong> - Prueft den Kernel-Parameter <code>vm.max_map_count</code></li>
-            <li><strong>Dateideskriptor-Limit</strong> - Prueft, ob das Limit fuer offene Dateien ausreicht</li>
-            <li><strong>Vulkan-Unterstuetzung</strong> - Prueft, ob die Vulkan-Grafik-API verfuegbar ist</li>
-            <li><strong>Speicherplatz</strong> - Prueft den verfuegbaren Speicherplatz</li>
+            <li><strong>Einrichtung</strong> - Der Installationsassistent in drei Schritten. Der Eintrag verschwindet, sobald die Installation fertig ist.</li>
+            <li><strong>Hilfe &amp; Diagnose</strong> - Systemcheck, Shader-Cache, Reparatur.</li>
+            <li><strong>Einstellungen</strong> - App-Einstellungen.</li>
           </ul>
-          <p>Klicke auf <strong>Pruefung starten</strong>, um alle Tests auszufuehren. Jede Pruefung zeigt ein Bestanden- oder Fehlgeschlagen-Ergebnis mit Details. Du kannst zum naechsten Schritt weitergehen, sobald alle Pruefungen bestanden sind.</p>
-
-          <div class="handbook-warning">
-            Wenn die Inotify-Mapcount-Pruefung fehlschlaegt, musst du den Wert erhoehen. Das LUG Wiki hat Anleitungen fuer deine Distribution. Penguin Citizen kann Kernel-Parameter nicht fuer dich aendern.
-          </div>
-
-          <h3>Schritt 2: Konfiguration</h3>
-          <p>Konfiguriere deine Installationspfade und lade einen Wine Runner herunter:</p>
+          <p>Ist die Installation abgeschlossen, erscheint das volle Menü und die App öffnet <strong>Spielen</strong>:</p>
           <ul>
-            <li><strong>Installationsverzeichnis</strong> - Waehle, wo Star Citizen installiert werden soll. Das Wine-Prefix und die Spieldateien werden hier abgelegt.</li>
-            <li><strong>Wine Runner</strong> - Waehle und lade einen Wine/Proton Runner aus Community-Quellen herunter (LUG, Kron4ek, RawFox oder Mactan).</li>
-            <li><strong>Performance-Optionen</strong> - Konfiguriere optional ESync, FSync, DXVK Async und andere Startoptionen.</li>
+            <li><strong>Spielen</strong> - Deine Startseite. Hier startest du das Spiel, siehst, ob alles bereit ist, liest Neuigkeiten und verwaltest Startprofile und Startoptionen. (<a href="launching.html">Spielen</a>, <a href="launch-profiles.html">Startprofile</a>)</li>
+            <li><strong>Spielversionen</strong> - LIVE, PTU und die anderen Spielversionen, mit Tastenbelegung, Grafik &amp; Leistung, Sicherungen, Sprache, Speicherplatz und einem Vergleich. (<a href="profiles.html">Spielversionen &amp; Sicherungen</a>)</li>
+            <li><strong>Wine &amp; DXVK</strong> - Wine-Runner und DXVK installieren und verwalten. (<a href="wine-runners.html">Wine &amp; DXVK</a>)</li>
+            <li><strong>Hilfe &amp; Diagnose</strong> - Werkzeuge für den Fall, dass etwas nicht klappt. (<a href="help.html">Hilfe &amp; Diagnose</a>)</li>
+            <li><strong>Einstellungen</strong> - App- und Tablet-&amp;-Cockpit-Einstellungen. (<a href="settings.html">Einstellungen</a>)</li>
           </ul>
-
-          <h3>Schritt 3: Installation</h3>
-          <p>Die automatisierte Installation durchlaeuft diese Phasen:</p>
-          <ol class="handbook-steps">
-            <li><strong>Vorbereiten</strong> - Erstellt die Verzeichnisstruktur und das Wine-Prefix</li>
-            <li><strong>Winetricks</strong> - Installiert benoetigte Windows-Abhaengigkeiten</li>
-            <li><strong>DXVK</strong> - Richtet die GPU-Kompatibilitaetsschicht ein</li>
-            <li><strong>Registry</strong> - Wendet benoetigte Windows-Registry-Einstellungen an</li>
-            <li><strong>Download</strong> - Laedt den RSI Launcher herunter</li>
-            <li><strong>Installieren</strong> - Installiert den RSI Launcher im Wine-Prefix</li>
-            <li><strong>Starten</strong> - Fuehrt einen ersten Start durch, um das Setup abzuschliessen</li>
-          </ol>
-
-          <p>Ein Echtzeit-Log zeigt den Fortschritt jeder Phase. Nach Abschluss kannst du zur Startseite navigieren, um Star Citizen zu starten.</p>
-
-          <div class="handbook-note">
-            Der gesamte Installationsprozess kann je nach Internetverbindung und Systemgeschwindigkeit einige Minuten dauern. Der RSI Launcher muss die Spieldateien nach diesem Setup separat herunterladen.
-          </div>
+          <p>Ganz unten in der Seitenleiste zeigt <strong>Info</strong> Version und Danksagungen, und <strong>LUG-Wiki</strong> öffnet das Wiki der Star Citizen Linux Users Group im Browser.</p>
 
           <h2>Wie geht es weiter?</h2>
-          <p>Nach der Installation kannst du die anderen Bereiche von Penguin Citizen erkunden:</p>
-          <ul>
-            <li>Das <a href="dashboard.html">Dashboard</a> zeigt aktuelle News und den Serverstatus</li>
-            <li>Die <a href="launching.html">Startseite</a> ermoeglicht die Konfiguration von Performance-Optionen und den Spielstart</li>
-            <li>Die <a href="keybindings.html">Tastenbelegung</a> hilft bei der Verwaltung deines Controller-Setups</li>
-          </ul>
+          <ol class="handbook-steps">
+            <li>Arbeite die <a href="installation.html">Einrichtung</a> durch, um den RSI Launcher zu installieren.</li>
+            <li>Melde dich im RSI Launcher an und lade die Spieldateien herunter. Das erledigt der offizielle Launcher, nicht Penguin Citizen.</li>
+            <li>Öffne <a href="launching.html">Spielen</a>, prüfe die Bereitschaftsliste und klicke auf <strong>Star Citizen starten</strong>.</li>
+          </ol>
 
           <nav class="handbook-nav-bottom">
             <a href="index.html" class="nav-prev">
               <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Uebersicht</span>
+              <span class="nav-title">Übersicht</span>
             </a>
-            <a href="dashboard.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
-              <span class="nav-title">Dashboard</span>
+            <a href="installation.html" class="nav-next">
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Einrichtung</span>
             </a>
           </nav>
         </div>

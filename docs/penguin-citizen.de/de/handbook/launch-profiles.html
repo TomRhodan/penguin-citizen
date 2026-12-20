@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Launch-Profile - Penguin Citizen Handbuch</title>
-    <meta name="description" content="Speichere und wechsle zwischen benannten Start-Konfigurationen. Jedes Profil buendelt einen Wine-Runner und alle Optionen der Startseite. Inklusive Profil-Assistent und Wine-Runner-Fallback." />
+    <title>Startprofile - Penguin Citizen Handbuch</title>
+    <meta name="description" content="Startprofile - benannte Startkonfigurationen anlegen, wechseln, duplizieren und löschen, Profil-Assistent und Ersatz-Runner." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,83 +51,74 @@
           </button>
 
           <header>
-            <h1>Launch-Profile</h1>
-            <p>Speichere und wechsle zwischen benannten Start-Konfigurationen. Jedes Profil buendelt einen Wine-Runner und alle Optionen der Startseite — Umschalten zwischen "Stable" und "Wayland Test" ist ein Klick statt manueller Reset.</p>
+            <h1>Startprofile</h1>
+            <p>Benannte Startkonfigurationen, zwischen denen du wechseln kannst: anlegen, umbenennen, duplizieren und löschen, mit dem Assistenten einrichten und einen Ersatz-Runner festlegen.</p>
           </header>
 
-          <h2>Was ist ein Launch-Profil?</h2>
-          <p>Ein <em>Launch-Profil</em> ist ein gespeicherter Snapshot aus:</p>
-          <ul>
-            <li>dem gewaehlten <strong>Wine-Runner</strong></li>
-            <li>allen <strong>Performance- &amp; Grafikoptionen</strong> der Startseite (ESync, FSync, DXVK Async, GPU-spezifische Flags, Gamescope, MangoHUD, eigene Umgebungsvariablen, …)</li>
-          </ul>
-          <p>Genau ein Profil ist immer <strong>aktiv</strong>. Das aktive Profil bestimmt den tatsaechlichen Start, sowohl von der <a href="launching.html">Startseite</a> als auch vom <a href="dashboard.html">Dashboard</a>.</p>
+          <figure class="handbook-screenshot">
+            <img src="../../assets/screenshots/launch-profiles.png" alt="Der Reiter Startprofile auf der Seite Spielen" />
+            <figcaption>Der Reiter Startprofile: die Liste der Profile mit ihren Aktionen und unten der Ersatz-Runner.</figcaption>
+          </figure>
 
-          <h2>Der Profil-Assistent</h2>
-          <p>Der schnellste Weg von der frischen Installation zum laufenden Spiel. Vom Dashboard aus zu oeffnen:</p>
+          <h2>Was ist ein Startprofil?</h2>
+          <p>Ein <strong>Startprofil</strong> speichert einen Wine-Runner und alle deine Startoptionen (Leistungsschalter, Wayland, Gamescope, Umgebungsvariablen und so weiter) unter einem Namen. Das Spiel startet immer mit dem Profil, das gerade <em>verwendet</em> wird.</p>
+          <p>So kannst du zum Beispiel ein stabiles Alltags-Setup und ein experimentelles mit eingeschaltetem Wayland nebeneinander pflegen und mit einem Klick wechseln. Startprofile betreffen nur, <em>wie das Spiel gestartet wird</em>. Tastenbelegung und Grafikeinstellungen sind davon getrennt und liegen als Sicherungen unter <a href="profiles.html">Spielversionen</a>.</p>
+          <p>Die Profile findest du unter <strong>Spielen</strong> auf dem Reiter <strong>Startprofile</strong>. Das verwendete Profil wechselst du auch mit der Auswahl auf dem <a href="launching.html">Reiter Start</a>.</p>
+
+          <h2>Die Profilliste</h2>
+          <p>Jedes Profil ist eine Zeile mit:</p>
           <ul>
-            <li>Den <strong>⚙ Einrichten &amp; Starten</strong>-Button (wenn noch kein nutzbares Profil existiert)</li>
-            <li>Den kleinen <strong>⚙ Profil-Assistent</strong>-Button unter dem Play-Button (im Bereit-Zustand)</li>
+            <li>seinem <strong>Namen</strong>, beim aktiven mit der Marke <em>Wird verwendet</em> (und daneben <em>Nicht gespeichert</em>, wenn es ungespeicherte Startoptionen hat),</li>
+            <li>einer optionalen <strong>Beschreibung</strong>,</li>
+            <li>dem <strong>Runner</strong>, mit rotem Hinweis <em>Nicht installiert</em>, falls dieser Runner entfernt wurde,</li>
+            <li>dem Datum der letzten Änderung (<strong>Geändert</strong>).</li>
           </ul>
-          <p>Der Assistent ist ein Single-Step-Modal:</p>
-          <ol>
-            <li>Waehle einen <strong>Wine-Runner</strong> aus deinem installierten Set. Der Assistent waehlt automatisch einen empfohlenen vor: zuerst einen LUG-Helper-Build (am verlaesslichsten fuer SC), dann einen GE-Proton-Build, sonst den alphabetisch ersten installierten Runner.</li>
-            <li>Vergib einen <strong>Profilnamen</strong> (Standardwert <code>My Setup</code>; Konflikte mit existierenden Namen markieren das Feld rot mit Inline-Validation).</li>
-            <li>Waehle den Abschluss:
+          <p>Die Knöpfe rechts in einer Zeile:</p>
+          <ul>
+            <li><strong>Verwenden</strong> - Macht dieses Profil zum verwendeten. Runner und Optionen gelten sofort. Nicht verfügbar, während das Spiel läuft. Haben deine aktuellen Startoptionen ungespeicherte Änderungen, fragt die App, ob sie verworfen werden sollen (<em>Verwerfen und wechseln</em>).</li>
+            <li><strong>Startoptionen bearbeiten</strong> - Steht beim aktiven Profil statt „Verwenden“. Öffnet den Reiter <a href="launching.html">Startoptionen</a>.</li>
+            <li><strong>Umbenennen</strong> - Namen müssen eindeutig sein.</li>
+            <li><strong>Beschreibung</strong> - Eine kurze Notiz für dich. Leer lassen entfernt sie.</li>
+            <li><strong>Duplizieren</strong> - Kopiert das Profil unter neuem Namen (vorgeschlagen: <em>Name (Kopie)</em>). Die Kopie wird nicht aktiv.</li>
+            <li><strong>Löschen</strong> - Nach einer Rückfrage, denn es lässt sich nicht rückgängig machen. Das verwendete und das letzte verbleibende Profil lassen sich nicht löschen, der Knopf ist dann grau. Verwende zuerst ein anderes Profil.</li>
+          </ul>
+
+          <h2>Ein Startprofil anlegen</h2>
+
+          <h3>Mit dem Assistenten</h3>
+          <p><strong>Mit Assistent anlegen</strong> oben öffnet den <em>Startprofil-Schnellstart</em>, den schnellsten Weg zu einem funktionierenden Profil. Du erreichst ihn auch auf dem Reiter Start, wo der Startknopf <strong>Startprofil einrichten</strong> heißt, wenn kein brauchbares Profil existiert.</p>
+          <ol class="handbook-steps">
+            <li><strong>Wine-Runner</strong> - Wähle einen deiner installierten Runner. Die App wählt eine Empfehlung vor und markiert sie mit einem Stern: ein LUG-Build, falls vorhanden, sonst ein GE-Proton-Build, sonst der erste in der Liste.</li>
+            <li><strong>Name des Startprofils</strong> - Vorgeschlagen wird <em>Mein Setup</em> (nummeriert, falls es den Namen schon gibt). Ein leerer oder schon vergebener Name wird rot, und die Speichern-Knöpfe sind gesperrt.</li>
+            <li>Wähle, wie du abschließt:
               <ul>
-                <li><strong>Save &amp; Done</strong> — schliesst den Assistenten und kehrt zum Dashboard zurueck. Das neue Profil ist aktiv und startbereit.</li>
-                <li><strong>Customize</strong> — speichert das Profil und springt zur Startseite, damit du einzelne Toggles vor dem Spielen feintunen kannst.</li>
+                <li><strong>Speichern &amp; Fertig</strong> - Legt das Profil an und macht es zum verwendeten.</li>
+                <li><strong>Anpassen</strong> - Dasselbe, springt danach aber zum Reiter Startoptionen, damit du Einstellungen anpassen kannst.</li>
+                <li><strong>Abbrechen</strong> - Oder Esc drücken, oder außerhalb des Fensters klicken.</li>
               </ul>
             </li>
           </ol>
-          <div class="handbook-tip">
-            Assistent-Profile haben absichtlich <code>wayland=false</code> als Standard — Wayland fuer SC ist noch unausgereift, und der Assistent verkauft sich als sicherer Pfad. Power-User koennen Wayland spaeter ueber die Startseite einschalten.
+          <p>Ein Assistenten-Profil startet mit den Standard-Startoptionen der App und ausgeschaltetem Wayland, was für die meisten Setups die sichere Wahl ist. Hast du gar keinen Wine-Runner, sagt der Assistent das und bietet <strong>Wine-Runner installieren</strong> an, was dich zu <a href="wine-runners.html">Wine &amp; DXVK</a> bringt.</p>
+
+          <h3>Aus den aktuellen Optionen</h3>
+          <p><strong>Aktuelle Optionen als neues Profil</strong> speichert den aktuellen Stand des Reiters Startoptionen, einschließlich ungespeicherter Änderungen, als neues Profil. Gib einen Namen ein (zum Beispiel <em>Wayland-Test</em>) und klicke auf <strong>Anlegen</strong>. Das neue Profil erscheint in der Liste, wird aber nicht aktiv, sodass sich für das verwendete Profil nichts ändert.</p>
+          <p>So baust du dir bequem eine Variante: Optionen auf dem Reiter Startoptionen ändern, daraus ein neues Profil anlegen und das bisherige Profil anschließend mit <strong>Verwerfen</strong> auf seinen gespeicherten Stand zurücksetzen.</p>
+
+          <h2>Ersatz-Runner</h2>
+          <p>Unten wählst du einen <strong>Ersatz-Runner</strong>. Er kommt zum Einsatz, wenn der Runner eines Profils nicht mehr installiert ist, etwa weil du einen alten Wine-Build entfernt hast. Ohne Ersatz startet so ein Profil nicht. Die Auswahl wird sofort gespeichert, und neben dem Feld blitzt <em>Gespeichert</em> auf. Mit <em>Kein Ersatz</em> schaltest du die Funktion aus. Verschwindet der Ersatz-Runner selbst, erscheint hier eine Warnung.</p>
+
+          <div class="handbook-note">
+            Auch der Schalter für Tablet &amp; Cockpit auf dem Reiter Start gilt pro Startprofil. Ein mit dem Assistenten angelegtes Profil startet mit ausgeschaltetem Schalter.
           </div>
-
-          <h2>Profil-Verwaltungsseite</h2>
-          <p>Oeffne <strong>Launch-Profile</strong> aus der Sidebar fuer das Verwaltungs-UI: ein Card-Grid aller Profile plus den Wine-Runner-Fallback.</p>
-
-          <h3>Profil-Karten</h3>
-          <p>Jede Karte zeigt den Profilnamen (mit Stern ★ beim aktiven), eine optionale Beschreibung, den Runner sowie Erstellungs- und Aktualisierungs-Zeitstempel. Verfuegbare Aktionen pro Karte:</p>
-          <ul>
-            <li><strong>Set Active</strong> — nur bei nicht-aktiven Profilen. Beim Wechsel mit ungespeicherten Aenderungen erscheint ein Bestaetigungsdialog, damit nichts verloren geht.</li>
-            <li><strong>Rename</strong> — oeffnet einen styled Prompt. Namen muessen ueber alle Profile eindeutig sein; Kollisionen werden vom Backend abgelehnt.</li>
-            <li><strong>Edit description</strong> — optionale Freitext-Notiz, die im Card-Header angezeigt wird. Leer lassen zum Loeschen.</li>
-            <li><strong>Duplicate</strong> — Tiefenkopie des Profil-Bodys unter neuem Namen. Nuetzlich fuer "Stable plus DXVK HUD obendrauf", ohne das Original anzufassen.</li>
-            <li><strong>Delete</strong> — deaktiviert beim aktiven Profil (vorher umschalten) und beim allerletzten Profil (das System haelt immer mindestens eines).</li>
-          </ul>
-
-          <h3>Neues Profil anlegen</h3>
-          <p>Der <strong>+ Create new profile from current settings</strong>-Button oben snapshottet den aktuellen Stand der Startseite in ein neues Profil. Anders als der Assistent, der immer mit sicheren Voreinstellungen arbeitet.</p>
-
-          <h2>Wine-Runner-Fallback</h2>
-          <p>Der Fallback ist ein globaler Runner, der zur Startzeit einspringt, wenn der Runner des aktiven Profils deinstalliert wurde. Konfiguriere ihn ueber das Dropdown am unteren Rand der Launch-Profile-Seite.</p>
-          <ul>
-            <li>Das Dropdown listet alle aktuell installierten Runner. Der ausgewaehlte wird beim Speichern validiert — verschwindet er spaeter, surfaced der Start-Flow eine Fehler-Toast.</li>
-            <li>Wenn der Runner des aktiven Profils fehlt UND ein Fallback konfiguriert ist, sendet der Start ein <code>runner-fallback-used</code>-Event und ein Toast meldet die Verwendung des Fallbacks.</li>
-            <li>Setze das Dropdown auf <em>— none —</em>, um den Fallback zu deaktivieren. Ohne Fallback bricht ein fehlender Profil-Runner den Start mit einem klaren Fehler ab, der auf diese Seite verweist.</li>
-          </ul>
-
-          <h2>Dirty-Workflow auf der Startseite</h2>
-          <p>Sobald du eine Option auf der Startseite umlegst, weicht der Arbeitszustand vom gespeicherten Profil ab. Die Profil-Leiste reflektiert das:</p>
-          <ul>
-            <li>Pille wechselt von gruen <code>Saved</code> zu orange <code>Unsaved Changes</code></li>
-            <li><strong>Update Profile</strong>-Button — schreibt den Arbeitszustand zurueck ins aktive Profil</li>
-            <li><strong>Revert</strong>-Button — stellt die gespeicherten Profilwerte wieder her und verwirft die Aenderungen</li>
-          </ul>
-          <p>Mit ungespeicherten Aenderungen zu starten funktioniert problemlos — der Start nutzt den Live-Arbeitszustand. Das Profil bleibt nur Dirty, bis du committest oder revertest.</p>
-
-          <h2>Cross-Reference Wine-Runner-Seite</h2>
-          <p>Die <a href="wine-runners.html">Wine-Runner</a>-Seite zeigt pro Runner Nutzungs-Badges, damit du auf einen Blick siehst, welche Profile von einem Runner abhaengen, bevor du ihn loeschst: <code>Used by N profile(s)</code>- und <code>Fallback</code>-Badges. Hover ueber das "Used by"-Badge zeigt die Profilnamen.</p>
 
           <nav class="handbook-nav-bottom">
             <a href="launching.html" class="nav-prev">
               <span class="nav-label">Vorherige</span>
-              <span class="nav-title">Spiel starten</span>
+              <span class="nav-title">Spielen</span>
             </a>
-            <a href="installation.html" class="nav-next">
-              <span class="nav-label">Naechste</span>
-              <span class="nav-title">Installation</span>
+            <a href="tablet-cockpit.html" class="nav-next">
+              <span class="nav-label">Nächste</span>
+              <span class="nav-title">Tablet &amp; Cockpit</span>
             </a>
           </nav>
         </div>

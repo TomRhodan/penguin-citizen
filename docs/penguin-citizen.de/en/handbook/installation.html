@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Installation - Penguin Citizen Handbook</title>
-    <meta name="description" content="Install Star Citizen on Linux with Penguin Citizen's three-step installation wizard." />
+    <title>Setup - Penguin Citizen Handbook</title>
+    <meta name="description" content="Set up Star Citizen on Linux with Penguin Citizen - system check, install directory, Wine runner and RSI Launcher installation." />
     <link rel="icon" type="image/png" href="../../assets/logo.png" />
     <link rel="stylesheet" href="../../css/fonts.css" />
     <link rel="stylesheet" href="../../css/styles.css" />
@@ -51,80 +51,107 @@
           </button>
 
           <header>
-            <h1>Installation</h1>
-            <p>A three-step wizard that sets up Star Citizen on Linux from scratch.</p>
+            <h1>Setup</h1>
+            <p>A three-step wizard that checks your system, sets up Wine and installs the RSI Launcher.</p>
           </header>
 
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/installation.png" alt="Penguin Citizen Installation Page" />
-            <figcaption>The Installation page guides you through system check, configuration, and the automated installation process.</figcaption>
+            <img src="../../assets/screenshots/installation.png" alt="Penguin Citizen Setup page, step 1: System Check" />
+            <figcaption>The Setup page. The step indicator at the top shows System Check, Configuration and Installation.</figcaption>
           </figure>
 
-          <p>The Installation page is a step-by-step wizard that handles everything needed to get Star Citizen running on Linux. A progress indicator at the top shows which step you're on, and you can navigate back to previous steps at any time.</p>
+          <p><strong>Setup</strong> is in the sidebar until Star Citizen is installed. It does the Linux-specific work: it creates a Wine environment in your install directory, installs the components the RSI Launcher needs and installs the launcher itself. The game files are then downloaded by the RSI Launcher.</p>
+          <p>The step indicator at the top shows where you are. You can go back with <strong>Back</strong> at any time, as long as an installation is not running.</p>
 
-          <h2>Step 1: System Compatibility Check</h2>
-          <p>Before installing, Penguin Citizen verifies that your system meets the requirements:</p>
+          <h2>Step 1: System Check</h2>
+          <p>Click <strong>Run System Check</strong>. Penguin Citizen tests seven things and reveals the results one by one:</p>
 
           <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/system-check.png" alt="System Compatibility Check" />
-            <figcaption>The system check verifies RAM, CPU features, kernel parameters, and Vulkan support.</figcaption>
+            <img src="../../assets/screenshots/system-check.png" alt="Setup page with all system checks passed" />
+            <figcaption>All checks passed: green ticks, a summary bar, and the Next Step button is available.</figcaption>
           </figure>
 
           <ul>
-            <li><strong>Memory (RAM)</strong> - Star Citizen requires significant memory. 16 GB is the minimum, 32 GB or more is recommended.</li>
-            <li><strong>AVX Support</strong> - The game requires a CPU with AVX instruction set support.</li>
-            <li><strong>Inotify Mapcount</strong> - The kernel parameter <code>vm.max_map_count</code> must be set high enough (typically 1048576).</li>
-            <li><strong>File Descriptor Limit</strong> - The open file descriptor limit (<code>ulimit -n</code>) must be sufficient.</li>
-            <li><strong>Vulkan Support</strong> - A Vulkan-capable GPU with proper drivers is required.</li>
-            <li><strong>Disk Space</strong> - Sufficient free disk space for the installation (Star Citizen requires 100+ GB).</li>
+            <li><strong>Memory</strong> - Star Citizen needs at least 16 GiB of RAM. The recommendation is 48 GiB of RAM plus swap, together with a matching zram size. Less than recommended gives a warning, not an error.</li>
+            <li><strong>AVX Support</strong> - Your CPU must support the AVX instructions CryEngine needs.</li>
+            <li><strong>vm.max_map_count</strong> - A kernel setting for memory-mapped files. Star Citizen needs at least 1,048,576.</li>
+            <li><strong>File Descriptor Limit</strong> - The maximum number of files a process may keep open.</li>
+            <li><strong>Vulkan Support</strong> - A Vulkan-capable graphics card with working drivers, needed for DXVK.</li>
+            <li><strong>Joystick Permissions</strong> - udev rules that let Wine read HOTAS and joystick devices. Without them, Star Citizen cannot see those devices. If you have no such device, a warning here does not matter.</li>
+            <li><strong>Disk Space</strong> - At least 100 GB free in your install directory.</li>
           </ul>
+          <p>Each line shows a tick (passed), a warning triangle or a cross (failed), plus a detail line with the measured value. A summary bar at the bottom tells you the overall result: <em>All checks passed - your system is ready!</em>, <em>Checks passed with warnings</em>, or how many checks failed.</p>
+          <p><strong>Next Step</strong> unlocks as soon as nothing has failed. Warnings do not block you. After a change you can run the check again with <strong>Re-run Check</strong>. The results stay in place when you go back and forth between steps.</p>
 
-          <p>Click <strong>Run Check</strong> to execute all tests. Results are preserved if you navigate away and come back.</p>
-
-          <div class="handbook-warning">
-            If any check fails, address the issue before proceeding. The system check cannot fix kernel parameters or install drivers for you - it only reports the current state.
+          <h3>The Fix Button</h3>
+          <p>Three problems can be repaired right from this page. If <strong>vm.max_map_count</strong>, <strong>File Descriptor Limit</strong> or <strong>Joystick Permissions</strong> is not fine, a <strong>Fix</strong> button appears on that line:</p>
+          <ol class="handbook-steps">
+            <li>Click <strong>Fix</strong>. A dialog titled <em>Apply System Fix?</em> explains exactly what will change on your system.</li>
+            <li>Confirm. Your system asks for the administrator password (the app uses <code>pkexec</code>).</li>
+            <li>The button shows <em>Fixed!</em> and the whole check runs again. If it fails, the button shows <em>Failed</em> and turns into <strong>Retry Fix</strong>.</li>
+          </ol>
+          <p>For the joystick rules, unplug and replug your devices afterwards.</p>
+          <div class="handbook-note">
+            Memory, AVX, Vulkan and disk space cannot be repaired by the app. Add RAM, swap or zram, install your graphics driver, or free up disk space, then run the check again.
           </div>
 
           <h2>Step 2: Configuration</h2>
-          <p>Configure where and how Star Citizen will be installed:</p>
+          <p>Here you decide where and with what Star Citizen is installed.</p>
+
+          <h3>Install Directory</h3>
+          <p>The folder from the welcome screen is already filled in. You can change it with <strong>Browse</strong> or by typing. The path is checked when you leave the field or press Enter, and the result (free space, write permission) shows below it.</p>
+
+          <h3>Wine Runner</h3>
+          <p>A Wine runner is the Wine or Proton build that runs the game. Pick one from the drop-down, which lists the runners found in your install directory plus runners your system already provides (for example from CachyOS packages or Steam). If you have none yet, the download panel is already open:</p>
           <ul>
-            <li><strong>Install Directory</strong> - Use the browse button to select the base directory. The Wine prefix and game files will be created inside this directory.</li>
-            <li><strong>Wine Runner</strong> - Select and download a Wine/Proton runner. Multiple community sources are available (see <a href="wine-runners.html">Wine Runners</a> for details). Only builds for your CPU architecture are offered, and an archive without a usable wine binary fails with a message instead of appearing to succeed. Runners already present on the system — from CachyOS packages or a Steam directory, for instance — are detected automatically, so a download is not necessarily required.</li>
-            <li><strong>Performance Options</strong> - Pre-configure launch options like ESync, FSync, and DXVK Async (these can be changed later on the <a href="launching.html">Launch page</a>).</li>
+            <li>The tabs above the list are the runner sources. <strong>LUG</strong> is the default.</li>
+            <li>Click <strong>Install</strong> next to a runner. A progress bar appears, and you can <strong>Cancel</strong>. Runners you already have show an <em>Installed</em> badge.</li>
+            <li>When there are runners already, the panel is folded away behind <em>Download more runners...</em>.</li>
           </ul>
+          <p>See <a href="wine-runners.html">Wine &amp; DXVK</a> for more on runners. You can swap the runner later at any time.</p>
 
-          <h2>Step 3: Automated Installation</h2>
-          <p>The installation runs through seven sequential phases:</p>
+          <h3>Performance Options</h3>
+          <p>Starting values for your first launch, in three groups:</p>
+          <ul>
+            <li><strong>Performance</strong> - ESync, FSync, DXVK Async</li>
+            <li><strong>Display</strong> - Wayland, HDR, FSR and, with Wayland on, a Wayland Monitor choice</li>
+            <li><strong>Overlays</strong> - MangoHUD, DXVK HUD</li>
+          </ul>
+          <p>If a monitor uses fractional scaling (for example 125%), Wayland is switched off and cannot be selected, because native Wayland does not work with fractional scaling. Everything here can be changed later on the <strong>Launch options</strong> tab of <a href="launching.html">Play</a>, so do not worry about getting it perfect.</p>
 
-          <figure class="handbook-screenshot">
-            <img src="../../assets/screenshots/installation-progress.png" alt="Installation Progress" />
-            <figcaption>The installation progress view with real-time log output showing each phase.</figcaption>
-          </figure>
+          <p><strong>Next Step</strong> becomes available once the path is valid and a runner is chosen.</p>
 
+          <h2>Step 3: Installation</h2>
+          <p>The last page summarizes your choices: install path, Wine runner, the switched-on options and the primary monitor if you set one. Click <strong>Start Installation</strong> to begin. The installation creates a Wine environment, installs the required components and downloads and installs the RSI Launcher.</p>
+          <p>A list of seven phases shows the progress, next to a log window with the detailed output and a progress bar:</p>
           <ol class="handbook-steps">
-            <li><strong>Prepare</strong> - Creates the directory structure and initializes the Wine prefix.</li>
-            <li><strong>Winetricks</strong> - Installs required Windows dependencies (fonts, libraries).</li>
-            <li><strong>DXVK</strong> - Installs the DirectX-to-Vulkan translation layer for GPU compatibility.</li>
-            <li><strong>Registry</strong> - Applies Windows registry settings required by the RSI Launcher.</li>
-            <li><strong>Download</strong> - Downloads the RSI Launcher installer.</li>
-            <li><strong>Install</strong> - Runs the RSI Launcher installer inside the Wine prefix.</li>
-            <li><strong>Launch</strong> - Performs an initial launch to complete the setup and verify everything works.</li>
+            <li><strong>Prepare environment</strong> - Creates the folders and the Wine environment.</li>
+            <li><strong>Install Wine components</strong> - Installs the Windows libraries and fonts the launcher needs (via winetricks).</li>
+            <li><strong>Install DXVK</strong> - The layer that translates DirectX to Vulkan.</li>
+            <li><strong>Configure registry</strong> - Windows registry settings the RSI Launcher expects.</li>
+            <li><strong>Download RSI Launcher</strong></li>
+            <li><strong>Install RSI Launcher</strong></li>
+            <li><strong>Launch RSI Launcher</strong> - A first start to check that everything works.</li>
           </ol>
-
-          <p>A real-time log panel shows detailed output from each phase. If an error occurs, the log will contain diagnostic information.</p>
+          <p><strong>Cancel</strong> stops the installation. If something goes wrong, the error appears below the log. <strong>Retry</strong> takes you back to the summary, and <strong>Back</strong> to the configuration, so you can change something first.</p>
+          <p>When the installation finishes, the sidebar switches to the full menu, <strong>Setup</strong> disappears and the app opens <a href="launching.html">Play</a>. The launcher output is already in the launch log there.</p>
 
           <div class="handbook-note">
-            After the installation wizard completes, you still need to log into the RSI Launcher and download the actual game files. Penguin Citizen handles the Linux-specific setup; the game download happens through the official RSI Launcher.
+            After Setup you still need to log in to the RSI Launcher and download the game files. Penguin Citizen takes care of the Linux side; the download itself runs through the official RSI Launcher. Once the files are there, the Game row on Play shows <em>Installed</em> with the game version.
+          </div>
+
+          <div class="handbook-tip">
+            Setup is also used when you choose <strong>Repair installation</strong> under <a href="help.html">Help &amp; Diagnostics</a>. The repair rebuilds the Wine environment, reinstalls the launcher and puts your game data back.
           </div>
 
           <nav class="handbook-nav-bottom">
-            <a href="launch-profiles.html" class="nav-prev">
+            <a href="getting-started.html" class="nav-prev">
               <span class="nav-label">Previous</span>
-              <span class="nav-title">Launch Profiles</span>
+              <span class="nav-title">Getting Started</span>
             </a>
-            <a href="wine-runners.html" class="nav-next">
+            <a href="launching.html" class="nav-next">
               <span class="nav-label">Next</span>
-              <span class="nav-title">Wine Runners</span>
+              <span class="nav-title">Play</span>
             </a>
           </nav>
         </div>
