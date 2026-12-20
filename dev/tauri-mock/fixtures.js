@@ -4,6 +4,8 @@
  * Shapes follow the Rust structs the commands serialize (src-tauri/src).
  */
 
+import { envFixtures } from './fixtures-env.js';
+
 const perf = {
   esync: true, fsync: true, dxvk_async: true, mangohud: false, dxvk_hud: false,
   wayland: true, hdr: false, fsr: true, primary_monitor: 'DP-1', custom_env_vars: [
@@ -101,6 +103,7 @@ const installedRunners = [
 ];
 
 export const fixtures = {
+  ...envFixtures,
   app_log: null,
   is_screenshot_mode: false,
   get_system_locale: 'de',
@@ -212,4 +215,42 @@ export const fixtures = {
   fix_joystick_rules: { success: true, message: 'ok' },
   check_repair_backup: (_a, s) => (s === 'problems' ? { path: '/home/pilot/Games/star-citizen_repair_backup_20261219', size_bytes: 3_400_000_000 } : null),
   delete_repair_backup: null,
+
+  // ── Wine & DXVK page ──
+  load_runner_cache: { runners: [], cached_at: 0 },
+  save_runner_cache: null,
+  load_dxvk_cache: { releases: [], cached_at: 0 },
+  save_dxvk_cache: null,
+  check_runner_glibc: { system_glibc: '2.42', sources: [{ source: 'LUG', min_glibc: '2.35', supported: true }, { source: 'Kron4ek', min_glibc: '2.39', supported: true }] },
+  fetch_available_runners: {
+    errors: [],
+    runners: [
+      ['LUG', 'lug-wine-tkg-staging-wayland-11.15-1', '11.15', '2026-12-17T10:00:00Z'],
+      ['LUG', 'lug-wine-tkg-staging-wayland-11.14-2', '11.14', '2026-12-08T10:00:00Z'],
+      ['LUG', 'lug-wine-tkg-staging-wayland-11.13-1', '11.13', '2026-11-26T10:00:00Z'],
+      ['Kron4ek', 'wine-11.15-staging-tkg-amd64-wow64', '11.15', '2026-12-16T10:00:00Z'],
+      ['Kron4ek', 'wine-11.14-staging-tkg-amd64-wow64', '11.14', '2026-12-04T10:00:00Z'],
+    ].map(([source, name, version, published_at]) => ({
+      name, source, version, published_at,
+      download_url: `https://example.invalid/${name}.tar.xz`, file_name: `${name}.tar.xz`,
+      size_bytes: 312_000_000, installed: false,
+    })),
+  },
+  get_runner_details: () => installedRunners.filter((r) => !r.system).map((r, i) => ({
+    name: r.name, install_path: '/home/pilot/.local/share/penguin-citizen/runners/' + r.name,
+    size_bytes: 1_050_000_000 - i * 40_000_000, installed_at: '2026-12-0' + (8 - i * 3) + 'T19:00:00Z',
+    wine_version: 'wine-11.' + (15 - i * 2) + ' (Staging)', layout: 'standard', source: r.origin,
+  })),
+  fetch_dxvk_releases: ['2.7.1', '2.7', '2.6.2'].map((v) => ({ version: v, download_url: `https://example.invalid/dxvk-${v}.tar.gz`, file_name: `dxvk-${v}.tar.gz`, size_bytes: 9_400_000 })),
+  detect_dxvk_version: { installed: true, version: '2.7', dlls_found: ['d3d9.dll', 'd3d10core.dll', 'd3d11.dll', 'dxgi.dll'] },
+  get_dpi: 96,
+  set_dpi: null,
+  detect_powershell: false,
+  detect_winetricks_verbs: ['vcrun2022', 'corefonts'],
+  list_sc_logs: [
+    { id: 'launcher', path: '/home/pilot/Games/star-citizen/drive_c/users/pilot/AppData/Roaming/rsilauncher/logs/log.log', exists: true, size_bytes: 412_000, modified: 1797700000 },
+    { id: 'game:LIVE', path: '/home/pilot/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/Game.log', exists: true, size_bytes: 2_300_000, modified: 1797760000 },
+  ],
+  install_runner: null, cancel_runner_install: null, delete_runner: null, install_dxvk: null,
+  run_winecfg: null, launch_wine_shell: null, run_winetricks: null,
 };

@@ -1,13 +1,11 @@
 {
-  "title": "Umgebungen",
-  "subtitle": "Star Citizen Umgebungen, Spieldaten und Einstellungen verwalten",
-
+  "title": "Spielversionen",
+  "subtitle": "Tastenbelegung, Grafik, Sprache und Sicherungen je Spielversion (LIVE, PTU …).",
   "hint.gotIt": "Verstanden",
   "hint.profilesIntro": "Profile sichern deine Star Citizen Einstellungen (Tastenbelegungen, Grafik, Controller). Lade ein Profil zum Bearbeiten und nutze <strong>Auf SC anwenden</strong>, um Aenderungen ins Spiel zu uebertragen.",
   "hint.applyExplain": "Dies kopiert die Profildateien in dein Star Citizen Verzeichnis und ueberschreibt die aktuellen Einstellungen.",
   "hint.bindingsIntro": "Aenderungen werden nur in diesem Profil gespeichert - deine Spieldateien bleiben unberuehrt, bis du oben <strong>Auf SC anwenden</strong> klickst.",
   "hint.devicesIntro": "Das sind die in diesem Profil gespeicherten Joysticks. Ziehe sie, um die Instanznummern neu zu ordnen. Penguin Citizen ordnet sie anhand des Namens deiner angeschlossenen Hardware zu.",
-
   "version.label": "Version",
   "version.noVersionsTitle": "Keine SC-Versionen gefunden",
   "version.noVersionsDesc": "Keine Star Citizen Installationen erkannt. Bitte setze dein Basisverzeichnis in den Einstellungen.",
@@ -27,16 +25,7 @@
   "version.copyTooltip": "Vollstaendige unabhaengige Kopie (100GB+ zusaetzlich)",
   "version.move": "Verschieben",
   "version.moveTooltip": "Schiebt Data.p4k vom Quell-Environment hierher (Quelle wird leer)",
-
-  "tab.profile": "Profile",
-  "tab.usercfg": "Einstellungen",
-  "tab.localization": "Lokalisierung",
-  "tab.storage": "Speicher",
-  "tab.profileTooltip": "Star Citizen Profil-Snapshots speichern und laden",
-  "tab.usercfgTooltip": "Grafik-, Leistungs- und Qualitaetseinstellungen konfigurieren",
-  "tab.localizationTooltip": "Community-Uebersetzungen installieren",
-  "tab.storageTooltip": "Spieldaten und Versionen verwalten",
-
+  "tab.storage": "Speicherplatz",
   "profile.saveTitle": "Star Citizen Einstellungen als Profil speichern",
   "profile.saveDesc": "Dies sichert deine Tastenbelegungen, Grafik- und Controller-Einstellungen. Du kannst Belegungen bearbeiten, zwischen Setups wechseln und jederzeit wiederherstellen.",
   "profile.saveCurrentSettings": "Aktuelle Einstellungen speichern",
@@ -63,14 +52,11 @@
   "profile.save": "Speichern",
   "profile.cancel": "Abbrechen",
   "profile.profileName": "Profilname",
-
   "profile.type.saved": "gespeichert",
   "profile.type.preImport": "Vor-Import",
   "profile.type.autoSave": "Auto-Sicherung",
   "profile.type.imported": "importiert",
-
   "profile.device": "{{count}} Geraet(e)",
-
   "import.noProfilesFound": "Keine Profile fuer <strong>{{version}}</strong> gefunden. Von anderer Version importieren?",
   "import.dismiss": "Ausblenden",
   "import.dialogTitle": "Von Version importieren",
@@ -85,7 +71,6 @@
   "import.willSaveAs": "Wird als neues Profil gespeichert: {{parts}}",
   "import.noFilesFound": "Keine Dateien gefunden",
   "import.confirm": "Importieren",
-
   "binding.title": "Tastenbelegungen",
   "binding.customizedOfTotal": "{{custom}} angepasst / {{total}} gesamt",
   "binding.loadingTranslations": "Uebersetzungen werden geladen...",
@@ -112,7 +97,6 @@
   "binding.edit": "Bearbeiten",
   "binding.addAltTooltip": "Belegung fuer anderes Geraet hinzufuegen",
   "binding.mapped": "{{count}} zugeordnet",
-
   "binding.editor.editTitle": "Belegung bearbeiten",
   "binding.editor.addTitle": "Belegung hinzufuegen",
   "binding.editor.pressKey": "Druecke eine Taste, einen Knopf oder bewege eine Achse",
@@ -146,10 +130,8 @@
   "notification.resetError": "Fehler beim Zurücksetzen: {{error}}",
   "binding.editor.conflictMsg": "\"{{input}}\" ist bereits \"{{action}}\" zugewiesen. Trotzdem zuweisen?",
   "binding.editor.conflictTitle": "Belegungskonflikt",
-
   "binding.removeConfirm": "Belegung fuer \"{{action}}\" aus deinem Profil entfernen?",
   "binding.removeTitle": "Belegung entfernen",
-
   "device.title": "Joysticks",
   "device.dragToReorder": "Ziehen zum Umsortieren",
   "device.setAlias": "Alias setzen",
@@ -161,7 +143,6 @@
   "device.joystick": "Joystick",
   "device.none": "Keines",
   "device.unknown": "Unbekannt",
-
   "cfg.sectionTitle": "Einstellungen - {{version}}",
   "cfg.unsavedChanges": "Ungespeicherte Aenderungen",
   "cfg.apply": "Anwenden",
@@ -174,7 +155,6 @@
   "cfg.on": "An",
   "cfg.off": "Aus",
   "cfg.custom": "Benutzerdefiniert",
-
   "cfg.category.essential": "Wesentliche Einstellungen",
   "cfg.category.quality": "Grafikqualitaet",
   "cfg.category.shaders": "Shader-Qualitaet",
@@ -185,33 +165,26 @@
   "cfg.category.input": "Eingabe",
   "cfg.category.advanced": "Erweitert (unbestaetigt)",
   "cfg.category.advancedHint": "Diese Einstellungen sind nicht offiziell dokumentiert und haben moeglicherweise keine Auswirkung in aktuellen Star Citizen Versionen.",
-
   "cfg.quality.low": "Niedrig",
   "cfg.quality.medium": "Mittel",
   "cfg.quality.high": "Hoch",
   "cfg.quality.veryHigh": "Sehr hoch",
-
   "cfg.windowMode.windowed": "Fenster",
   "cfg.windowMode.fullscreen": "Vollbild",
   "cfg.windowMode.borderless": "Randlos",
-
   "cfg.ssdo.off": "Aus",
   "cfg.ssdo.fast": "Schnell",
   "cfg.ssdo.optimized": "Optimiert",
   "cfg.ssdo.reference": "Referenz",
-
   "cfg.motionBlur.off": "Aus",
   "cfg.motionBlur.camera": "Kamera",
   "cfg.motionBlur.cameraObject": "Kamera+Objekt",
-
   "cfg.renderer.vulkan": "Vulkan",
   "cfg.renderer.dx11": "DX11",
-
   "cfg.externalChangeDetected": "Die USER.cfg wurde ausserhalb von Penguin Citizen geaendert. Trotzdem ueberschreiben?",
   "cfg.externalChangeTitle": "Externe Aenderungen erkannt",
   "cfg.resetConfirm": "Alle Einstellungen auf Standard zuruecksetzen?",
   "cfg.resetTitle": "USER.cfg zuruecksetzen",
-
   "localization.language": "Sprache",
   "localization.englishDefault": "Englisch (Standard)",
   "localization.status": "Status",
@@ -250,7 +223,6 @@
   "localization.blueprintsMismatch": "Die Bauplandaten stammen aus Spielversion <strong>{{build}}</strong>, installiert ist <strong>{{installed}}</strong>. Die Markierungen können unvollständig sein.",
   "localization.blueprintsNoneForChannel": "Für {{channel}} gibt es noch keine Bauplandaten.",
   "localization.blueprintsUnavailable": "Bauplandaten nicht erreichbar: {{error}}",
-
   "storage.title": "Versionsspeicher-Verwaltung",
   "storage.environment": "Umgebung",
   "storage.path": "Pfad",
@@ -281,7 +253,6 @@
   "storage.deleteButton": "{{version}} Umgebung loeschen",
   "storage.deleteConfirm": "Bist du absolut sicher, dass du die Umgebung {{version}} loeschen moechtest? Dies entfernt den Ordner und alle Spieldaten dauerhaft.",
   "storage.deleteTitle": "Umgebung loeschen",
-
   "dataP4k.copyTitle": "Data.p4k kopieren",
   "dataP4k.fromTo": "Von <strong>{{source}}</strong> nach <strong>{{target}}</strong>",
   "dataP4k.size": "Groesse: <strong>{{size}}</strong>",
@@ -294,12 +265,10 @@
   "dataP4k.minutesEta": "~{{mins}} Min",
   "dataP4k.hoursEta": "~{{hours}}h {{mins}}m",
   "dataP4k.dropdownHeader": "Data.p4k kopieren von:",
-
   "closeBlocker.copyInProgress": "Data.p4k wird noch fuer {{version}} kopiert.\n\nMoechtest du wirklich schliessen? Die teilweise kopierten Daten werden geloescht.",
   "closeBlocker.title": "Kopiervorgang laeuft",
   "closeBlocker.okLabel": "Schliessen",
   "closeBlocker.cancelLabel": "Weiter kopieren",
-
   "notification.migrated": "Alte Binding-Datenbank migriert. Belegungen werden jetzt pro Profil verwaltet.",
   "notification.translationInstalled": "{{language}} Uebersetzung installiert",
   "notification.installFailed": "Installation fehlgeschlagen: {{error}}",
@@ -373,7 +342,6 @@
   "notification.noDataP4kSource": "Keine Version mit Data.p4k zum Kopieren gefunden",
   "notification.tuningSaved": "Tuning gespeichert",
   "notification.tuningSaveFailed": "Tuning konnte nicht gespeichert werden: {{error}}",
-
   "tuning.title": "Joystick-Tuning",
   "tuning.hint": "Deadzone, Antwortkurven, Invertierung und Empfindlichkeit fuer jeden Joystick anpassen. Aenderungen werden nur in diesem Profil gespeichert.",
   "tuning.hardware": "Hardware",
@@ -389,7 +357,6 @@
   "tuning.noDevices": "Keine Joystick-Geraete in diesem Profil gefunden.",
   "tuning.noTuning": "Keine Tuning-Daten fuer dieses Geraet konfiguriert.",
   "tuning.addEntry": "Tuning-Eintrag hinzufuegen",
-
   "tuning.modeBanner.label": "MODUS · automatisch erkannt",
   "tuning.mode.flight": "Flight",
   "tuning.mode.turrets": "Turrets",
@@ -411,5 +378,14 @@
   "tuning.sync.differsDesc": "Profilwerte unterscheiden sich von SC. Apply-to-SC ueberschreibt SC mit dem Profil.",
   "tuning.sync.missing": "NICHT IN SC",
   "tuning.sync.missingDesc": "SC hat fuer diesen Tag noch keine Werte (Profil wurde nicht appliziert).",
-  "tuning.reset": "Auf Standardwerte zuruecksetzen"
+  "tuning.reset": "Auf Standardwerte zuruecksetzen",
+  "tabsLabel": "Bereiche der Spielversion",
+  "tab.keybinding": "Tastenbelegung",
+  "tab.graphics": "Grafik & Leistung",
+  "tab.backups": "Sicherungen",
+  "tab.language": "Sprache",
+  "tab.compare": "Vergleich",
+  "keybinding.emptyTitle": "Noch keine Sicherung geladen",
+  "keybinding.emptyText": "Die Tastenbelegung wird aus einer Sicherung deiner Spieleinstellungen gelesen. Lege unter „Sicherungen“ eine an oder lade eine vorhandene.",
+  "keybinding.toBackups": "Zu den Sicherungen"
 }

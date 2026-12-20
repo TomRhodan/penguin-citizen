@@ -28,7 +28,7 @@ const INITIAL_STATE = Object.freeze({
   migrationChecked: false,
 
   // ── Tab navigation ──
-  activeProfileTab: 'profile',
+  activeProfileTab: 'keybinding',
 
   // ── Event listener handles (cleanup) ──
   unlistenProgress: null,

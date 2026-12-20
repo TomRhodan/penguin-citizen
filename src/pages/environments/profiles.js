@@ -166,7 +166,7 @@ export function refreshActiveProfileHeader() {
  * @param {Function} renderEnvironments - Full re-render callback (provided by caller)
  * @returns {string} HTML string for the profile tab
  */
-export function renderProfileTab(renderEnvironments) {
+export function renderProfileTab(renderEnvironments, part = 'backups') {
   const {
     activeScVersion, backups, lastRestoredBackupId, activeProfileStatus,
     showChangesPanel, scVersions,
@@ -288,12 +288,28 @@ export function renderProfileTab(renderEnvironments) {
   // === Collapsible Devices (only when a profile is loaded) ===
   const devicesCollapsible = activeBackup ? renderDeviceMapCollapsible() : '';
 
+  if (part === 'bindings') {
+    if (!activeBackup) {
+      return `
+        <div class="sc-version-installed">
+          <div class="empty-state versions-empty">
+            <h3>${t('environments:keybinding.emptyTitle')}</h3>
+            <p>${t('environments:keybinding.emptyText')}</p>
+            <button class="btn btn-secondary" data-env-tab="backups">${t('environments:keybinding.toBackups')}</button>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="sc-version-installed">
+        ${bindingsCollapsible}
+        ${devicesCollapsible}
+      </div>`;
+  }
+
   return `
     <div class="sc-version-installed">
       ${importBanner}
       ${profilesSection}
-      ${bindingsCollapsible}
-      ${devicesCollapsible}
     </div>
   `;
 }

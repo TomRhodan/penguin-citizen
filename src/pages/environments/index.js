@@ -176,16 +176,21 @@ function renderMainContent() {
   }
 
   const tabs = [
-    { key: 'profile', label: t('environments:tab.profile'), tooltip: t('environments:tab.profileTooltip') },
-    { key: 'usercfg', label: t('environments:tab.usercfg'), tooltip: t('environments:tab.usercfgTooltip') },
-    { key: 'localization', label: t('environments:tab.localization'), tooltip: t('environments:tab.localizationTooltip') },
-    { key: 'storage', label: t('environments:tab.storage'), tooltip: t('environments:tab.storageTooltip') },
-    { key: 'compare', label: t('environments:tab.compare', { defaultValue: 'Compare' }), tooltip: t('environments:tab.compareTooltip', { defaultValue: 'Diff app values against the live Star Citizen state' }) },
+    { key: 'keybinding', label: t('environments:tab.keybinding') },
+    { key: 'usercfg', label: t('environments:tab.graphics') },
+    { key: 'backups', label: t('environments:tab.backups') },
+    { key: 'localization', label: t('environments:tab.language') },
+    { key: 'storage', label: t('environments:tab.storage') },
+    { key: 'compare', label: t('environments:tab.compare') },
   ];
 
   let tabContent = '';
-  if (activeProfileTab === 'profile') {
-    tabContent = renderProfileTab(renderEnvironments);
+  if (activeProfileTab === 'keybinding') {
+    // The binding list is the point of this tab: open it, don't hide it.
+    if (window.expandedPanels) window.expandedPanels.bindings = true;
+    tabContent = renderProfileTab(renderEnvironments, 'bindings');
+  } else if (activeProfileTab === 'backups') {
+    tabContent = renderProfileTab(renderEnvironments, 'backups');
   } else if (activeProfileTab === 'localization') {
     tabContent = renderLocalizationTab();
   } else if (activeProfileTab === 'usercfg') {
@@ -197,10 +202,10 @@ function renderMainContent() {
   }
 
   return `
-    <div class="profile-tabs">
-      ${tabs.map(tb => `<button class="profile-tab ${activeProfileTab === tb.key ? 'active' : ''}" data-tab="${tb.key}" data-tooltip="${tb.tooltip}" data-tooltip-pos="bottom">${tb.label}</button>`).join('')}
+    <div class="pc-tabs" role="tablist" aria-label="${escapeHtml(t('environments:tabsLabel'))}">
+      ${tabs.map(tb => `<button class="pc-tab profile-tab" role="tab" aria-selected="${activeProfileTab === tb.key}" data-tab="${tb.key}">${tb.label}</button>`).join('')}
     </div>
-    <div class="profile-tab-content">
+    <div class="profile-tab-content" role="tabpanel">
       ${tabContent}
     </div>
   `;
@@ -344,6 +349,13 @@ function attachProfilesEventListeners() {
   };
 
   // Tab navigation — use rerenderFromState() to avoid full reload + skeleton flash
+  document.querySelectorAll('[data-env-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setState({ activeProfileTab: btn.dataset.envTab });
+      rerenderFromState();
+    });
+  });
+
   document.querySelectorAll('.profile-tab').forEach(tab => {
     tab.addEventListener('click', async () => {
       setState({ activeProfileTab: tab.dataset.tab });
@@ -1173,7 +1185,7 @@ initCloseBlocker();
 /**
  * Sets the active tab and renders the page.
  * Called by the navigation when a tab is directly targeted.
- * @param {string} tab - The tab to display: 'profile', 'usercfg', 'localization', 'storage'
+ * @param {string} tab - keybinding | usercfg | backups | localization | storage | compare
  */
 export function setActiveProfileTab(tab) {
   setState({ activeProfileTab: tab });
@@ -1201,7 +1213,19 @@ export function cleanupEnvironments() {
  * only the latest render is actually displayed.
  * @param {HTMLElement} container - DOM container for the page
  */
-export async function renderEnvironments(container) {
+/** Router tab names (and former ones) → internal tab keys. */
+const TAB_ALIASES = {
+  keybinding: 'keybinding', bindings: 'keybinding',
+  graphics: 'usercfg', usercfg: 'usercfg',
+  backups: 'backups', profile: 'backups',
+  language: 'localization', localization: 'localization',
+  storage: 'storage', compare: 'compare',
+};
+
+export async function renderEnvironments(container, params = {}) {
+  if (params.tab && TAB_ALIASES[params.tab]) {
+    setState({ activeProfileTab: TAB_ALIASES[params.tab] });
+  }
   // Expose globally so non-router modules (e.g. tuning dialog after Apply)
   // can request a re-render without each having to plumb the container.
   if (typeof window !== 'undefined') {
@@ -1333,7 +1357,7 @@ export async function renderEnvironments(container) {
         if (loaded) {
           const { activeProfileTab: tab, lastRestoredBackupId: bid, completeBindingList } = getState();
           const content = document.getElementById('content');
-          if (content && tab === 'profile' && bid) {
+          if (content && tab === 'keybinding' && bid) {
             loadCompleteBindingList().then(() => {
               const { completeBindingList: bl } = getState();
               if (bl.length > 0) {

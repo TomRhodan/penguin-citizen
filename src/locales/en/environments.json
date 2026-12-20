@@ -1,13 +1,11 @@
 {
-  "title": "Environments",
-  "subtitle": "Manage Star Citizen environments, game data, and settings",
-
+  "title": "Game versions",
+  "subtitle": "Key bindings, graphics, language and backups per game version (LIVE, PTU …).",
   "hint.gotIt": "Got it",
   "hint.profilesIntro": "Profiles snapshot your Star Citizen settings (keybindings, graphics, controllers). Load a profile to edit it, then use <strong>Apply to SC</strong> to push changes to the game.",
   "hint.applyExplain": "This will copy the profile's files to your Star Citizen directory, overwriting the current settings.",
   "hint.bindingsIntro": "Changes you make here are saved to this profile only - your game files stay untouched until you click <strong>Apply to SC</strong> above.",
   "hint.devicesIntro": "These are the joysticks stored in this profile. Drag to reorder their instance numbers. Penguin Citizen matches them to your connected hardware by name.",
-
   "version.label": "Version",
   "version.noVersionsTitle": "No SC Versions Found",
   "version.noVersionsDesc": "No Star Citizen installations detected. Please set your base directory in Settings.",
@@ -27,16 +25,7 @@
   "version.copyTooltip": "Full independent copy (uses 100GB+ extra)",
   "version.move": "Move",
   "version.moveTooltip": "Moves Data.p4k from the source environment here (source becomes empty)",
-
-  "tab.profile": "Profiles",
-  "tab.usercfg": "Settings",
-  "tab.localization": "Localization",
-  "tab.storage": "Storage",
-  "tab.profileTooltip": "Save and load Star Citizen profile snapshots",
-  "tab.usercfgTooltip": "Configure graphics, performance, and quality settings",
-  "tab.localizationTooltip": "Install community translations",
-  "tab.storageTooltip": "Manage Game Data and Versions",
-
+  "tab.storage": "Disk space",
   "profile.saveTitle": "Save your Star Citizen settings as a profile",
   "profile.saveDesc": "This backs up your keybindings, graphics, and controller settings. You can edit bindings, switch between setups, and restore anytime.",
   "profile.saveCurrentSettings": "Save Current Settings",
@@ -63,14 +52,11 @@
   "profile.save": "Save",
   "profile.cancel": "Cancel",
   "profile.profileName": "Profile name",
-
   "profile.type.saved": "saved",
   "profile.type.preImport": "pre-import",
   "profile.type.autoSave": "auto-save",
   "profile.type.imported": "imported",
-
   "profile.device": "{{count}} device(s)",
-
   "import.noProfilesFound": "No profiles found for <strong>{{version}}</strong>. Import from another version?",
   "import.dismiss": "Dismiss",
   "import.dialogTitle": "Import from Version",
@@ -85,7 +71,6 @@
   "import.willSaveAs": "Will save as new profile: {{parts}}",
   "import.noFilesFound": "No files found",
   "import.confirm": "Import",
-
   "binding.title": "Keybindings",
   "binding.customizedOfTotal": "{{custom}} customized / {{total}} total",
   "binding.loadingTranslations": "Loading translations...",
@@ -112,7 +97,6 @@
   "binding.edit": "Edit",
   "binding.addAltTooltip": "Add binding for another device",
   "binding.mapped": "{{count}} mapped",
-
   "binding.editor.editTitle": "Edit Binding",
   "binding.editor.addTitle": "Add Binding",
   "binding.editor.pressKey": "Press a key, button, or move an axis",
@@ -146,10 +130,8 @@
   "notification.resetError": "Error resetting binding: {{error}}",
   "binding.editor.conflictMsg": "\"{{input}}\" is already assigned to \"{{action}}\". Assign anyway?",
   "binding.editor.conflictTitle": "Binding Conflict",
-
   "binding.removeConfirm": "Remove binding for \"{{action}}\" from your profile?",
   "binding.removeTitle": "Remove Binding",
-
   "device.title": "Joysticks",
   "device.dragToReorder": "Drag to reorder",
   "device.setAlias": "Set alias",
@@ -161,7 +143,6 @@
   "device.joystick": "Joystick",
   "device.none": "None",
   "device.unknown": "Unknown",
-
   "cfg.sectionTitle": "Settings - {{version}}",
   "cfg.unsavedChanges": "Unsaved changes",
   "cfg.apply": "Apply",
@@ -174,7 +155,6 @@
   "cfg.on": "On",
   "cfg.off": "Off",
   "cfg.custom": "Custom",
-
   "cfg.category.essential": "Essential Settings",
   "cfg.category.quality": "Graphics Quality",
   "cfg.category.shaders": "Shader Quality",
@@ -185,33 +165,26 @@
   "cfg.category.input": "Input",
   "cfg.category.advanced": "Advanced (unverified)",
   "cfg.category.advancedHint": "These settings are not officially documented and may have no effect in current Star Citizen versions.",
-
   "cfg.quality.low": "Low",
   "cfg.quality.medium": "Medium",
   "cfg.quality.high": "High",
   "cfg.quality.veryHigh": "Very High",
-
   "cfg.windowMode.windowed": "Windowed",
   "cfg.windowMode.fullscreen": "Fullscreen",
   "cfg.windowMode.borderless": "Borderless",
-
   "cfg.ssdo.off": "Off",
   "cfg.ssdo.fast": "Fast",
   "cfg.ssdo.optimized": "Optimized",
   "cfg.ssdo.reference": "Reference",
-
   "cfg.motionBlur.off": "Off",
   "cfg.motionBlur.camera": "Camera",
   "cfg.motionBlur.cameraObject": "Camera+Object",
-
   "cfg.renderer.vulkan": "Vulkan",
   "cfg.renderer.dx11": "DX11",
-
   "cfg.externalChangeDetected": "USER.cfg has been modified outside of Penguin Citizen. Overwrite anyway?",
   "cfg.externalChangeTitle": "External changes detected",
   "cfg.resetConfirm": "Reset all settings to defaults?",
   "cfg.resetTitle": "Reset USER.cfg",
-
   "localization.language": "Language",
   "localization.englishDefault": "English (default)",
   "localization.status": "Status",
@@ -250,7 +223,6 @@
   "localization.blueprintsMismatch": "The blueprint data was built for game version <strong>{{build}}</strong> but <strong>{{installed}}</strong> is installed. Markers may be incomplete.",
   "localization.blueprintsNoneForChannel": "No blueprint data has been published for {{channel}} yet.",
   "localization.blueprintsUnavailable": "Blueprint data could not be reached: {{error}}",
-
   "storage.title": "Version Storage Management",
   "storage.environment": "Environment",
   "storage.path": "Path",
@@ -281,7 +253,6 @@
   "storage.deleteButton": "Delete {{version}} Environment",
   "storage.deleteConfirm": "Are you absolutely sure you want to delete the environment {{version}}? This will permanently remove the folder and all game data.",
   "storage.deleteTitle": "Delete Environment",
-
   "dataP4k.copyTitle": "Copy Data.p4k",
   "dataP4k.fromTo": "From <strong>{{source}}</strong> to <strong>{{target}}</strong>",
   "dataP4k.size": "Size: <strong>{{size}}</strong>",
@@ -294,12 +265,10 @@
   "dataP4k.minutesEta": "~{{mins}} Min",
   "dataP4k.hoursEta": "~{{hours}}h {{mins}}m",
   "dataP4k.dropdownHeader": "Copy Data.p4k from:",
-
   "closeBlocker.copyInProgress": "Data.p4k is still being copied for {{version}}.\n\nDo you really want to close? The partially copied data will be deleted.",
   "closeBlocker.title": "Copy in Progress",
   "closeBlocker.okLabel": "Close",
   "closeBlocker.cancelLabel": "Keep Copying",
-
   "notification.migrated": "Old binding database migrated. Bindings are now managed per profile.",
   "notification.translationInstalled": "{{language}} translation installed",
   "notification.installFailed": "Installation failed: {{error}}",
@@ -373,7 +342,6 @@
   "notification.noDataP4kSource": "No version with Data.p4k found for copying",
   "notification.tuningSaved": "Tuning saved",
   "notification.tuningSaveFailed": "Failed to save tuning: {{error}}",
-
   "tuning.title": "Joystick Tuning",
   "tuning.hint": "Adjust deadzone, response curves, inversion and sensitivity for each joystick. Changes are saved to this profile only.",
   "tuning.hardware": "Hardware",
@@ -389,7 +357,6 @@
   "tuning.noDevices": "No joystick devices found in this profile.",
   "tuning.noTuning": "No tuning data configured for this device.",
   "tuning.addEntry": "Add Tuning Entry",
-
   "tuning.modeBanner.label": "MODE · auto-detected",
   "tuning.mode.flight": "Flight",
   "tuning.mode.turrets": "Turrets",
@@ -411,5 +378,14 @@
   "tuning.sync.differsDesc": "Profile values differ from SC. Apply-to-SC will overwrite SC with the profile.",
   "tuning.sync.missing": "NOT IN SC",
   "tuning.sync.missingDesc": "SC has no values for this tag yet (profile not applied).",
-  "tuning.reset": "Reset to defaults"
+  "tuning.reset": "Reset to defaults",
+  "tabsLabel": "Game version areas",
+  "tab.keybinding": "Key bindings",
+  "tab.graphics": "Graphics & performance",
+  "tab.backups": "Backups",
+  "tab.language": "Language",
+  "tab.compare": "Compare",
+  "keybinding.emptyTitle": "No backup loaded yet",
+  "keybinding.emptyText": "Key bindings are read from a backup of your game settings. Create one under “Backups” or load an existing one.",
+  "keybinding.toBackups": "Go to backups"
 }

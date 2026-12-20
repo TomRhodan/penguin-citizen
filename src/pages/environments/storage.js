@@ -217,7 +217,7 @@ export async function deleteScVersion(version, callbacks = {}) {
       setState({
         activeScVersion: null,
         lastRestoredBackupId: null,
-        activeProfileTab: 'profile',
+        activeProfileTab: 'backups',
       });
     }
 
