@@ -189,7 +189,7 @@
   "cfg.renderer.dx11": "DX11",
   "cfg.externalChangeDetected": "USER.cfg has been modified outside of Penguin Citizen. Overwrite anyway?",
   "cfg.externalChangeTitle": "External changes detected",
-  "cfg.resetConfirm": "Reset all settings to defaults?",
+  "cfg.resetConfirm": "Reset all settings to defaults? This empties USER.cfg and writes the default values into the game files right away.",
   "cfg.resetTitle": "Reset USER.cfg",
   "cfg.badgeAttributesTooltip": "Synced with Star Citizen game settings",
   "cfg.badgeCfgTooltip": "Engine setting (USER.cfg)",
