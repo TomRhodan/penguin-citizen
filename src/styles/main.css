@@ -647,7 +647,7 @@ code, kbd, samp {
 .btn-primary:not(:disabled):hover { background: var(--brass-hover); }
 .btn-primary:not(:disabled):active { background: #c8933a; }
 
-.btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger):not(.btn-secondary):not(:disabled):hover { background: var(--panel-raised); border-color: var(--steel-dim); }
+:where(.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-secondary, :disabled)):hover { background: var(--panel-raised); border-color: var(--steel-dim); }
 
 .btn-secondary {
   background: transparent;

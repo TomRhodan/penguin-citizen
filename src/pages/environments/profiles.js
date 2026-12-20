@@ -192,7 +192,7 @@ export function renderProfileTab(renderEnvironments, part = 'backups') {
         <line x1="12" y1="8" x2="12.01" y2="8"></line>
       </svg>
       <span>${t('environments:import.noProfilesFound', { version: escapeHtml(activeScVersion) })}</span>
-      <button class="btn btn-sm btn-primary" id="btn-import-banner">${t('environments:profile.importFromVersion')}</button>
+      <button class="btn btn-sm btn-secondary" id="btn-import-banner">${t('environments:profile.importFromVersion')}</button>
       <button class="btn-icon" id="btn-import-banner-dismiss" title="${t('environments:import.dismiss')}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
@@ -406,7 +406,7 @@ export async function saveProfile(renderEnvironments) {
   wrap.className = 'backup-label-input-wrap';
   wrap.innerHTML = `
     <input type="text" class="input backup-label-input" placeholder="${t('environments:profile.nameOptional')}" maxlength="60" aria-label="${t('environments:profile.profileName')}" />
-    <button class="btn btn-sm btn-primary" id="btn-backup-confirm">${t('environments:profile.save')}</button>
+    <button class="btn btn-sm btn-secondary" id="btn-backup-confirm">${t('environments:profile.save')}</button>
     <button class="btn btn-sm" id="btn-backup-cancel">${t('environments:profile.cancel')}</button>
   `;
   header.after(wrap);

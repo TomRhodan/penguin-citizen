@@ -812,8 +812,9 @@ function renderToggle(key, label, hint, checked) {
  */
 function renderBlockedToggle(key, label, hint) {
   return `
-    <label class="perf-toggle toggle-blocked" data-tooltip="${hint}" data-tooltip-pos="right">
+    <label class="perf-toggle switch toggle-blocked" data-tooltip="${hint}" data-tooltip-pos="right">
       <input type="checkbox" data-key="${key}" disabled />
+      <span class="switch-track" aria-hidden="true"></span>
       <span class="toggle-label">${label}</span>
       <span class="toggle-hint">${hint}</span>
     </label>

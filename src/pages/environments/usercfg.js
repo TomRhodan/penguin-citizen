@@ -1087,7 +1087,7 @@ export function renderUserCfgUI() {
         </h3>
         <div class="sc-section-actions">
           <span class="usercfg-unsaved" id="usercfg-unsaved" style="display:none">${t('environments:cfg.unsavedChanges')}</span>
-          <button class="btn btn-sm btn-primary" id="btn-apply-usercfg">${t('environments:cfg.apply')}</button>
+          <button class="btn btn-sm ${isFreshInstallEnv() ? 'btn-secondary' : 'btn-primary'}" id="btn-apply-usercfg">${t('environments:cfg.apply')}</button>
           <button class="btn btn-sm btn-secondary" id="btn-reset-usercfg">${t('environments:cfg.reset')}</button>
         </div>
       </div>

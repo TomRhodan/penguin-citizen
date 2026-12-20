@@ -6061,3 +6061,41 @@
   color: var(--fault);
 }
 .storage-danger-text { color: var(--steel); font-size: var(--font-sm); margin: 0 0 var(--s3); max-width: 72ch; }
+
+/* Pass 2 review: state as pin + word; remaining panels flattened. */
+.sc-settings .profile-status-ok,
+.sc-settings .profile-status-changed,
+.sc-settings .backup-dirty-badge,
+.sc-settings .usercfg-unsaved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: var(--font-sm);
+  color: var(--ivory);
+}
+.sc-settings .profile-status-ok::before,
+.sc-settings .profile-status-changed::before,
+.sc-settings .backup-dirty-badge::before,
+.sc-settings .usercfg-unsaved::before {
+  content: "";
+  width: 7px; height: 7px; border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--attention);
+}
+.sc-settings .profile-status-ok::before { background: var(--ok); }
+.sc-settings .profile-status-ok { color: var(--steel); }
+
+.sc-settings .import-banner,
+.sc-settings .usercfg-fresh-banner,
+.sc-settings .profile-changes-panel {
+  background: none;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s3) 0;
+  box-shadow: none;
+}
