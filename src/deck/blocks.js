@@ -9,16 +9,9 @@
  */
 
 import { blockIcon, iconSvg } from './icons.js';
+import { LAMPS, barFraction, effectiveStyle, instrumentView } from './instruments.js';
 
-/** Annunciator states as the catalog sends them -> lamp colour. */
-const LAMPS = {
-  NOMINAL: 'nominal',
-  OFF: 'off',
-  MINOR_ON: 'minor',
-  MINOR_FLASHING: 'minor',
-  MAJOR_ON: 'major',
-  MAJOR_FLASHING: 'major',
-};
+export { LAMPS, barFraction };
 
 /** Longest hold the server accepts. */
 export const HOLD_MAX_MS = 10000;
@@ -28,15 +21,6 @@ export function clampHold(ms) {
   const n = Math.round(Number(ms));
   if (!Number.isFinite(n)) return 1;
   return Math.min(HOLD_MAX_MS, Math.max(1, n));
-}
-
-/** Fill of a bar in 0..1, or `null` when the field is not a fraction. */
-export function barFraction(meta, value) {
-  if (!meta || typeof value !== 'number' || !Number.isFinite(value)) return null;
-  // Ratio fields arrive multiplied by 100 with unit "%" (catalog transform).
-  if (meta.unit === '%') return Math.min(1, Math.max(0, value / 100));
-  if (meta.kind === 'ratio01' && value >= 0 && value <= 1) return value;
-  return null;
 }
 
 /** A toggle's state word: `on`, `off`, `transient` (moving) or `null` (unknown). */
@@ -105,6 +89,8 @@ export function blockView(block, env) {
     pressable: main !== null,
     reason: null,
     backReason: null,
+    style: effectiveStyle(block),
+    instrument: instrumentView(block, env),
   };
 
   if (block.kind === 'value') {

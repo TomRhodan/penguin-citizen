@@ -12,17 +12,14 @@
   "deck.ui.on": "AN",
   "deck.ui.off": "AUS",
   "deck.ui.loading": "Lade Deck …",
-
   "deck.conn.connecting": "Verbinde …",
   "deck.conn.open": "Verbunden",
   "deck.conn.closed": "Verbindung getrennt – neuer Versuch …",
-
   "deck.status.off": "Telemetrie aus",
   "deck.status.waiting": "Warte auf Spiel",
   "deck.status.connected": "Spiel verbunden",
   "deck.status.stale": "Keine Daten",
   "deck.status.wrong_passphrase": "Falsche Passphrase",
-
   "deck.press.ok": "OK",
   "deck.press.not_available": "Gerade nicht verfügbar",
   "deck.press.blocked": "Gerade gesperrt",
@@ -36,16 +33,13 @@
   "deck.press.error": "Fehler",
   "deck.press.timeout": "Keine Antwort",
   "deck.press.lost": "Verbindung verloren – nicht bestätigt",
-
   "deck.disabled.offline": "Keine Verbindung zu Penguin Citizen",
   "deck.disabled.actions_off": "Aktionen sind in Penguin Citizen ausgeschaltet",
   "deck.disabled.no_game": "Das Spiel läuft nicht oder bietet keine Aktionen an",
   "deck.disabled.not_offered": "Das Spiel bietet diese Aktion gerade nicht an",
-
   "deck.wake.hint_ios": "Tipp: Zum Wachhalten die Seite über „Teilen → Zum Home-Bildschirm“ öffnen oder die Auto-Sperre ausschalten.",
   "deck.wake.hint_failed": "Der Bildschirm kann nicht wach gehalten werden – bitte die automatische Bildschirmsperre des Geräts ausschalten.",
   "deck.wake.dismiss": "Hinweis schließen",
-
   "deck.pair.title": "Dieses Gerät koppeln",
   "deck.pair.hint": "Öffne in Penguin Citizen unter Einstellungen → Cockpit „Gerät koppeln“ und gib den 6-stelligen Code ein – oder scanne den QR-Code.",
   "deck.pair.code": "Code",
@@ -61,14 +55,12 @@
   "deck.pair.error.internal": "Das Gerät konnte nicht gespeichert werden.",
   "deck.pair.error.invalid_token": "Dieses Gerät ist nicht mehr gekoppelt.",
   "deck.pair.error.unauthenticated": "Bitte zuerst koppeln.",
-
   "deck.page.pilot": "Pilot",
   "deck.page.ship": "Schiff",
   "deck.page.self": "Charakter",
   "deck.page.mine": "Bergbau",
   "deck.page.salv": "Bergung",
   "deck.page.scan": "Scannen",
-
   "deck.group.flight": "Flug",
   "deck.group.ship": "Schiff",
   "deck.group.systems": "Systeme",
@@ -81,7 +73,6 @@
   "deck.group.vitals": "Vitalwerte",
   "deck.group.environment": "Umgebung",
   "deck.group.status": "Status",
-
   "deck.short.hull": "Hülle",
   "deck.short.h2_fuel": "H₂",
   "deck.short.qt_fuel": "QT",
@@ -89,7 +80,6 @@
   "deck.short.shield_back": "H",
   "deck.short.shield_left": "L",
   "deck.short.shield_right": "R",
-
   "deck.block.ambient_radiation": "Strahlung",
   "deck.block.ann_hit": "Treffer",
   "deck.block.ann_misl": "Raketen",
@@ -175,5 +165,25 @@
   "deck.block.visor_wipe": "Visier wischen",
   "deck.block.vtol": "VTOL",
   "deck.block.wpn_gimbal": "Gimbal frei",
-  "deck.block.wpn_stagger": "Gestaffelt feuern"
+  "deck.block.wpn_stagger": "Gestaffelt feuern",
+  "deck.qt.off": "AUS",
+  "deck.qt.idle": "BEREIT",
+  "deck.qt.aligning": "AUSRICHTEN",
+  "deck.qt.traveling": "REISE",
+  "deck.qt.cooldown": "ABKÜHLEN",
+  "deck.qt.eta": "Ankunft",
+  "deck.qt.spool": "Laden",
+  "deck.qt.calib": "Kalibrieren",
+  "deck.ui.nodata": "Keine Daten",
+  "deck.mode.SCM": "SCM",
+  "deck.mode.NAVIGATION": "NAV",
+  "deck.mode.FLIGHT": "FLUG",
+  "deck.mode.COMBAT": "KAMPF",
+  "deck.mode.TURRET": "TURM",
+  "deck.mode.MISSILE": "RAKETE",
+  "deck.mode.SCANNING": "SCAN",
+  "deck.mode.MINING": "BERGBAU",
+  "deck.mode.QUANTUM_NAVIGATION": "QUANTUM",
+  "deck.mode.REFUEL": "TANKEN",
+  "deck.mode.SALVAGE": "BERGUNG"
 }

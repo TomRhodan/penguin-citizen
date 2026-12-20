@@ -12,17 +12,14 @@
   "deck.ui.on": "ON",
   "deck.ui.off": "OFF",
   "deck.ui.loading": "Loading deck …",
-
   "deck.conn.connecting": "Connecting …",
   "deck.conn.open": "Connected",
   "deck.conn.closed": "Connection lost – retrying …",
-
   "deck.status.off": "Telemetry off",
   "deck.status.waiting": "Waiting for game",
   "deck.status.connected": "Game connected",
   "deck.status.stale": "No data",
   "deck.status.wrong_passphrase": "Wrong passphrase",
-
   "deck.press.ok": "OK",
   "deck.press.not_available": "Not available now",
   "deck.press.blocked": "Blocked right now",
@@ -36,16 +33,13 @@
   "deck.press.error": "Error",
   "deck.press.timeout": "No response",
   "deck.press.lost": "Connection lost – not confirmed",
-
   "deck.disabled.offline": "Not connected to Penguin Citizen",
   "deck.disabled.actions_off": "Actions are switched off in Penguin Citizen",
   "deck.disabled.no_game": "The game is not running or offers no actions",
   "deck.disabled.not_offered": "The game does not offer this action right now",
-
   "deck.wake.hint_ios": "Tip: To keep the screen on, open this page via “Share → Add to Home Screen” or turn off Auto-Lock.",
   "deck.wake.hint_failed": "The screen cannot be kept on – please turn off the device's auto-lock.",
   "deck.wake.dismiss": "Dismiss hint",
-
   "deck.pair.title": "Pair this device",
   "deck.pair.hint": "In Penguin Citizen open Settings → Cockpit, press “Pair device” and enter the 6-character code – or scan the QR code.",
   "deck.pair.code": "Code",
@@ -61,14 +55,12 @@
   "deck.pair.error.internal": "The device could not be saved.",
   "deck.pair.error.invalid_token": "This device is no longer paired.",
   "deck.pair.error.unauthenticated": "Please pair first.",
-
   "deck.page.pilot": "Pilot",
   "deck.page.ship": "Ship",
   "deck.page.self": "Character",
   "deck.page.mine": "Mining",
   "deck.page.salv": "Salvage",
   "deck.page.scan": "Scanning",
-
   "deck.group.flight": "Flight",
   "deck.group.ship": "Ship",
   "deck.group.systems": "Systems",
@@ -81,7 +73,6 @@
   "deck.group.vitals": "Vitals",
   "deck.group.environment": "Environment",
   "deck.group.status": "Status",
-
   "deck.short.hull": "Hull",
   "deck.short.h2_fuel": "H₂",
   "deck.short.qt_fuel": "QT",
@@ -89,7 +80,6 @@
   "deck.short.shield_back": "B",
   "deck.short.shield_left": "L",
   "deck.short.shield_right": "R",
-
   "deck.block.ambient_radiation": "Radiation",
   "deck.block.ann_hit": "Hit",
   "deck.block.ann_misl": "Missile",
@@ -175,5 +165,25 @@
   "deck.block.visor_wipe": "Wipe visor",
   "deck.block.vtol": "VTOL",
   "deck.block.wpn_gimbal": "Gimbals free",
-  "deck.block.wpn_stagger": "Stagger fire"
+  "deck.block.wpn_stagger": "Stagger fire",
+  "deck.qt.off": "OFF",
+  "deck.qt.idle": "READY",
+  "deck.qt.aligning": "ALIGNING",
+  "deck.qt.traveling": "TRAVEL",
+  "deck.qt.cooldown": "COOLDOWN",
+  "deck.qt.eta": "ETA",
+  "deck.qt.spool": "Spool",
+  "deck.qt.calib": "Calibrate",
+  "deck.ui.nodata": "No data",
+  "deck.mode.SCM": "SCM",
+  "deck.mode.NAVIGATION": "NAV",
+  "deck.mode.FLIGHT": "FLIGHT",
+  "deck.mode.COMBAT": "COMBAT",
+  "deck.mode.TURRET": "TURRET",
+  "deck.mode.MISSILE": "MISSILE",
+  "deck.mode.SCANNING": "SCAN",
+  "deck.mode.MINING": "MINING",
+  "deck.mode.QUANTUM_NAVIGATION": "QUANTUM",
+  "deck.mode.REFUEL": "REFUEL",
+  "deck.mode.SALVAGE": "SALVAGE"
 }

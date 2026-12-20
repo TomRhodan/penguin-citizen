@@ -141,6 +141,9 @@ console.log(`settings card: ${settingsNeeded.size} keys present in de and en (${
 // ---------------------------------------------------------------------------
 
 const { blockView, clampHold, barFraction } = await import('../src/deck/blocks.js');
+const { STYLES, effectiveStyle, levelState, instrumentView, segmentedView, MODE_OPTIONS, QT_MODES } = await import(
+  '../src/deck/instruments.js'
+);
 const { newPressId, applyServerPage, applyManualPage, pageAfterHello, pressAccepted, REBUILD_LOCK_MS } = await import(
   '../src/deck/model.js'
 );
@@ -154,6 +157,23 @@ const hello = {
     { id: 'speed', label: 'SPD', long_label: 'Speed', unit: 'km/h', kind: 'scalar', access: { type: 'read_only' } },
     { id: 'ann_hit', label: 'HIT', long_label: 'Hit', unit: null, kind: 'enum', access: { type: 'read_only' } },
     { id: 'op', label: 'OP', long_label: 'Operator', unit: null, kind: 'enum', access: { type: 'cycle', forward: 'fwd', back: 'bck' } },
+    { id: 'shield_front', label: 'SF', long_label: 'Shield Front', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'shield_back', label: 'SB', long_label: 'Shield Back', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'shield_left', label: 'SL', long_label: 'Shield Left', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'shield_right', label: 'SR', long_label: 'Shield Right', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'hull', label: 'HULL', long_label: 'Hull', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'h2_fuel', label: 'H2', long_label: 'H2 Fuel', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'qt_fuel', label: 'QTF', long_label: 'QT Fuel', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'health', label: 'HP', long_label: 'Health', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'hunger', label: 'HUN', long_label: 'Hunger', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'qt_state', label: 'QT', long_label: 'QT State', unit: null, kind: 'enum', access: { type: 'read_only' } },
+    { id: 'qt_eta', label: 'ETA', long_label: 'QT ETA', unit: 's', kind: 'scalar', access: { type: 'read_only' } },
+    { id: 'qt_dist', label: 'DIST', long_label: 'QT Distance', unit: 'm', kind: 'scalar', access: { type: 'read_only' } },
+    { id: 'qt_dest', label: 'DEST', long_label: 'QT Destination', unit: null, kind: 'enum', access: { type: 'read_only' } },
+    { id: 'qt_spool', label: 'SPL', long_label: 'QT Spool', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'qt_calib', label: 'CAL', long_label: 'QT Calibration', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'master_mode', label: 'MM', long_label: 'Master Mode', unit: null, kind: 'enum', access: { type: 'read_only' } },
+    { id: 'operator_mode', label: 'OM', long_label: 'Operator Mode', unit: null, kind: 'enum', access: { type: 'read_only' } },
   ],
   actions: [
     { name: 'v_toggle_landing_system', category: 'c', holdable: false },
@@ -242,3 +262,104 @@ assert.equal(pressAccepted({ downAt: null, keyboard: true }, 1000, 1000 + 10), f
 assert.equal(pressAccepted({ downAt: 5, keyboard: false }, -Infinity, 10), true, 'no rebuild yet');
 
 console.log('smoke: view helpers OK');
+
+// ---------------------------------------------------------------------------
+// Instrument view models
+// ---------------------------------------------------------------------------
+
+assert.deepEqual([...STYLES].sort(), variants('src-tauri/src/deck/layout.rs', 'BlockStyle').sort(), 'STYLES = Rust BlockStyle');
+assert.deepEqual(
+  ['value', 'toggle', 'cycle', 'trigger', 'annunciator'].map((k) => effectiveStyle(block(k, {}))),
+  ['readout', 'switch', 'segmented', 'key', 'lamp'],
+);
+assert.equal(effectiveStyle(block('value', { style: 'ring' })), 'ring');
+
+assert.equal(levelState('shields', 0.29), 'normal');
+assert.equal(levelState('shields', 0.2), 'attention');
+assert.equal(levelState('hull', 0.05), 'fault');
+assert.equal(levelState('hunger', 0.05), 'neutral');
+assert.equal(levelState('hull', null), 'nodata');
+
+// shield: 2 faces sent -> only front/back drawn (ratio fields arrive as percent)
+const shieldBlock = (fields) => block('value', { field: 'shields', fields, style: 'shield' });
+const allFaces = ['shield_front', 'shield_back', 'shield_left', 'shield_right'];
+let iv = instrumentView(
+  shieldBlock(allFaces),
+  env({ values: { shields: { value: 50, text: '50 %' }, shield_front: { value: 20, text: '20 %' }, shield_back: { value: 80, text: '80 %' } } }),
+);
+assert.deepEqual(iv.faces.map((f) => [f.face, f.state]), [['front', 'attention'], ['back', 'normal']]);
+assert.equal(iv.nodata, false);
+assert.equal(iv.overall.ratio, 0.5);
+assert.equal(iv.faces[0].short, 'T(deck.short.shield_front)');
+iv = instrumentView(shieldBlock(['shield_front']), env({ values: {} }));
+assert.equal(iv.nodata, true);
+assert.equal(iv.overall.state, 'nodata');
+assert.deepEqual(iv.faces, []);
+iv = instrumentView(shieldBlock(allFaces), env({ values: { shields: { value: null, text: '—' } } }));
+assert.equal(iv.nodata, true, 'null value = no data');
+
+// readout / ring / tanks / lamps / text
+iv = instrumentView(block('value', { field: 'speed' }), env());
+assert.deepEqual([iv.text, iv.tape, iv.state], ['120.0 km/h', null, 'neutral']);
+iv = instrumentView(block('value', { field: 'speed' }), env({ values: {} }));
+assert.equal(iv.state, 'nodata');
+iv = instrumentView(block('value', { field: 'hull', style: 'ring' }), env({ values: { hull: { value: 5, text: '5 %' } } }));
+assert.deepEqual([iv.ratio, iv.state], [0.05, 'fault']);
+iv = instrumentView(block('value', { field: 'hull', style: 'ring' }), env({ values: {} }));
+assert.deepEqual([iv.ratio, iv.state], [null, 'nodata']);
+iv = instrumentView(
+  block('value', { fields: ['hull', 'h2_fuel'], style: 'tanks', label_key: 'deck.block.tanks' }),
+  env({ values: { hull: { value: 90, text: '90 %' } } }),
+);
+assert.deepEqual(iv.items.map((i) => [i.field, i.short, i.ratio, i.state]), [
+  ['hull', 'T(deck.short.hull)', 0.9, 'normal'],
+  ['h2_fuel', 'T(deck.short.h2_fuel)', null, 'nodata'],
+]);
+const tv = blockView(block('value', { fields: ['hull'], style: 'tanks', label_key: 'deck.block.tanks' }), env());
+assert.equal(tv.label, 'T(deck.block.tanks)', 'fieldless value block labels from label_key');
+assert.equal(tv.style, 'tanks');
+assert.equal(tv.instrument.items.length, 1);
+iv = instrumentView(block('value', { fields: ['ann_hit', 'gear'], style: 'lamps' }), env());
+assert.deepEqual(iv.items.map((i) => [i.field, i.label, i.lamp, i.flashing]), [
+  ['ann_hit', 'T(deck.block.ann_hit)', 'major', true],
+  ['gear', 'T(deck.block.gear)', 'unknown', false],
+]);
+assert.deepEqual(instrumentView(block('value', { field: 'speed', style: 'text' }), env()), { text: '120.0 km/h' });
+for (const k of ['toggle', 'trigger', 'annunciator']) assert.equal(instrumentView(block(k, { field: 'gear' }), env()), null);
+
+// quantum
+const q = (values) =>
+  instrumentView(block('value', { field: 'qt_state', fields: ['qt_spool', 'qt_calib', 'qt_dest', 'qt_eta', 'qt_dist'], style: 'quantum' }), env({ values }));
+const trav = { qt_state: { state: 'TRAVELING', text: 'TRAVELING' } };
+let qv = q({ ...trav, qt_eta: { value: 83, text: '83 s' }, qt_dest: { state: null, text: 'Daymar' }, qt_dist: { value: 8.39e9, text: '8.39 Gm' } });
+assert.deepEqual([qv.mode, qv.eta, qv.destination, qv.distance, qv.stateWord], ['traveling', '1:23', 'Daymar', '8.39 Gm', 'T(deck.qt.traveling)']);
+assert.equal(q({ ...trav, qt_eta: { value: 3725, text: '' } }).eta, '1:02:05');
+assert.equal(q({ ...trav, qt_eta: { value: 5, text: '' } }).eta, '0:05');
+assert.equal(q({ qt_state: { state: 'WARPING', text: 'WARPING' } }).mode, 'rest');
+assert.equal(q({ qt_state: { state: 'WARPING', text: 'WARPING' } }).stateWord, 'WARPING');
+assert.equal(q({}).mode, 'nodata');
+qv = q(trav);
+assert.deepEqual([qv.mode, qv.eta, qv.distance, qv.destination], ['traveling', null, null, null]);
+qv = q({ qt_state: { state: 'ALIGNING', text: 'ALIGNING' }, qt_spool: { value: 40, text: '40 %' } });
+assert.deepEqual([qv.mode, qv.spool, qv.calib], ['aligning', 0.4, null]);
+assert.equal(q({ qt_state: { state: 'IDLE', text: 'IDLE' } }).mode, 'rest');
+
+// segmented
+assert.deepEqual(segmentedView('master_mode', 'SCM', (k) => k).items.map((i) => i.current), [true, false]);
+assert.deepEqual(segmentedView('operator_mode', 'FLIGHT', (k) => k).items.map((i) => i.label), ['deck.mode.SALVAGE', 'deck.mode.FLIGHT', 'deck.mode.COMBAT']);
+assert.deepEqual(segmentedView('operator_mode', 'SALVAGE', (k) => k).items.map((i) => i.label), ['deck.mode.REFUEL', 'deck.mode.SALVAGE', 'deck.mode.FLIGHT']);
+assert.equal(segmentedView('operator_mode', 'INACTIVE', (k) => k).known, false);
+assert.deepEqual(segmentedView('operator_mode', null, (k) => k).items, []);
+assert.equal(segmentedView('gear', 'on', (k) => k).known, false);
+iv = instrumentView(block('trigger', { field: 'operator_mode', action: 'x', style: 'segmented' }), env({ values: { operator_mode: { state: 'INACTIVE', text: 'INACTIVE' } } }));
+assert.deepEqual([iv.known, iv.text], [false, 'INACTIVE']);
+
+// every MODE_OPTIONS / QT word has a text in de and en
+for (const dict of [de, en]) {
+  for (const o of [...MODE_OPTIONS.master_mode, ...MODE_OPTIONS.operator_mode]) assert.ok(dict[`deck.mode.${o}`], `deck.mode.${o}`);
+  for (const m of Object.keys(QT_MODES)) assert.ok(dict[`deck.qt.${m.toLowerCase()}`], `deck.qt.${m.toLowerCase()}`);
+  for (const k of ['eta', 'spool', 'calib']) assert.ok(dict[`deck.qt.${k}`], `deck.qt.${k}`);
+  assert.ok(dict['deck.ui.nodata'], 'deck.ui.nodata');
+}
+
+console.log('smoke: instrument view models OK');

@@ -1,0 +1,179 @@
+/*
+ * Penguin Citizen - Remote Deck instruments
+ * Copyright (C) 2024-2026 TomRhodan <tomrhodan@gmail.com>
+ * Licensed under GPL-3.0-or-later (see LICENSE).
+ *
+ * Pure view models of the console instruments (no DOM, no side effects): one
+ * layout block plus the live field values -> what the renderer draws.
+ */
+
+/** Block styles; must equal the Rust `BlockStyle` enum (check-deck.mjs syncs them). */
+export const STYLES = Object.freeze([
+  'readout', 'ring', 'tanks', 'shield', 'lamps', 'quantum', 'text',
+  'switch', 'segmented', 'key', 'guarded', 'lamp',
+]);
+
+/** The style of a block: its own, else the default of its kind (as Rust `effective_style`). */
+export function effectiveStyle(block) {
+  const own = block.props?.style;
+  if (own) return own;
+  switch (block.kind) {
+    case 'value': return 'readout';
+    case 'toggle': return 'switch';
+    case 'cycle': return 'segmented';
+    case 'trigger': return 'key';
+    case 'annunciator': return 'lamp';
+    default: return 'text';
+  }
+}
+
+/** Annunciator states as the catalog sends them -> lamp colour. */
+export const LAMPS = {
+  NOMINAL: 'nominal',
+  OFF: 'off',
+  MINOR_ON: 'minor',
+  MINOR_FLASHING: 'minor',
+  MAJOR_ON: 'major',
+  MAJOR_FLASHING: 'major',
+};
+
+/** Fill of a bar in 0..1, or `null` when the field is not a fraction. */
+export function barFraction(meta, value) {
+  if (!meta || typeof value !== 'number' || !Number.isFinite(value)) return null;
+  // Ratio fields arrive multiplied by 100 with unit "%" (catalog transform).
+  if (meta.unit === '%') return Math.min(1, Math.max(0, value / 100));
+  if (meta.kind === 'ratio01' && value >= 0 && value <= 1) return value;
+  return null;
+}
+
+export const THRESHOLD_FIELDS = new Set([
+  'shields', 'shield_front', 'shield_back', 'shield_left', 'shield_right',
+  'hull', 'h2_fuel', 'qt_fuel', 'health', 'oxygen',
+]);
+
+/** State of a level (ratio 0..1): `nodata` without a ratio, `neutral` for non-threshold fields. */
+export function levelState(fieldId, ratio) {
+  if (ratio == null) return 'nodata';
+  if (!THRESHOLD_FIELDS.has(fieldId)) return 'neutral';
+  if (ratio < 0.1) return 'fault';
+  if (ratio < 0.25) return 'attention';
+  return 'normal';
+}
+
+export const MODE_OPTIONS = Object.freeze({
+  master_mode: ['SCM', 'NAVIGATION'],
+  operator_mode: ['FLIGHT', 'COMBAT', 'TURRET', 'MISSILE', 'SCANNING', 'MINING', 'QUANTUM_NAVIGATION', 'REFUEL', 'SALVAGE'],
+});
+
+/** Mode selector items: all options (<= 3) or [prev, current, next]; unknown state -> not known. */
+export function segmentedView(fieldId, state, t) {
+  const options = MODE_OPTIONS[fieldId];
+  const at = options && state != null ? options.indexOf(state) : -1;
+  if (at < 0) return { known: false, items: [] };
+  const item = (o) => ({ label: t(`deck.mode.${o}`), current: o === state });
+  if (options.length <= 3) return { known: true, items: options.map(item) };
+  const n = options.length;
+  return { known: true, items: [options[(at + n - 1) % n], state, options[(at + 1) % n]].map(item) };
+}
+
+export const QT_MODES = Object.freeze({
+  OFF: 'rest', IDLE: 'rest', COOLDOWN: 'rest', ALIGNING: 'aligning', TRAVELING: 'traveling',
+});
+
+/** Seconds -> `m:ss`, or `h:mm:ss` from one hour on; `null` for a non-number. */
+function formatEta(seconds) {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return null;
+  const total = Math.round(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+function ratioOf(id, env) {
+  return barFraction(env.meta.get(id), env.values[id]?.value);
+}
+
+function level(id, env) {
+  const ratio = ratioOf(id, env);
+  const fv = env.values[id];
+  return { ratio, text: fv ? fv.text : '', state: levelState(id, ratio) };
+}
+
+const FACES = ['front', 'back', 'left', 'right'];
+
+/** Instrument view model of a block, or `null` for styles the plain `blockView` fields cover. */
+export function instrumentView(block, env) {
+  const props = block.props || {};
+  const style = effectiveStyle(block);
+  const field = props.field || null;
+  const fv = field ? env.values[field] : null;
+  switch (style) {
+    case 'readout': {
+      const tape = field ? ratioOf(field, env) : null;
+      const noData = !fv || (fv.value == null && fv.state == null);
+      return {
+        text: fv ? fv.text : '',
+        unit: env.meta.get(field)?.unit || '',
+        tape,
+        state: noData ? 'nodata' : tape == null ? 'neutral' : levelState(field, tape),
+      };
+    }
+    case 'ring':
+      return field ? level(field, env) : { ratio: null, text: '', state: 'nodata' };
+    case 'tanks':
+      return {
+        items: (props.fields || []).map((f) => ({
+          field: f, short: env.t(`deck.short.${f}`), ...level(f, env),
+        })),
+      };
+    case 'shield': {
+      const overall = field ? level(field, env) : { ratio: null, text: '', state: 'nodata' };
+      const faces = [];
+      for (const face of FACES) {
+        const id = `shield_${face}`;
+        if (!(props.fields || []).includes(id)) continue;
+        const l = level(id, env);
+        if (l.ratio == null) continue;
+        faces.push({ face, ratio: l.ratio, state: l.state, short: env.t(`deck.short.${id}`) });
+      }
+      return { overall, faces, nodata: overall.ratio == null };
+    }
+    case 'lamps':
+      return {
+        items: (props.fields || []).map((f) => {
+          const s = env.values[f]?.state || null;
+          return {
+            field: f,
+            label: env.t(`deck.block.${f}`),
+            lamp: LAMPS[s] || 'unknown',
+            flashing: typeof s === 'string' && s.endsWith('_FLASHING'),
+            text: env.values[f]?.text || '',
+          };
+        }),
+      };
+    case 'quantum': {
+      const state = fv?.state ?? null;
+      const none = { destination: null, eta: null, distance: null, spool: null, calib: null };
+      if (state == null) return { mode: 'nodata', stateWord: '', ...none };
+      const known = Object.hasOwn(QT_MODES, state);
+      const has = (id) => (env.values[id]?.text ?? '') !== '' || env.values[id]?.value != null;
+      const dest = env.values.qt_dest;
+      return {
+        mode: known ? QT_MODES[state] : 'rest',
+        stateWord: known ? env.t(`deck.qt.${state.toLowerCase()}`) : fv.text,
+        destination: dest && dest.text ? dest.text : null,
+        eta: formatEta(env.values.qt_eta?.value),
+        distance: has('qt_dist') && env.values.qt_dist.value != null ? env.values.qt_dist.text : null,
+        spool: ratioOf('qt_spool', env),
+        calib: ratioOf('qt_calib', env),
+      };
+    }
+    case 'text':
+      return { text: fv ? fv.text : '' };
+    case 'segmented':
+      return { ...segmentedView(field, fv?.state ?? null, env.t), text: fv ? fv.text : '' };
+    default:
+      return null;
+  }
+}
