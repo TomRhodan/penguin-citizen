@@ -438,3 +438,168 @@
   display: flex;
   flex-direction: column;
 }
+
+/* Setup wizard "Tablet & Cockpit einrichten" (src/pages/cockpit-wizard.js).
+   Modal frame, .wizard-body, .wizard-subtitle and the footer come from the profile wizard. */
+.cockpit-wizard {
+  max-width: 640px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.cockpit-wizard .wizard-body {
+  overflow-y: auto;
+}
+
+.cw-steps {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cw-step {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+
+.cw-step.is-current {
+  border-bottom-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.cw-step.is-done {
+  border-bottom-color: var(--success);
+}
+
+.cw-step__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+}
+
+.cw-step.is-current .cw-step__num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-primary);
+}
+
+.cw-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cw-checks,
+.cw-channels,
+.cw-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cw-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cw-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cw-check.is-ok .cw-check__icon { color: var(--success); }
+.cw-check.is-warn .cw-check__icon { color: var(--warning); }
+
+.cw-note {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.cw-note p {
+  margin: 4px 0 0;
+}
+
+.cw-list {
+  margin-top: 4px;
+  padding-left: 16px;
+  list-style: disc;
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+}
+
+.cw-channel + .cw-channel {
+  margin-top: 8px;
+}
+
+.cw-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cw-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.cw-pass__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cw-pass__value {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  word-break: break-all;
+}
+
+.cw-warn {
+  margin: 0;
+  color: var(--warning);
+}
+
+.cw-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.cw-write-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cw-firewall {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.cw-firewall p {
+  margin: 0;
+}

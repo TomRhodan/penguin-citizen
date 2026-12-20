@@ -30,11 +30,11 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { showNotification } from '../../utils/dialogs.js';
-import { escapeHtml } from '../../utils.js';
 import { logError } from '../../utils/error-handler.js';
 import { t } from '../../i18n.js';
 import { deckErrorText } from './deck-util.js';
 import { renderDeckCard } from './deck-card.js';
+import { openCockpitWizard } from '../cockpit-wizard.js';
 
 function skeletonHtml() {
   return `
@@ -58,7 +58,7 @@ function skeletonHtml() {
           </div>
         </div>
         <div class="setting-row cockpit-settings__buttons">
-          <button class="btn btn-primary" id="cockpit-setup" disabled title="${escapeHtml(t('cockpit:button.setupSoon'))}">${t('cockpit:button.setup')}</button>
+          <button class="btn btn-primary" id="cockpit-setup">${t('cockpit:button.setup')}</button>
           <button class="btn btn-secondary" id="cockpit-window">${t('cockpit:button.window')}</button>
         </div>
       </div>
@@ -113,6 +113,18 @@ export function renderCockpitTab(container, _params = {}) {
   el.link.addEventListener('click', (e) => {
     e.preventDefault();
     import('../../router.js').then(({ router }) => router.navigate('launch'));
+  });
+  el.setup.addEventListener('click', () => {
+    openCockpitWizard({
+      onDone: async () => {
+        try {
+          const state = await invoke('cockpit_get_state');
+          if (state && alive) applyState(state);
+        } catch (e) {
+          logError(e, 'settings:cockpit_get_state after wizard');
+        }
+      },
+    });
   });
   el.window.addEventListener('click', async () => {
     try {
