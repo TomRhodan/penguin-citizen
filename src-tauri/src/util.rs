@@ -270,8 +270,10 @@ pub(crate) async fn download_winetricks(tmp_dir: &std::path::Path) -> Result<std
 }
 
 /// Validates a screenshot filename to prevent path traversal.
-/// Only a plain filename (no slashes, no `..`) is accepted.
+/// Accepted are a plain filename (no slashes, no `..`) and a plain filename
+/// in the one subfolder the website uses, `handbook/`.
 fn validate_screenshot_filename(filename: &str) -> Result<(), String> {
+    let filename = filename.strip_prefix("handbook/").unwrap_or(filename);
     if filename.is_empty()
         || filename.contains('/')
         || filename.contains('\\')
@@ -993,6 +995,7 @@ mod tests {
     fn screenshot_filename_valid() {
         assert!(validate_screenshot_filename("screenshot.png").is_ok());
         assert!(validate_screenshot_filename("my-shot_01.jpg").is_ok());
+        assert!(validate_screenshot_filename("handbook/keybindings.png").is_ok());
     }
 
     #[test]
@@ -1001,6 +1004,10 @@ mod tests {
         assert!(validate_screenshot_filename("foo/bar.png").is_err());
         assert!(validate_screenshot_filename("foo\\bar.png").is_err());
         assert!(validate_screenshot_filename("").is_err());
+        assert!(validate_screenshot_filename("handbook/").is_err());
+        assert!(validate_screenshot_filename("handbook/../x.png").is_err());
+        assert!(validate_screenshot_filename("handbook/a/b.png").is_err());
+        assert!(validate_screenshot_filename("other/x.png").is_err());
     }
 
     // ── http_client ──
