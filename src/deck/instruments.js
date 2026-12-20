@@ -135,7 +135,7 @@ export function instrumentView(block, env) {
         if (!(props.fields || []).includes(id)) continue;
         const l = level(id, env);
         if (l.ratio == null) continue;
-        faces.push({ face, ratio: l.ratio, state: l.state, short: env.t(`deck.short.${id}`) });
+        faces.push({ face, ratio: l.ratio, text: l.text, state: l.state, short: env.t(`deck.short.${id}`) });
       }
       return { overall, faces, nodata: overall.ratio == null };
     }

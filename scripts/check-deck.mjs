@@ -364,3 +364,151 @@ for (const dict of [de, en]) {
 }
 
 console.log('smoke: instrument view models OK');
+
+// ---------------------------------------------------------------------------
+// Rendering (render.js) with a tiny fake DOM: every style builds its nodes
+// once; painting (20 Hz) never adds or removes nodes (Review Focus 5) and
+// never writes an inline style (CSP: only style.setProperty).
+// ---------------------------------------------------------------------------
+
+class FakeNode {
+  constructor(tag, ns = null) {
+    this.tagName = tag;
+    this.namespaceURI = ns;
+    this.children = [];
+    this.dataset = {};
+    this.attributes = {};
+    this.hidden = false;
+    this.className = '';
+    this._text = '';
+    const props = {};
+    // Frozen: `el.style.x = …` throws in strict-mode modules.
+    this.style = Object.freeze({ props, setProperty: (k, v) => { props[k] = String(v); } });
+  }
+  append(...nodes) {
+    for (const n of nodes) this.children.push(typeof n === 'string' ? Object.assign(new FakeNode('#text'), { _text: n }) : n);
+  }
+  get textContent() {
+    return this._text + this.children.map((c) => c.textContent).join('');
+  }
+  set textContent(v) {
+    this.children = [];
+    this._text = String(v);
+  }
+  setAttribute(k, v) { this.attributes[k] = String(v); }
+  getAttribute(k) { return k in this.attributes ? this.attributes[k] : null; }
+  removeAttribute(k) { delete this.attributes[k]; }
+}
+const countNodes = (n) => 1 + n.children.reduce((s, c) => s + countNodes(c), 0);
+/** Text a user can see: skips hidden HTML nodes and SVG groups with display="none". */
+const visibleText = (n) =>
+  n.hidden || n.attributes.display === 'none' ? '' : n._text + n.children.map(visibleText).join(' ');
+const allStates = (n, out = []) => {
+  if (n.dataset.state) out.push(n.dataset.state);
+  n.children.forEach((c) => allStates(c, out));
+  return out;
+};
+
+globalThis.document = {
+  createElement: (tag) => new FakeNode(tag),
+  createElementNS: (ns, tag) => new FakeNode(tag, ns),
+};
+const { buildFace, paintFace } = await import('../src/deck/render.js');
+
+const full = {
+  speed: { text: '120.0 km/h', value: 120, state: null },
+  hull: { text: '90 %', value: 90, state: null },
+  h2_fuel: { text: '8 %', value: 8, state: null },
+  qt_fuel: { text: '20 %', value: 20, state: null },
+  shields: { text: '50 %', value: 50, state: null },
+  shield_front: { text: '20 %', value: 20, state: null },
+  shield_back: { text: '80 %', value: 80, state: null },
+  shield_left: { text: '60 %', value: 60, state: null },
+  shield_right: { text: '70 %', value: 70, state: null },
+  ann_hit: { text: 'MAJOR FLASHING', value: null, state: 'MAJOR_FLASHING' },
+  qt_state: { text: 'TRAVELING', value: null, state: 'TRAVELING' },
+  qt_eta: { text: '83 s', value: 83, state: null },
+  qt_dist: { text: '8.39 Gm', value: 8.39e9, state: null },
+  qt_dest: { text: 'Daymar', value: null, state: null },
+  master_mode: { text: 'SCM', value: null, state: 'SCM' },
+  gear: { text: 'DEPLOYED', value: null, state: 'on' },
+  op: { text: 'MINING', value: null, state: 'MINING' },
+};
+const aligning = {
+  qt_state: { text: 'ALIGNING', value: null, state: 'ALIGNING' },
+  qt_spool: { text: '40 %', value: 40, state: null },
+};
+const odd = { master_mode: { text: 'NAV?', value: null, state: 'NAV?' }, gear: { text: 'DEPLOYING', value: null, state: 'on' } };
+const cases = [
+  block('value', { field: 'speed' }, 'speed'),
+  block('value', { field: 'hull', style: 'ring' }, 'hull'),
+  block('value', { fields: ['hull', 'h2_fuel', 'qt_fuel'], style: 'tanks', label_key: 'deck.block.tanks' }, 'tanks'),
+  block('value', { field: 'shields', fields: allFaces, style: 'shield' }, 'shield'),
+  block('value', { fields: ['ann_hit', 'gear'], style: 'lamps' }, 'lamps'),
+  block('value', { field: 'qt_state', fields: ['qt_spool', 'qt_calib', 'qt_dest', 'qt_eta', 'qt_dist'], style: 'quantum' }, 'qt'),
+  block('value', { field: 'qt_dest', style: 'text' }, 'dest'),
+  block('trigger', { field: 'master_mode', action: 'fwd', style: 'segmented' }, 'mm'),
+  block('cycle', { field: 'op' }, 'op'),
+  block('toggle', { field: 'gear' }, 'gear'),
+  block('trigger', { action: 'v_invoke_ping' }, 'ping'),
+  block('trigger', { action: 'v_emergency_exit', style: 'guarded' }, 'exit'),
+  block('annunciator', { field: 'ann_hit' }, 'hit'),
+];
+const covered = new Set();
+for (const b of cases) {
+  const style = effectiveStyle(b);
+  covered.add(style);
+  const face = buildFace(style, b);
+  assert.equal(face.dataset.style, style, `${style}: data-style on the face`);
+  const before = countNodes(face);
+  for (const vals of [full, {}, aligning, odd, full]) {
+    const view = blockView(b, env({ values: vals }));
+    paintFace(face, view, env().t);
+    assert.equal(countNodes(face), before, `${style}: paint must not add or remove nodes`);
+    const text = visibleText(face);
+    assert.ok(!/NaN|undefined|null/.test(text), `${style}: no NaN/undefined in "${text}"`);
+    for (const s of allStates(face)) {
+      assert.ok(['fault', 'attention', 'normal', 'neutral', 'nodata', 'on', 'off', 'transient', 'unknown'].includes(s), `${style}: state ${s}`);
+    }
+  }
+  // No data at all: the no-data word shows (instruments) and no fake number.
+  paintFace(face, blockView(b, env({ values: {} })), env().t);
+  if (['readout', 'ring', 'tanks', 'shield', 'quantum', 'text', 'switch', 'lamp'].includes(style)) {
+    assert.ok(visibleText(face).includes('T(deck.ui.nodata)'), `${style}: no-data word, got "${visibleText(face)}"`);
+  }
+  assert.ok(!/\d\s*%/.test(visibleText(face)), `${style}: no percent without data`);
+}
+assert.deepEqual([...covered].sort(), [...STYLES].sort(), 'every style is rendered');
+
+// Spot checks of what shows.
+const paintOf = (b, vals) => {
+  const face = buildFace(effectiveStyle(b), b);
+  paintFace(face, blockView(b, env({ values: vals })), env().t);
+  return face;
+};
+let face = paintOf(cases[3], { shields: full.shields, shield_front: full.shield_front, shield_back: full.shield_back });
+assert.ok(/T\(deck\.short\.shield_front\)\s*20 %/.test(visibleText(face)), 'shield face shows its short label and value');
+assert.ok(!visibleText(face).includes('T(deck.short.shield_left)'), 'faces the ship does not send are not drawn');
+assert.ok(allStates(face).includes('attention'), 'weak face in attention');
+face = paintOf(cases[3], { shield_front: full.shield_front });
+assert.ok(!visibleText(face).includes('T(deck.short.shield_front)'), 'no overall shields: the whole instrument is no-data');
+face = paintOf(cases[5], full);
+assert.ok(['Daymar', '1:23', '8.39 Gm', 'T(deck.qt.traveling)'].every((s) => visibleText(face).includes(s)), visibleText(face));
+face = paintOf(cases[5], { qt_state: full.qt_state });
+assert.ok(!/\d/.test(visibleText(face)), `traveling without ETA/distance shows no number: "${visibleText(face)}"`);
+face = paintOf(cases[5], { qt_state: { text: 'WARPING', value: null, state: 'WARPING' } });
+assert.ok(visibleText(face).includes('WARPING'), 'unknown qt_state shows its raw text');
+face = paintOf(cases[7], odd);
+assert.ok(visibleText(face).includes('NAV?'), 'unknown mode shows the field text');
+face = paintOf(cases[7], full);
+assert.ok(visibleText(face).includes('T(deck.mode.SCM)'), 'known mode shows its options');
+face = paintOf(cases[9], full);
+assert.equal(face.dataset.state, 'on');
+assert.ok(visibleText(face).includes('T(deck.ui.on)'), 'switch shows its word');
+assert.equal(paintOf(cases[11], {}).dataset.guarded, 'true');
+face = paintOf(cases[2], full);
+assert.ok(['90 %', '8 %', '20 %', 'T(deck.short.hull)'].every((s) => visibleText(face).includes(s)), visibleText(face));
+assert.deepEqual(allStates(face).sort(), ['attention', 'fault', 'normal']);
+delete globalThis.document;
+
+console.log('smoke: render faces OK');

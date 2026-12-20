@@ -10,6 +10,7 @@
 
 import { blockIcon, iconSvg } from './icons.js';
 import { LAMPS, barFraction, effectiveStyle, instrumentView } from './instruments.js';
+import { buildFace, paintFace } from './render.js';
 
 export { LAMPS, barFraction };
 
@@ -132,6 +133,9 @@ export function createBlockEl(block, handlers) {
   const el = document.createElement('div');
   el.className = `deck-block deck-block--${block.kind}`;
   el.dataset.id = block.id;
+  const style = effectiveStyle(block);
+  el.dataset.style = style;
+  if (style === 'guarded') el.dataset.guarded = 'true';
   // Placement through custom properties (CSP allows CSSOM, not style attributes).
   el.style.setProperty('--col', String(block.x + 1));
   el.style.setProperty('--row', String(block.y + 1));
@@ -148,17 +152,8 @@ export function createBlockEl(block, handlers) {
   const icon = blockIcon(block.props?.label_key);
   const iconBox = span('deck-block__icon');
   if (icon) iconBox.append(iconSvg(icon));
-  face.append(
-    iconBox,
-    span('deck-block__label'),
-    span('deck-block__value'),
-  );
-  if (block.kind === 'value') {
-    const bar = span('deck-block__bar');
-    bar.append(span('deck-block__fill'));
-    face.append(bar);
-  }
-  if (block.kind === 'annunciator') face.append(span('deck-block__lamp'));
+  // The inner face per style (render.js); label and press chrome stay here.
+  face.append(iconBox, span('deck-block__label'), buildFace(style, block));
   if (block.kind === 'trigger' && block.props?.hold) face.append(span('deck-block__ring'));
   face.append(span('deck-block__spinner'), span('deck-block__flash'));
   el.append(face);
@@ -254,20 +249,14 @@ function wirePress(el, face, block, handlers) {
 /** Updates an element from its view model and press state. */
 export function updateBlockEl(el, view, press, t) {
   const face = el.firstElementChild;
-  face.querySelector('.deck-block__label').textContent = view.label;
-  const value = face.querySelector('.deck-block__value');
-  value.textContent = view.text;
-  value.hidden = view.text === '';
+  const label = face.querySelector('.deck-block__label');
+  if (label.textContent !== view.label) label.textContent = view.label;
+  paintFace(face.querySelector('.deck-inst'), view, t);
 
   if (view.kind === 'toggle') el.dataset.state = view.state || 'unknown';
   if (view.kind === 'annunciator') {
     el.dataset.lamp = view.lamp;
     el.classList.toggle('is-flashing', view.flashing);
-  }
-  if (view.kind === 'value') {
-    const bar = face.querySelector('.deck-block__bar');
-    bar.hidden = view.bar === null;
-    if (view.bar !== null) el.style.setProperty('--fill', view.bar.toFixed(3));
   }
 
   if (view.pressable) {

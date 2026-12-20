@@ -546,6 +546,111 @@ button.deck-block__face:focus-visible {
   pointer-events: none;
 }
 
+/* ── Group frames and instrument faces (structure only; look: Task 6) ── */
+
+/* A group is a framed sub-grid; its blocks sit at --col/--row inside it. */
+.deck-group {
+  position: relative;
+  display: grid;
+  grid-column: var(--col) / span var(--w);
+  grid-row: var(--row) / span var(--h);
+  grid-template-columns: repeat(var(--w), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--h), minmax(var(--touch), 1fr));
+  gap: var(--gap);
+  min-width: 0;
+  padding: 14px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.deck-group__title {
+  position: absolute;
+  top: -0.6em;
+  left: 10px;
+  padding: 0 6px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.deck-grid.is-settling > .deck-group { animation: deck-settle 600ms ease-out; }
+
+.deck-inst {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  min-height: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.deck-inst [hidden] { display: none !important; }
+.deck-inst__num,
+.deck-inst__text,
+.deck-inst__qt-eta-num { font-size: clamp(1rem, 2.4vw, 1.7rem); line-height: 1.1; }
+.deck-inst__tape,
+.deck-inst__qt-bar,
+.deck-inst__tank-col {
+  display: block;
+  flex: 1 1 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.deck-inst__tape-fill,
+.deck-inst__qt-bar-fill,
+.deck-inst__tank-col-fill {
+  display: block;
+  width: calc(var(--ratio, 0) * 100%);
+  height: 100%;
+  background: var(--accent);
+}
+.deck-inst__ring,
+.deck-inst__shield { width: 64px; height: 64px; flex: none; }
+.deck-inst__ring-track,
+.deck-inst__face-track { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 8; }
+.deck-inst__ring-arc,
+.deck-inst__face-value { fill: none; stroke: var(--accent); stroke-width: 8; }
+.deck-inst [data-state='attention'],
+.deck-inst[data-state='attention'] { color: var(--warn); stroke: var(--warn); }
+.deck-inst [data-state='fault'],
+.deck-inst[data-state='fault'] { color: var(--bad); stroke: var(--bad); }
+.deck-inst__tank,
+.deck-inst__lamp-row,
+.deck-inst__qt-meter { display: flex; flex: 1 1 100%; align-items: center; gap: 6px; }
+.deck-inst--tanks .deck-inst__tank { flex: 1 1 0; flex-direction: column; }
+.deck-inst__lamp {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+  background: #1f2937;
+}
+[data-lamp='nominal'] > .deck-inst__lamp { background: var(--ok); }
+[data-lamp='minor'] > .deck-inst__lamp { background: var(--warn); }
+[data-lamp='major'] > .deck-inst__lamp { background: var(--bad); }
+.deck-inst__seg-item[data-current='true'] { color: var(--accent-hover); }
+.deck-inst__seg { display: flex; gap: 8px; }
+.deck-inst--switch[data-state='on'] .deck-inst__word { color: var(--ok); }
+.deck-inst--guarded .deck-inst__cover { display: block; flex: 1 1 100%; height: 4px; background: var(--bad); }
+.deck-inst__text { overflow: hidden; text-overflow: ellipsis; }
+.deck-inst__faces { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.deck-inst__face { display: inline-flex; gap: 4px; }
+.deck-inst--tanks { flex-wrap: nowrap; align-items: stretch; }
+.deck-inst--tanks .deck-inst__tank-col {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  width: 12px;
+  height: auto;
+  min-height: 40px;
+}
+.deck-inst--tanks .deck-inst__tank-col-fill { width: 100%; height: calc(var(--ratio, 0) * 100%); }
+
 /* ── Phones in portrait: two columns, the page scrolls ─────────────── */
 
 @media (orientation: portrait) and (max-width: 640px) {
@@ -575,6 +680,14 @@ button.deck-block__face:focus-visible {
     grid-row: auto;
   }
   .deck-block.is-wide { grid-column: auto / span 2; }
+  /* Groups: full-width cards in page order, their blocks in two columns. */
+  .deck-group {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(88px, auto);
+  }
 }
 
 @keyframes deck-spin { to { transform: rotate(1turn); } }
@@ -585,5 +698,7 @@ button.deck-block__face:focus-visible {
   .deck-block__face,
   .deck-block__lamp,
   .deck-block__spinner,
-  .deck-grid.is-settling > .deck-block { animation: none !important; transition: none !important; }
+  .deck-grid.is-settling > .deck-block,
+  .deck-grid.is-settling > .deck-group,
+  .deck-inst * { animation: none !important; transition: none !important; }
 }
