@@ -34,6 +34,7 @@ import { renderPlay, cleanupPlay, flushPendingSave } from './pages/play/index.js
 import { renderInstallation, cleanupInstallation } from './pages/installation.js';
 import { renderRunners, cleanupRunners } from './pages/runners.js';
 import { renderEnvironments, cleanupEnvironments } from './pages/environments/index.js';
+import { renderHelp, cleanupHelp } from './pages/help.js';
 import { renderSettings, cleanupSettings } from './pages/settings.js';
 import { renderAbout } from './pages/about.js';
 import { renderSetup } from './pages/setup.js';
@@ -49,6 +50,7 @@ const routes = {
   installation: { render: renderInstallation, cleanup: cleanupInstallation },
   versions: { render: renderEnvironments, cleanup: cleanupEnvironments },
   wine: { render: renderRunners, cleanup: cleanupRunners },
+  help: { render: renderHelp, cleanup: cleanupHelp },
   settings: { render: renderSettings, cleanup: cleanupSettings },
   about: { render: renderAbout },
 };
@@ -83,7 +85,7 @@ let currentPage = null;
  * Clears the content area and calls the appropriate render function.
  * Also updates the active state of the sidebar links.
  *
- * @param {string} page - The name of the target page (e.g. 'dashboard', 'launch').
+ * @param {string} page - The name of the target page (e.g. 'play', 'versions'; old ids are aliased).
  * @param {Object} [params] - Optional page parameters, passed to the render function
  *   (e.g. `navigate('settings', { tab: 'cockpit', section: 'devices' })`).
  */

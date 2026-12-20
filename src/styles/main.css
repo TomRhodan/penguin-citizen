@@ -853,6 +853,7 @@ select.input option {
   font-size: var(--font-md);
 }
 
+.note > .pin:first-child:empty { margin-top: 7px; }
 .note-attention { border-color: rgb(var(--attention-rgb) / 0.45); }
 .note-fault { border-color: rgb(var(--fault-rgb) / 0.5); }
 

@@ -609,3 +609,37 @@
   .pre-launch-spinner { animation: none; }
   .start-log > summary::before { transition: none; }
 }
+
+/* ───────────── Hilfe & Diagnose (pages/help.js) ───────────── */
+
+.help-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  margin: var(--s4) 0 var(--s3);
+}
+
+.help-total {
+  font-size: var(--font-sm);
+  color: var(--steel);
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+
+.help-row-actions { display: inline-flex; gap: var(--s1); }
+
+.help-list {
+  margin: 0 0 var(--s2);
+  padding-left: 1.2em;
+  color: var(--steel);
+  max-width: 68ch;
+}
+
+.help-list li { margin: 4px 0; }
+.help-list li::marker { color: var(--steel-dim); }
+
+.help-backup { align-items: center; }
+.help-backup > span:nth-child(2) { flex: 1; }
+
+.opt-main .spec-row { grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) auto; }
