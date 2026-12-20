@@ -152,7 +152,7 @@ pub fn write_game_settings_for_launch(install_path: &str, cfg: &config::AppConfi
 }
 
 /// The active profile from `config.json`: (id, name). Empty without a config.
-async fn active_profile() -> (String, String) {
+pub(crate) async fn active_profile() -> (String, String) {
     match config::load_config().await {
         Ok(Some(cfg)) => {
             let name = cfg
@@ -180,7 +180,7 @@ fn desired(settings: &DeckSettings, profile_id: &str) -> Applied {
     }
 }
 
-async fn game_running() -> bool {
+pub(crate) async fn game_running() -> bool {
     tokio::task::spawn_blocking(star_citizen_running).await.unwrap_or(false)
 }
 

@@ -22,6 +22,7 @@ pub mod session;
 
 pub mod cockpit;
 pub mod commands;
+pub mod wizard;
 pub mod net;
 
 #[cfg(test)]

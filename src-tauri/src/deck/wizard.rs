@@ -1,0 +1,286 @@
+//! Setup wizard backend: inspects the game's telemetry settings and applies
+//! the Cockpit setup (one passphrase for every channel, backups first).
+//!
+//! `cockpit_wizard_check` never writes. `cockpit_wizard_apply` refuses while
+//! Star Citizen runs and never logs the passphrase.
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager};
+
+use super::cockpit::{active_profile, apply_effective, game_running, CockpitState};
+use super::commands::{code, DeckManager};
+use crate::config;
+use crate::sc_config::profiles::backup_profile;
+use crate::telemetry::commands::demo_active;
+use crate::telemetry::game_settings::{
+    adopt_passphrase, apply_to_channel, attributes_path, channel_passphrases, disagreeing_channels, ChannelWrite,
+    GameTelemetry,
+};
+use crate::telemetry::user_cfg::list_channels;
+use crate::util::expand_tilde;
+
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PassSource {
+    /// The app already has a passphrase.
+    App,
+    /// Only the game's files have one (it would be adopted).
+    Game,
+    None,
+}
+
+/// Not `Debug`: carries the passphrase.
+#[derive(Serialize)]
+pub struct PassphraseInfo {
+    pub source: PassSource,
+    /// What "Behalten" would keep: the app's value, else the adopted one.
+    pub value: Option<String>,
+    /// Channel the value was adopted from (`source == Game`).
+    pub adopted_from: Option<String>,
+    /// Channels whose passphrase differs from `value`.
+    pub disagreeing: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct WizardCheck {
+    pub install_found: bool,
+    pub channels: Vec<String>,
+    pub game_running: bool,
+    pub passphrase: PassphraseInfo,
+    pub actions_enabled: bool,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct ChannelReport {
+    pub channel: String,
+    pub ok: bool,
+    pub backup_id: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct WizardApplyResult {
+    pub channels: Vec<ChannelReport>,
+    pub state: CockpitState,
+}
+
+/// The passphrase all channels end up with. `rotate` always generates a new
+/// one; otherwise the app's value wins, then the first channel's, then a new one.
+fn choose_passphrase(
+    app: Option<&str>,
+    found: &[(String, Option<String>)],
+    rotate: bool,
+    fresh: impl FnOnce() -> String,
+) -> String {
+    if rotate {
+        return fresh();
+    }
+    if let Some(p) = app.filter(|p| !p.is_empty()) {
+        return p.to_string();
+    }
+    adopt_passphrase(found).map(|(_, p)| p).unwrap_or_else(fresh)
+}
+
+fn fresh_passphrase() -> String {
+    uuid::Uuid::new_v4().simple().to_string()
+}
+
+/// One channel's report. `backup` is `Ok(None)` for a channel without
+/// `attributes.xml` (nothing to back up). A failed backup skips the write:
+/// `write` is only called when the backup did not fail.
+fn report_for(channel: &str, backup: Result<Option<String>, String>, write: impl FnOnce() -> ChannelWrite) -> ChannelReport {
+    let backup_id = match backup {
+        Ok(id) => id,
+        Err(e) => {
+            return ChannelReport {
+                channel: channel.to_string(),
+                ok: false,
+                backup_id: None,
+                error: Some(format!("backup failed: {e}")),
+            }
+        }
+    };
+    let w = write();
+    let error = match (&w.user_cfg, &w.attributes) {
+        (Err(e), _) => Some(format!("USER.cfg: {e}")),
+        (_, Err(e)) => Some(format!("attributes.xml: {e}")),
+        _ => None,
+    };
+    ChannelReport { channel: channel.to_string(), ok: error.is_none(), backup_id, error }
+}
+
+async fn install_path() -> Option<String> {
+    match config::load_config().await {
+        Ok(Some(cfg)) if !cfg.install_path.trim().is_empty() => Some(expand_tilde(&cfg.install_path)),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+pub async fn cockpit_wizard_check(app: AppHandle) -> Result<WizardCheck, String> {
+    let settings = app.state::<DeckManager>().settings_store().get();
+    let install = install_path().await;
+    let install_found = install.as_deref().is_some_and(|p| std::path::Path::new(p).is_dir());
+    let (channels, found) = match install.as_deref().filter(|_| install_found) {
+        Some(ip) => (list_channels(ip), channel_passphrases(ip)),
+        None => (Vec::new(), Vec::new()),
+    };
+    let app_pass = settings.passphrase.clone().filter(|p| !p.is_empty());
+    let (source, value, adopted_from) = match (&app_pass, adopt_passphrase(&found)) {
+        (Some(p), _) => (PassSource::App, Some(p.clone()), None),
+        (None, Some((ch, p))) => (PassSource::Game, Some(p), Some(ch)),
+        (None, None) => (PassSource::None, None, None),
+    };
+    let disagreeing = value.as_deref().map(|v| disagreeing_channels(&found, v)).unwrap_or_default();
+    Ok(WizardCheck {
+        install_found,
+        channels,
+        game_running: game_running().await,
+        passphrase: PassphraseInfo { source, value, adopted_from, disagreeing },
+        actions_enabled: settings.actions_enabled,
+    })
+}
+
+#[tauri::command]
+pub async fn cockpit_wizard_apply(app: AppHandle, rotate: bool, actions: bool) -> Result<WizardApplyResult, String> {
+    if demo_active() {
+        return Err(code("demo_mode", "wizard writes real game files"));
+    }
+    if game_running().await {
+        return Err(code("game_running", "wizard apply"));
+    }
+    let install = install_path().await.ok_or_else(|| code("no_install", "no install path"))?;
+    let channels = list_channels(&install);
+    if channels.is_empty() {
+        return Err(code("no_channels", &install));
+    }
+
+    let deck = app.state::<DeckManager>();
+    let found = channel_passphrases(&install);
+    let passphrase = choose_passphrase(deck.settings_store().get().passphrase.as_deref(), &found, rotate, fresh_passphrase);
+    deck.settings_store()
+        .update(|s| {
+            s.passphrase = Some(passphrase.clone());
+            s.actions_enabled = actions;
+        })
+        .map_err(|e| code("settings_save_failed", e))?;
+
+    let telemetry = GameTelemetry::On { passphrase: &passphrase, actions };
+    let mut reports = Vec::with_capacity(channels.len());
+    for channel in &channels {
+        let has_attributes = attributes_path(&install, channel).map(|p| p.is_file()).unwrap_or(false);
+        let backup = if has_attributes {
+            backup_profile(
+                install.clone(),
+                channel.clone(),
+                Some("pre-cockpit".into()),
+                Some("Vor Tablet-Einrichtung".into()),
+            )
+            .await
+            .map(|b| Some(b.id))
+        } else {
+            Ok(None)
+        };
+        let report = report_for(channel, backup, || apply_to_channel(&install, channel, &telemetry));
+        if let Some(e) = &report.error {
+            log::warn!("cockpit wizard: channel {channel} not fully written: {e}");
+        }
+        reports.push(report);
+    }
+
+    if reports.iter().any(|r| r.ok) {
+        let (profile_id, _) = active_profile().await;
+        deck.settings_store()
+            .update(|s| {
+                s.setup_done = true;
+                if !profile_id.is_empty() {
+                    s.profiles.insert(profile_id.clone(), true);
+                }
+            })
+            .map_err(|e| code("settings_save_failed", e))?;
+    }
+    log::info!(
+        "cockpit wizard: applied (rotate = {rotate}, actions = {actions}), {}/{} channel(s) ok",
+        reports.iter().filter(|r| r.ok).count(),
+        reports.len()
+    );
+    let state = apply_effective(&app).await?;
+    Ok(WizardApplyResult { channels: reports, state })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sc_config::versions::MergeOutcome;
+    use std::cell::Cell;
+
+    fn found(v: &[(&str, Option<&str>)]) -> Vec<(String, Option<String>)> {
+        v.iter().map(|(c, p)| (c.to_string(), p.map(str::to_string))).collect()
+    }
+
+    #[test]
+    fn rotate_always_fresh() {
+        let f = found(&[("LIVE", Some("live"))]);
+        assert_eq!(choose_passphrase(Some("app"), &f, true, || "new".into()), "new");
+    }
+
+    #[test]
+    fn keep_prefers_app_value() {
+        let f = found(&[("LIVE", Some("live")), ("PTU", Some("ptu"))]);
+        assert_eq!(choose_passphrase(Some("app"), &f, false, || "new".into()), "app");
+    }
+
+    #[test]
+    fn keep_adopts_live_when_app_empty() {
+        let f = found(&[("LIVE", Some("live")), ("PTU", Some("ptu"))]);
+        assert_eq!(choose_passphrase(None, &f, false, || "new".into()), "live");
+        assert_eq!(choose_passphrase(Some(""), &f, false, || "new".into()), "live");
+    }
+
+    #[test]
+    fn nothing_anywhere_generates() {
+        let f = found(&[("LIVE", None)]);
+        assert_eq!(choose_passphrase(None, &f, false, || "new".into()), "new");
+        assert_eq!(choose_passphrase(None, &[], false, || "new".into()), "new");
+    }
+
+    fn write(user_cfg: Result<(), String>, attributes: Result<MergeOutcome, String>) -> ChannelWrite {
+        ChannelWrite { channel: "LIVE".into(), user_cfg, attributes }
+    }
+
+    #[test]
+    fn failed_backup_skips_channel() {
+        let called = Cell::new(false);
+        let r = report_for("LIVE", Err("disk full".into()), || {
+            called.set(true);
+            write(Ok(()), Ok(MergeOutcome::Written))
+        });
+        assert!(!called.get(), "write must not run after a failed backup");
+        assert!(!r.ok);
+        assert_eq!(r.backup_id, None);
+        assert!(r.error.unwrap().contains("disk full"));
+    }
+
+    #[test]
+    fn user_cfg_ok_attributes_missing_is_ok() {
+        let r = report_for("LIVE", Ok(None), || write(Ok(()), Ok(MergeOutcome::Missing)));
+        assert_eq!(r, ChannelReport { channel: "LIVE".into(), ok: true, backup_id: None, error: None });
+    }
+
+    #[test]
+    fn attributes_error_is_reported() {
+        let r = report_for("LIVE", Ok(Some("2026-01-01T00-00-00".into())), || {
+            write(Ok(()), Err("unparsable".into()))
+        });
+        assert!(!r.ok);
+        assert_eq!(r.backup_id.as_deref(), Some("2026-01-01T00-00-00"));
+        assert!(r.error.unwrap().contains("unparsable"));
+    }
+
+    #[test]
+    fn user_cfg_error_is_reported() {
+        let r = report_for("PTU", Ok(None), || write(Err("ro".into()), Ok(MergeOutcome::Written)));
+        assert!(!r.ok);
+        assert!(r.error.unwrap().starts_with("USER.cfg"));
+    }
+}

@@ -600,6 +600,8 @@ pub fn run() {
                 // Remote Deck ("Tablet & Handy")
                 deck::cockpit::cockpit_get_state,
                 deck::cockpit::cockpit_set_profile_enabled,
+                deck::wizard::cockpit_wizard_check,
+                deck::wizard::cockpit_wizard_apply,
                 deck::commands::deck_get_state,
                 deck::commands::deck_set_actions_enabled,
                 deck::commands::deck_set_network,
