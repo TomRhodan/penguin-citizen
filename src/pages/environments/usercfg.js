@@ -668,9 +668,13 @@ export const DEFAULT_SETTINGS = {
  * Settings present in the JSON but not in DEFAULT_SETTINGS are ignored (we
  * can't expose them in the UI without min/max/type metadata).
  *
- * Re-generating the JSON: run `sc-watch` with `--log LabelLogs/<file>.md` (sc-watch
- * writes the `.json` next to the `.md` on Ctrl+C); copy the resulting JSON over
- * `src/data/sc-attribute-labels.json` to publish the updated labels.
+ * The names shown in the UI come from `environments:cfg.setting.*` in the
+ * locale files (see `settingLabel`); `setting.label` is only the fallback for
+ * a missing key. The English locale was filled from these SC labels. After
+ * regenerating the JSON (`sc-watch --log LabelLogs/<file>.md`, copy the
+ * resulting `.json` over `src/data/sc-attribute-labels.json`), carry changed
+ * names over into `src/locales/en/environments.json` (and German) by hand,
+ * otherwise nothing visible changes.
  */
 (function applyScLabelOverrides() {
   const attrLabels = SC_ATTRIBUTE_LABELS?.files?.['attributes.xml'] || {};

@@ -223,7 +223,9 @@ export const fixtures = {
   },
   fix_mapcount: { success: true, message: 'ok', message_key: 'mapcountOk', message_args: { value: 1048576 } },
   fix_filelimit: { success: true, message: 'ok', message_key: 'filelimitOk', message_args: { value: 524288 } },
-  fix_joystick_rules: { success: false, message: 'Authentication cancelled', message_key: 'cancelled' },
+  fix_joystick_rules: (_a, s) => (s === 'problems'
+    ? { success: false, message: 'Authentication cancelled', message_key: 'cancelled' }
+    : { success: true, message: 'Joystick udev rules installed.', message_key: 'joystickOk' }),
   check_repair_backup: (_a, s) => (s === 'problems' ? { path: '/home/pilot/Games/star-citizen_repair_backup_20261219', size_bytes: 3_400_000_000 } : null),
   delete_repair_backup: null,
 

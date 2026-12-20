@@ -118,9 +118,9 @@ pub struct FixResult {
     success: bool,
     /// English message (logs, fallback).
     message: String,
-    /// Translation key below `installation:fix.`, when the frontend can show
-    /// the message in the user's language. Absent for callers that show
-    /// `message` inside their own text (the tablet firewall fix).
+    /// Translation key below `installation:fix.result.`, when the frontend
+    /// can show the message in the user's language. Absent for plain
+    /// successes created with `FixResult::ok`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     message_key: Option<String>,
     #[serde(default, skip_serializing_if = "Map::is_empty")]

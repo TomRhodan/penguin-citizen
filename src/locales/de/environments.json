@@ -198,7 +198,7 @@
   "cfg.category.cameralead": "Kamera-Vorlauf (fortgeschritten)",
   "cfg.category.tracking": "Kopf-/Eye-Tracking (HMD · Tobii · Faceware)",
   "cfg.freshInstall.title": "Frische {{env}}-Installation erkannt",
-  "cfg.freshInstall.body": "Penguin Citizen hat in diese Spielversion noch keine Einstellungen geschrieben. Star Citizen nutzt seine eigenen Standardwerte (z. B. ist der Session-Info-QR-Code im PTU aktiv). Schreib jetzt deine Einstellungen ins Spiel, um sie zu ersetzen.",
+  "cfg.freshInstall.body": "Penguin Citizen hat in diese Spielversion noch keine Einstellungen geschrieben. Star Citizen nutzt seine eigenen Standardwerte (z. B. ist der Sitzungs-QR-Code im PTU aktiv). Schreib jetzt deine Einstellungen ins Spiel, um sie zu ersetzen.",
   "cfg.freshInstall.apply": "Ins Spiel schreiben",
   "cfg.importFromEnv.label": "Einstellungen aus einer anderen Spielversion kopieren:",
   "cfg.importFromEnv.button": "Hierher kopieren",
