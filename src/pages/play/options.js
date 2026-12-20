@@ -95,7 +95,7 @@ function waylandBlock(p) {
     monitorField = `
       <select class="input" id="opt-monitor-select" ${dis(!p.primary_monitor)}>
         ${S.monitors.map((m) => {
-    const extra = [m.resolution, m.primary ? t('launch:monitor.primary') : ''].filter(Boolean).join(', ');
+    const extra = [m.resolution, m.primary ? t('play:launch.monitor.primary') : ''].filter(Boolean).join(', ');
     return `<option value="${escapeHtml(m.name)}" ${pre === m.name ? 'selected' : ''}>${escapeHtml(m.name)}${extra ? ` (${escapeHtml(extra)})` : ''}</option>`;
   }).join('')}
       </select>`;
@@ -103,30 +103,30 @@ function waylandBlock(p) {
     monitorField = `
       <input type="text" class="input mono" id="opt-monitor-input"
         value="${escapeHtml(p.primary_monitor || '')}"
-        placeholder="${escapeHtml(t('launch:placeholder.monitorInput'))}" ${dis(!p.primary_monitor)} />
-      <span class="field-hint">${escapeHtml(t('launch:label.monitorDetectionFailed'))}</span>`;
+        placeholder="${escapeHtml(t('play:launch.placeholder.monitorInput'))}" ${dis(!p.primary_monitor)} />
+      <span class="field-hint">${escapeHtml(t('play:launch.label.monitorDetectionFailed'))}</span>`;
   }
 
   return `
     <div class="opt-block">
       <div class="opt-block-head">
-        <span class="label-caps">${escapeHtml(t('launch:section.wayland'))}</span>
-        <span class="badge badge-warn">${escapeHtml(t('launch:badge.experimental'))}</span>
+        <span class="label-caps">${escapeHtml(t('play:launch.section.wayland'))}</span>
+        <span class="badge badge-warn">${escapeHtml(t('play:launch.badge.experimental'))}</span>
       </div>
-      <p class="opt-block-intro">${escapeHtml(t('launch:desc.waylandWarning'))}</p>
-      ${fractional ? `<div class="note note-attention"><span class="pin pin-attention"></span>${escapeHtml(t('launch:tooltip.waylandFractional'))}</div>` : ''}
-      ${optRow({ key: 'wayland', label: t('launch:label.enableWayland'), help: t('launch:tooltip.wayland') }, { wayland: on }, { disabled: fractional })}
-      ${optRow({ key: 'x11_fallback', label: t('launch:label.x11Fallback'), help: t('launch:tooltip.x11Fallback') }, p, { disabled: fractional || !on })}
+      <p class="opt-block-intro">${escapeHtml(t('play:launch.desc.waylandWarning'))}</p>
+      ${fractional ? `<div class="note note-attention"><span class="pin pin-attention"></span>${escapeHtml(t('play:launch.tooltip.waylandFractional'))}</div>` : ''}
+      ${optRow({ key: 'wayland', label: t('play:launch.label.enableWayland'), help: t('play:launch.tooltip.wayland') }, { wayland: on }, { disabled: fractional })}
+      ${optRow({ key: 'x11_fallback', label: t('play:launch.label.x11Fallback'), help: t('play:launch.tooltip.x11Fallback') }, p, { disabled: fractional || !on })}
       <div class="opt-row">
         <div class="opt-text">
-          <div class="opt-label">${escapeHtml(t('launch:label.waylandMonitor'))}</div>
-          <div class="opt-help">${escapeHtml(t('launch:tooltip.waylandMonitor'))}</div>
+          <div class="opt-label">${escapeHtml(t('play:launch.label.waylandMonitor'))}</div>
+          <div class="opt-help">${escapeHtml(t('play:launch.tooltip.waylandMonitor'))}</div>
           <div class="opt-inline">
             ${monitorField}
-            <button class="btn btn-ghost btn-sm" id="opt-monitor-refresh" ${dis()}>${escapeHtml(t('launch:tooltip.monitorRefresh'))}</button>
+            <button class="btn btn-ghost btn-sm" id="opt-monitor-refresh" ${dis()}>${escapeHtml(t('play:launch.tooltip.monitorRefresh'))}</button>
           </div>
         </div>
-        ${switchHtml({ id: 'opt-monitor-enabled', checked: !!p.primary_monitor, disabled: locked(), label: t('launch:label.waylandMonitor') })}
+        ${switchHtml({ id: 'opt-monitor-enabled', checked: !!p.primary_monitor, disabled: locked(), label: t('play:launch.label.waylandMonitor') })}
       </div>
     </div>`;
 }
@@ -137,35 +137,35 @@ function gamescopeBlock(p) {
   const sub = (id, field, labelKey, helpKey) => `
     <div class="opt-row opt-row-sub${off ? ' is-disabled' : ''}">
       <div class="opt-text">
-        <div class="opt-label">${escapeHtml(t(`launch:option.${labelKey}`))}</div>
-        <div class="opt-help">${escapeHtml(t(`launch:tooltip.${helpKey}`))}</div>
+        <div class="opt-label">${escapeHtml(t(`play:launch.option.${labelKey}`))}</div>
+        <div class="opt-help">${escapeHtml(t(`play:launch.tooltip.${helpKey}`))}</div>
       </div>
-      ${switchHtml({ id, checked: !!gs[field], disabled: locked() || off, label: t(`launch:option.${labelKey}`) })}
+      ${switchHtml({ id, checked: !!gs[field], disabled: locked() || off, label: t(`play:launch.option.${labelKey}`) })}
     </div>`;
   return `
     <div class="opt-block">
       <div class="opt-block-head">
-        <span class="label-caps">${escapeHtml(t('launch:section.gamescope'))}</span>
+        <span class="label-caps">${escapeHtml(t('play:launch.section.gamescope'))}</span>
         ${S.gamescopeInstalled
-    ? `<span class="pin pin-ok">${escapeHtml(t('launch:badge.installed'))}</span>`
-    : `<span class="pin pin-idle">${escapeHtml(t('launch:badge.notInstalled'))}</span>`}
+    ? `<span class="pin pin-ok">${escapeHtml(t('play:launch.badge.installed'))}</span>`
+    : `<span class="pin pin-idle">${escapeHtml(t('play:launch.badge.notInstalled'))}</span>`}
       </div>
       <div class="opt-row${!S.gamescopeInstalled ? ' is-disabled' : ''}">
         <div class="opt-text">
-          <div class="opt-label">${escapeHtml(t('launch:option.gamescopeEnable'))}</div>
-          <div class="opt-help">${escapeHtml(t('launch:tooltip.gamescopeEnable'))}</div>
-          ${!S.gamescopeInstalled ? `<div class="opt-note">${escapeHtml(t('launch:label.gamescopeNotInstalled'))}</div>` : ''}
+          <div class="opt-label">${escapeHtml(t('play:launch.option.gamescopeEnable'))}</div>
+          <div class="opt-help">${escapeHtml(t('play:launch.tooltip.gamescopeEnable'))}</div>
+          ${!S.gamescopeInstalled ? `<div class="opt-note">${escapeHtml(t('play:launch.label.gamescopeNotInstalled'))}</div>` : ''}
         </div>
-        ${switchHtml({ id: 'gs-enabled', checked: !!gs.enabled, disabled: locked() || !S.gamescopeInstalled, label: t('launch:option.gamescopeEnable') })}
+        ${switchHtml({ id: 'gs-enabled', checked: !!gs.enabled, disabled: locked() || !S.gamescopeInstalled, label: t('play:launch.option.gamescopeEnable') })}
       </div>
       <div class="opt-row opt-row-sub${off ? ' is-disabled' : ''}">
         <div class="opt-text">
           <div class="opt-label">${escapeHtml(t('play:options.gamescopeResolution'))}</div>
           <div class="opt-inline">
-            <label class="opt-mini"><span>${escapeHtml(t('launch:label.gamescopeWidth'))}</span>
+            <label class="opt-mini"><span>${escapeHtml(t('play:launch.label.gamescopeWidth'))}</span>
               <input type="number" class="input mono" id="gs-width" value="${gs.width || ''}" placeholder="2560" ${dis(off)} /></label>
             <span class="opt-times">×</span>
-            <label class="opt-mini"><span>${escapeHtml(t('launch:label.gamescopeHeight'))}</span>
+            <label class="opt-mini"><span>${escapeHtml(t('play:launch.label.gamescopeHeight'))}</span>
               <input type="number" class="input mono" id="gs-height" value="${gs.height || ''}" placeholder="1440" ${dis(off)} /></label>
           </div>
         </div>
@@ -181,40 +181,40 @@ function vramBlock(p) {
   return `
     <div class="opt-row">
       <div class="opt-text">
-        <div class="opt-label">${escapeHtml(t('launch:label.vramLimit'))}</div>
-        <div class="opt-help">${escapeHtml(t('launch:label.vramLimitHint'))}</div>
+        <div class="opt-label">${escapeHtml(t('play:launch.label.vramLimit'))}</div>
+        <div class="opt-help">${escapeHtml(t('play:launch.label.vramLimitHint'))}</div>
         <div class="opt-inline">
           <select class="input" id="opt-vram-limit" ${dis()}>
-            <option value="">${escapeHtml(t('launch:label.vramLimitOff'))}</option>
-            ${VRAM_LIMIT_STEPS.map((s) => `<option value="${s.mb}" ${p.vram_limit_mb === s.mb ? 'selected' : ''}>${escapeHtml(t('launch:label.vramLimitStep', { vram: s.gb, limit: s.mb }))}</option>`).join('')}
+            <option value="">${escapeHtml(t('play:launch.label.vramLimitOff'))}</option>
+            ${VRAM_LIMIT_STEPS.map((s) => `<option value="${s.mb}" ${p.vram_limit_mb === s.mb ? 'selected' : ''}>${escapeHtml(t('play:launch.label.vramLimitStep', { vram: s.gb, limit: s.mb }))}</option>`).join('')}
           </select>
         </div>
       </div>
     </div>
-    ${optRow({ key: 'vram_report_limit', label: t('launch:option.vramReportLimit'), help: t('launch:tooltip.vramReportLimit') }, p, { disabled: !p.vram_limit_mb })}`;
+    ${optRow({ key: 'vram_report_limit', label: t('play:launch.option.vramReportLimit'), help: t('play:launch.tooltip.vramReportLimit') }, p, { disabled: !p.vram_limit_mb })}`;
 }
 
 function devicesBlock(p) {
   return `
     <div class="opt-fields">
       <div class="field">
-        <label for="opt-gpu-filter">${escapeHtml(t('launch:option.group.gpuSelection'))}</label>
+        <label for="opt-gpu-filter">${escapeHtml(t('play:launch.option.group.gpuSelection'))}</label>
         <select class="input" id="opt-gpu-filter" ${dis()}>
-          <option value="">${escapeHtml(t('launch:label.gpuAutomatic'))}</option>
+          <option value="">${escapeHtml(t('play:launch.label.gpuAutomatic'))}</option>
           ${S.vulkanDevices.map((d) => `<option value="${escapeHtml(d)}" ${p.gpu_device_filter === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
         </select>
-        <span class="field-hint">${escapeHtml(t('launch:label.gpuFilterHint'))}</span>
+        <span class="field-hint">${escapeHtml(t('play:launch.label.gpuFilterHint'))}</span>
       </div>
       <div class="field">
-        <label for="opt-cpu-topology">${escapeHtml(t('launch:label.cpuTopology'))}</label>
+        <label for="opt-cpu-topology">${escapeHtml(t('play:launch.label.cpuTopology'))}</label>
         <input type="text" class="input mono" id="opt-cpu-topology" value="${escapeHtml(p.wine_cpu_topology || '')}"
-          placeholder="${escapeHtml(t('launch:label.cpuTopologyPlaceholder'))}" ${dis()} />
+          placeholder="${escapeHtml(t('play:launch.label.cpuTopologyPlaceholder'))}" ${dis()} />
       </div>
       <div class="field">
-        <label for="opt-wine-lang">${escapeHtml(t('launch:label.wineLang'))}</label>
+        <label for="opt-wine-lang">${escapeHtml(t('play:launch.label.wineLang'))}</label>
         <input type="text" class="input mono" id="opt-wine-lang" value="${escapeHtml(p.wine_lang || '')}"
-          placeholder="${escapeHtml(t('launch:label.wineLangPlaceholder'))}" ${dis()} />
-        <span class="field-hint">${escapeHtml(t('launch:label.wineLangHint'))}</span>
+          placeholder="${escapeHtml(t('play:launch.label.wineLangPlaceholder'))}" ${dis()} />
+        <span class="field-hint">${escapeHtml(t('play:launch.label.wineLangHint'))}</span>
       </div>
     </div>`;
 }
@@ -229,18 +229,18 @@ function envVarsBlock(p) {
         <span class="switch-track"></span>
       </label>
       <input type="text" class="input mono env-key" data-env-index="${i}" value="${escapeHtml(v.key)}"
-        placeholder="${escapeHtml(t('launch:placeholder.envKey'))}" aria-label="${escapeHtml(t('play:options.envName'))}" ${dis()} />
+        placeholder="${escapeHtml(t('play:launch.placeholder.envKey'))}" aria-label="${escapeHtml(t('play:options.envName'))}" ${dis()} />
       <span class="env-eq">=</span>
       <input type="text" class="input mono env-value" data-env-index="${i}" value="${escapeHtml(v.value)}"
-        placeholder="${escapeHtml(t('launch:placeholder.envValue'))}" aria-label="${escapeHtml(t('play:options.envValue'))}" ${dis()} />
-      <span class="env-flag">${v.key && BUILTIN_ENV_VARS.has(v.key) ? `<span class="badge badge-warn" title="${escapeHtml(t('launch:tooltip.envVarConflict'))}">${escapeHtml(t('launch:badge.override'))}</span>` : ''}</span>
+        placeholder="${escapeHtml(t('play:launch.placeholder.envValue'))}" aria-label="${escapeHtml(t('play:options.envValue'))}" ${dis()} />
+      <span class="env-flag">${v.key && BUILTIN_ENV_VARS.has(v.key) ? `<span class="badge badge-warn" title="${escapeHtml(t('play:launch.tooltip.envVarConflict'))}">${escapeHtml(t('play:launch.badge.override'))}</span>` : ''}</span>
       <button class="btn btn-ghost btn-sm env-delete" data-env-index="${i}" ${dis()}
-        aria-label="${escapeHtml(t('launch:tooltip.removeVariable'))}" title="${escapeHtml(t('launch:tooltip.removeVariable'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        aria-label="${escapeHtml(t('play:launch.tooltip.removeVariable'))}" title="${escapeHtml(t('play:launch.tooltip.removeVariable'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>`).join('');
   return `
     <div class="opt-block">
-      <div class="opt-block-head"><span class="label-caps">${escapeHtml(t('launch:section.customEnvVars'))}</span></div>
-      <p class="opt-block-intro">${escapeHtml(t('launch:desc.customEnvHint'))}</p>
+      <div class="opt-block-head"><span class="label-caps">${escapeHtml(t('play:launch.section.customEnvVars'))}</span></div>
+      <p class="opt-block-intro">${escapeHtml(t('play:launch.desc.customEnvHint'))}</p>
       <div class="env-list">${rows}</div>
       <button class="btn btn-secondary btn-sm" id="opt-env-add" ${dis()}>${escapeHtml(t('play:options.envAdd'))}</button>
     </div>`;
@@ -253,12 +253,12 @@ function sectionHtml(sec, p) {
   if (sec.switches) {
     body += sec.switches.map((o) => {
       const missing = o.requiresTool === 'gamemode' && !S.gamemodeInstalled;
-      return optRow(o, p, { disabled: missing, note: missing ? t('launch:label.gamemodeNotInstalled') : '' });
+      return optRow(o, p, { disabled: missing, note: missing ? t('play:launch.label.gamemodeNotInstalled') : '' });
     }).join('');
   }
   if (sec.vendorBlocks) {
     const gpuLine = S.gpuName
-      ? t('launch:label.gpuDetected', { name: S.gpuName })
+      ? t('play:launch.label.gpuDetected', { name: S.gpuName })
       : t('play:options.gpuUnknown');
     body += `<p class="opt-block-intro mono">${escapeHtml(gpuLine)}</p>`;
     for (const vb of sec.vendorBlocks) {
@@ -521,7 +521,7 @@ function bindEnvVars(c) {
       const flag = input.closest('.env-row')?.querySelector('.env-flag');
       if (flag) {
         flag.innerHTML = cleaned && BUILTIN_ENV_VARS.has(cleaned)
-          ? `<span class="badge badge-warn" title="${escapeHtml(t('launch:tooltip.envVarConflict'))}">${escapeHtml(t('launch:badge.override'))}</span>`
+          ? `<span class="badge badge-warn" title="${escapeHtml(t('play:launch.tooltip.envVarConflict'))}">${escapeHtml(t('play:launch.badge.override'))}</span>`
           : '';
       }
     });

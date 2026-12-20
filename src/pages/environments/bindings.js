@@ -214,7 +214,7 @@ export function refreshBindingsInPlace() {
   if (tbody) {
     tbody.innerHTML = activeCat
       ? renderBindingRows(activeCat.bindings, activeCategoryKey, columns)
-      : `<tr><td colspan="${columns.length + 1}" class="binding-empty-row">${t('environments:binding.noCategories', 'Keine Kategorien')}</td></tr>`;
+      : `<tr><td colspan="${columns.length + 1}" class="binding-empty-row">${t('environments:binding.noCategories')}</td></tr>`;
   }
 
   // Update heading
@@ -460,7 +460,7 @@ export function renderBindingsCollapsible() {
 
   const tableBody = activeCat
     ? renderBindingRows(activeCat.bindings, activeCategoryKey, columns)
-    : `<tr><td colspan="${columns.length + 1}" class="binding-empty-row">${t('environments:binding.noCategories', 'Keine Kategorien')}</td></tr>`;
+    : `<tr><td colspan="${columns.length + 1}" class="binding-empty-row">${t('environments:binding.noCategories')}</td></tr>`;
 
   return `
     <div class="sc-section collapsible-section">
@@ -616,7 +616,7 @@ export function renderBindingRows(items, categoryKey, columns) {
   });
 
   if (filteredGroups.length === 0) {
-    return `<tr><td colspan="${columns.length + 1}" class="binding-empty-row">${t('environments:binding.noResults', 'Keine Ergebnisse')}</td></tr>`;
+    return `<tr><td colspan="${columns.length + 1}" class="binding-empty-row">${t('environments:binding.noResults')}</td></tr>`;
   }
 
   const isAxisInput = (input) => {
@@ -709,7 +709,7 @@ export function renderBindingRows(items, categoryKey, columns) {
                   data-category="${escapeHtml(categoryKey)}"
                   data-device-type="${escapeHtml(col.type)}"
                   data-target-instance="${targetInstance}"
-                  title="${t('environments:binding.clickToAssign', 'Zuweisen')}">+</button>
+                  title="${t('environments:binding.clickToAssign')}">+</button>
         `;
       }
 
@@ -864,7 +864,7 @@ export async function openBindingEditor(actionName, category, currentInput, defa
       <div class="modal-footer">
         <div class="modal-footer-left">
           ${isEdit ? `<button class="btn btn-danger" id="btn-delete-binding">${t('environments:binding.editor.deleteBtn')}</button>` : ''}
-          <button class="btn btn-secondary" id="btn-reset-binding" title="${t('environments:binding.editor.resetTooltip', 'Alle eigenen Aenderungen entfernen und Default wiederherstellen')}">${t('environments:binding.editor.resetBtn', 'Reset to Default')}</button>
+          <button class="btn btn-secondary" id="btn-reset-binding" title="${t('environments:binding.editor.resetTooltip')}">${t('environments:binding.editor.resetBtn')}</button>
         </div>
         <div class="modal-footer-actions">
           <button class="btn btn-secondary" data-action="close-binding-editor">${t('environments:binding.editor.cancelBtn')}</button>
@@ -1075,7 +1075,7 @@ export async function openBindingEditor(actionName, category, currentInput, defa
         v: s.activeScVersion, profileId: s.lastRestoredBackupId,
         actionMap: category, actionName: actionName,
       });
-      showNotification(t('environments:notification.bindingReset', 'Binding auf Default zurueckgesetzt'), 'success');
+      showNotification(t('environments:notification.bindingReset'), 'success');
       if (s.bindingEditorAction?.category) {
         window.expandedBindingCategories.add(s.bindingEditorAction.category);
       }
@@ -1256,7 +1256,7 @@ export async function openMouseBindingEditor(actionName, category, currentInput)
       </div>
       <div class="modal-footer">
         <div class="modal-footer-left">
-          <button class="btn btn-secondary" id="btn-mouse-reset">${t('environments:binding.editor.resetBtn', 'Reset to Default')}</button>
+          <button class="btn btn-secondary" id="btn-mouse-reset">${t('environments:binding.editor.resetBtn')}</button>
         </div>
         <div class="modal-footer-actions">
           <button class="btn btn-secondary" id="btn-mouse-cancel">${t('environments:binding.editor.cancelBtn', 'Cancel')}</button>

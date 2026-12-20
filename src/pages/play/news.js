@@ -50,11 +50,11 @@ const SERVER_STATES = ['operational', 'degraded', 'major_outage', 'maintenance',
 
 export function serverStateLabel(status) {
   const map = {
-    operational: 'dashboard:server.operational',
-    degraded: 'dashboard:server.degraded',
-    major_outage: 'dashboard:server.majorOutage',
-    maintenance: 'dashboard:server.maintenance',
-    unknown: 'dashboard:server.unknown',
+    operational: 'play:servers.status.operational',
+    degraded: 'play:servers.status.degraded',
+    major_outage: 'play:servers.status.majorOutage',
+    maintenance: 'play:servers.status.maintenance',
+    unknown: 'play:servers.status.unknown',
   };
   return t(map[SERVER_STATES.includes(status) ? status : 'unknown']);
 }
@@ -102,8 +102,8 @@ export function renderNewsColumn(container) {
       <div class="side-head">
         <h2 class="label-caps" id="stats-h">${escapeHtml(t('play:stats.title'))}</h2>
         <div class="seg" role="tablist" aria-label="${escapeHtml(t('play:stats.periodLabel'))}">
-          <button role="tab" class="seg-btn" data-days="7" aria-selected="${statsPeriod === 7}">${escapeHtml(t('dashboard:button.period7d'))}</button>
-          <button role="tab" class="seg-btn" data-days="30" aria-selected="${statsPeriod === 30}">${escapeHtml(t('dashboard:button.period30d'))}</button>
+          <button role="tab" class="seg-btn" data-days="7" aria-selected="${statsPeriod === 7}">${escapeHtml(t('play:stats.period7d'))}</button>
+          <button role="tab" class="seg-btn" data-days="30" aria-selected="${statsPeriod === 30}">${escapeHtml(t('play:stats.period30d'))}</button>
         </div>
       </div>
       <div id="stats-list">${skeleton(3)}</div>
@@ -147,19 +147,19 @@ async function loadNews() {
     const result = await invoke(source === 'rsi' ? 'fetch_rsi_news' : 'fetch_lug_news');
     if (!alive || source !== newsSource || !el()) return;
     if (result?.error && !result.items?.length) {
-      if (!cached) el().innerHTML = errorHtml(t(source === 'rsi' ? 'dashboard:error.couldNotLoadNews' : 'dashboard:error.couldNotLoadLugNews'), 'news');
+      if (!cached) el().innerHTML = errorHtml(t(source === 'rsi' ? 'play:news.loadFailed' : 'play:news.loadFailedLug'), 'news');
       return;
     }
     cache.set(key, { items: result.items || [] });
     renderNews(el(), result.items || []);
   } catch {
-    if (alive && !cached && el()) el().innerHTML = errorHtml(t('dashboard:error.couldNotLoadNews'), 'news');
+    if (alive && !cached && el()) el().innerHTML = errorHtml(t('play:news.loadFailed'), 'news');
   }
 }
 
 function renderNews(el, items) {
   if (!items.length) {
-    el.innerHTML = `<p class="side-empty">${escapeHtml(t('dashboard:news.noNewsAvailable'))}</p>`;
+    el.innerHTML = `<p class="side-empty">${escapeHtml(t('play:news.empty'))}</p>`;
     return;
   }
   el.innerHTML = `<ul class="news-list">${items.map((item) => `
@@ -182,8 +182,8 @@ export function renderServers() {
   const el = root?.querySelector('#servers-list');
   if (!el) return;
   if (S.servers === null) { el.innerHTML = skeleton(3); return; }
-  if (S.serversError) { el.innerHTML = errorHtml(t('dashboard:error.couldNotLoadServerStatus'), 'servers'); return; }
-  if (!S.servers.length) { el.innerHTML = `<p class="side-empty">${escapeHtml(t('dashboard:server.noStatusData'))}</p>`; return; }
+  if (S.serversError) { el.innerHTML = errorHtml(t('play:servers.loadFailed'), 'servers'); return; }
+  if (!S.servers.length) { el.innerHTML = `<p class="side-empty">${escapeHtml(t('play:servers.noData'))}</p>`; return; }
   el.innerHTML = `<div class="spec spec-compact">${S.servers.map((c) => `
     <div class="spec-row">
       <span class="spec-value">${escapeHtml(c.name)}</span>
@@ -217,7 +217,7 @@ async function loadStats() {
     if (!alive) return;
     if (result?.error || !result?.stats) {
       const el = root?.querySelector('#stats-list');
-      if (!statsCurrent && el) el.innerHTML = errorHtml(t('dashboard:error.couldNotLoadCommunityStats'), 'stats');
+      if (!statsCurrent && el) el.innerHTML = errorHtml(t('play:stats.loadFailed'), 'stats');
       return;
     }
     statsCurrent = result.stats;
@@ -233,7 +233,7 @@ async function loadStats() {
   } catch {
     if (alive && !statsCurrent) {
       const el = root?.querySelector('#stats-list');
-      if (el) el.innerHTML = errorHtml(t('dashboard:error.couldNotLoadCommunityStats'), 'stats');
+      if (el) el.innerHTML = errorHtml(t('play:stats.loadFailed'), 'stats');
     }
   }
 }
@@ -279,8 +279,8 @@ function renderStats() {
       </div>`;
   };
   el.innerHTML = `<div class="spec spec-compact">
-    ${metric('funds', 'dashboard:label.totalFunding')}
-    ${metric('fans', 'dashboard:label.starCitizens')}
-    ${metric('vehicles', 'dashboard:label.vehiclesInGame')}
+    ${metric('funds', 'play:stats.totalFunding')}
+    ${metric('fans', 'play:stats.starCitizens')}
+    ${metric('vehicles', 'play:stats.vehiclesInGame')}
   </div>`;
 }

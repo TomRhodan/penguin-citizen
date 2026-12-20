@@ -462,7 +462,7 @@ export async function openTuningEditor(actionName, category, currentInput, devic
   const { activeScVersion: v, lastRestoredBackupId: profileId, completeBindingList, config } = state;
 
   if (!v || !profileId) {
-    showNotification(t('environments:notification.noProfileLoaded', 'Kein Profil geladen'), 'error');
+    showNotification(t('environments:notification.noProfileLoaded'), 'error');
     return;
   }
 
@@ -485,7 +485,7 @@ export async function openTuningEditor(actionName, category, currentInput, devic
     const device = devices.find(d => d.instance === targetInstance && d.device_type === deviceType);
     if (!device) {
       debugLog('TUNING', 'warn', `Device not found: type=${deviceType}, instance=${targetInstance}`);
-      showNotification(t('environments:notification.deviceNotFound', 'Gerät nicht im Profil gefunden'), 'error');
+      showNotification(t('environments:notification.deviceNotFound'), 'error');
       return;
     }
 
