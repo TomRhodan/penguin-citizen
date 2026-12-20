@@ -829,7 +829,7 @@ export async function openBindingEditor(actionName, category, currentInput, defa
   const title = isEdit ? t('environments:binding.editor.editTitle') : t('environments:binding.editor.addTitle');
 
   modal.innerHTML = `
-    <div class="modal-content binding-editor-modal">
+    <div class="modal-container binding-editor-modal" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>${title}</h3>
         <button class="modal-close" data-action="close-binding-editor">
@@ -1229,7 +1229,7 @@ export async function openMouseBindingEditor(actionName, category, currentInput)
   modal.id = 'mouse-binding-editor-modal';
 
   modal.innerHTML = `
-    <div class="modal-content mouse-binding-modal">
+    <div class="modal-container mouse-binding-modal" role="dialog" aria-modal="true">
       <div class="modal-header">
         <div>
           <h3>${t('environments:binding.mouse.title', 'Mouse Binding')}</h3>

@@ -31,7 +31,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
 }
 
 .modal-header h3 {
@@ -63,14 +62,7 @@
   gap: 16px;
 }
 
-.modal-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
+.modal-footer { align-items: center; }
 
 .modal-footer-left {
   display: flex;

@@ -4765,10 +4765,8 @@
 }
 
 /* Data.p4k Copy Progress Modal */
-.data-p4k-copy-modal .modal-content {
-    min-width: 480px;
+.modal-container.data-p4k-copy-modal {
     max-width: 520px;
-    padding: 28px 32px;
 }
 
 .copy-progress-info {
@@ -6099,3 +6097,19 @@
   padding: var(--s3) 0;
   box-shadow: none;
 }
+
+/* Editor dialogs share the global modal frame; only their width differs. */
+.modal-container.binding-editor-modal { width: 100%; max-width: 560px; }
+.modal-container.mouse-binding-modal { width: fit-content; max-width: 80vw; }
+/* Mouse dialog content lines up with the header and footer. */
+.modal-container.mouse-binding-modal .mouse-binding-current {
+  margin: var(--s2) var(--s5) 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s2) 0;
+}
+.modal-container.mouse-binding-modal .mouse-binding-current-label { color: var(--steel); }
+.modal-container.mouse-binding-modal .mouse-binding-current-val { color: var(--ivory); }
+.modal-container.mouse-binding-modal .mouse-binding-columns { padding: var(--s3) var(--s5) var(--s4); }
