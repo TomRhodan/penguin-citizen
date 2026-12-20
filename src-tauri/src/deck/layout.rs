@@ -311,6 +311,8 @@ fn validate_props(block: &Block) -> Result<(), String> {
                 return Err(format!("field `{}` cannot be cycled", def.id));
             }
         }
+        // Tanks and lamps read only `fields`; every other value has one `field`.
+        BlockKind::Value if matches!(style, BlockStyle::Tanks | BlockStyle::Lamps) => {}
         BlockKind::Value | BlockKind::Annunciator => {
             field.ok_or_else(needs_field)?;
         }
@@ -651,6 +653,20 @@ mod tests {
     }
 
     #[test]
+    fn validate_allows_tanks_and_lamps_without_field() {
+        for style in [BlockStyle::Tanks, BlockStyle::Lamps] {
+            let mut b = styled(block("a", BlockKind::Value, 0, 0, None), style);
+            b.props.fields = vec!["hull".into()];
+            assert_eq!(validate(&one_page(vec![b])), Ok(()), "{style:?}");
+        }
+        let mut b = styled(block("a", BlockKind::Value, 0, 0, None), BlockStyle::Shield);
+        b.props.fields = vec!["shield_front".into()];
+        assert!(validate(&one_page(vec![b])).is_err(), "shield needs its overall field");
+        let b = block("a", BlockKind::Value, 0, 0, None);
+        assert!(validate(&one_page(vec![b])).is_err(), "readout needs a field");
+    }
+
+    #[test]
     fn validate_allows_segmented_trigger_only_on_enum_field() {
         let mut ok = block("a", BlockKind::Trigger, 0, 0, Some("operator_mode"));
         ok.props.action = Some("v_operator_mode_cycle_forward".into());
@@ -705,5 +721,172 @@ mod tests {
         assert_eq!(of(BlockKind::Cycle), BlockStyle::Segmented);
         assert_eq!(of(BlockKind::Trigger), BlockStyle::Key);
         assert_eq!(of(BlockKind::Annunciator), BlockStyle::Lamp);
+    }
+
+    /// `(id, kind, field, action, hold)` of an interactive block.
+    type Press<'a, K> = (&'a str, K, Option<&'a str>, Option<&'a str>, bool);
+
+    /// Every interactive block of the layout before the console redesign. The
+    /// redesign may move and restyle them, never change what a press does.
+    const INTERACTIVE_BEFORE: &[Press<'static, &str>] = &[
+        ("pilot.operator_mode", "trigger", Some("operator_mode"), Some("v_operator_mode_cycle_forward"), false),
+        ("pilot.master_mode", "trigger", Some("master_mode"), Some("v_master_mode_cycle"), false),
+        ("pilot.gear", "toggle", Some("gear"), None, false),
+        ("pilot.vtol", "toggle", Some("vtol"), None, false),
+        ("pilot.lights", "toggle", Some("lights"), None, false),
+        ("pilot.light_amp", "toggle", Some("light_amp"), None, false),
+        ("pilot.ifcs_coupled", "toggle", Some("ifcs_coupled"), None, false),
+        ("pilot.ifcs_cruise", "toggle", Some("ifcs_cruise"), None, false),
+        ("pilot.pwr_all", "toggle", Some("pwr_all"), None, false),
+        ("pilot.ping", "trigger", None, Some("v_invoke_ping"), true),
+        ("pilot.atc_request", "trigger", None, Some("v_atc_request"), false),
+        ("pilot.quantum_mode", "trigger", Some("qt_state"), Some("v_set_quantum_mode"), false),
+        ("pilot.emergency_exit", "trigger", None, Some("v_emergency_exit"), false),
+        ("ship.pwr_all", "toggle", Some("pwr_all"), None, false),
+        ("ship.pwr_engines", "toggle", Some("pwr_engines"), None, false),
+        ("ship.pwr_weapons", "toggle", Some("pwr_weapons"), None, false),
+        ("ship.pwr_shields", "toggle", Some("pwr_shields"), None, false),
+        ("ship.doors_open", "toggle", Some("doors_open"), None, false),
+        ("ship.doors_lock", "toggle", Some("doors_lock"), None, false),
+        ("ship.gear", "toggle", Some("gear"), None, false),
+        ("ship.vtol", "toggle", Some("vtol"), None, false),
+        ("ship.lights", "toggle", Some("lights"), None, false),
+        ("ship.light_amp", "toggle", Some("light_amp"), None, false),
+        ("ship.portlocks", "trigger", None, Some("v_toggle_all_portlocks"), false),
+        ("ship.refuel_mode", "trigger", None, Some("v_set_refuel_mode"), false),
+        ("ship.wpn_gimbal", "toggle", Some("wpn_gimbal"), None, false),
+        ("ship.wpn_stagger", "toggle", Some("wpn_stagger"), None, false),
+        ("ship.remote_turret_1", "trigger", None, Some("v_enter_remote_turret_1"), false),
+        ("ship.remote_turret_2", "trigger", None, Some("v_enter_remote_turret_2"), false),
+        ("ship.remote_turret_3", "trigger", None, Some("v_enter_remote_turret_3"), false),
+        ("ship.master_mode", "trigger", Some("master_mode"), Some("v_master_mode_cycle"), false),
+        ("ship.operator_mode", "trigger", Some("operator_mode"), Some("v_operator_mode_cycle_forward"), false),
+        ("ship.flight_ready", "trigger", None, Some("v_flightready"), false),
+        ("ship.emergency_exit", "trigger", None, Some("v_emergency_exit"), false),
+        ("self.visor_wipe", "trigger", None, Some("visor_wipe"), false),
+        ("self.mobiglas", "trigger", None, Some("mobiglas"), false),
+        ("self.starmap", "trigger", None, Some("v_starmap"), false),
+        ("self.flashlight", "trigger", None, Some("toggle_flashlight"), false),
+        ("self.helmet", "trigger", None, Some("toggleEquipHelmet"), false),
+        ("self.inventory", "trigger", None, Some("pc_pit_inventory"), false),
+        ("mine.master_mode", "trigger", Some("master_mode"), Some("v_master_mode_cycle"), false),
+        ("mine.operator_mode", "trigger", Some("operator_mode"), Some("v_operator_mode_cycle_forward"), false),
+        ("mine.consumable_1", "trigger", None, Some("v_mining_use_consumable1"), false),
+        ("mine.consumable_2", "trigger", None, Some("v_mining_use_consumable2"), false),
+        ("mine.consumable_3", "trigger", None, Some("v_mining_use_consumable3"), false),
+        ("mine.permanent_modifier", "trigger", None, Some("v_mining_use_permanent_modifier"), false),
+        ("mine.laser_type", "trigger", None, Some("v_toggle_mining_laser_type"), false),
+        ("mine.gear", "toggle", Some("gear"), None, false),
+        ("mine.jettison_volatile", "trigger", None, Some("v_jettison_volatile_cargo"), false),
+        ("mine.scan", "trigger", None, Some("v_scanning_trigger_scan"), true),
+        ("mine.ping", "trigger", None, Some("v_invoke_ping"), true),
+        ("mine.atc_request", "trigger", None, Some("v_atc_request"), false),
+        ("mine.lights", "toggle", Some("lights"), None, false),
+        ("mine.quantum_mode", "trigger", Some("qt_state"), Some("v_set_quantum_mode"), false),
+        ("salv.salvage_gimbal", "trigger", None, Some("v_salvage_toggle_gimbal_mode"), false),
+        ("salv.modifiers_left", "trigger", None, Some("v_salvage_cycle_modifiers_left"), false),
+        ("salv.modifiers_right", "trigger", None, Some("v_salvage_cycle_modifiers_right"), false),
+        ("salv.modifiers_structural", "trigger", None, Some("v_salvage_cycle_modifiers_structural"), false),
+        ("salv.focus_fracture", "trigger", None, Some("v_salvage_focus_fracture"), false),
+        ("salv.focus_disintegrate", "trigger", None, Some("v_salvage_focus_disintegrate"), false),
+        ("salv.master_mode", "trigger", Some("master_mode"), Some("v_master_mode_cycle"), false),
+        ("salv.operator_mode", "trigger", Some("operator_mode"), Some("v_operator_mode_cycle_forward"), false),
+        ("salv.beam_spacing_down", "trigger", None, Some("v_salvage_decrease_beam_spacing"), false),
+        ("salv.beam_spacing_up", "trigger", None, Some("v_salvage_increase_beam_spacing"), false),
+        ("salv.beam_spacing_axis", "trigger", None, Some("v_salvage_toggle_beam_spacing_axis"), false),
+        ("salv.gear", "toggle", Some("gear"), None, false),
+        ("salv.tractor_closer", "trigger", None, Some("tractor_beam_vehicle_decrease_distance"), false),
+        ("salv.tractor_farther", "trigger", None, Some("tractor_beam_vehicle_increase_distance"), false),
+        ("salv.ping", "trigger", None, Some("v_invoke_ping"), true),
+        ("salv.atc_request", "trigger", None, Some("v_atc_request"), false),
+        ("salv.scan", "trigger", None, Some("v_scanning_trigger_scan"), true),
+        ("salv.quantum_mode", "trigger", Some("qt_state"), Some("v_set_quantum_mode"), false),
+        ("scan.master_mode", "trigger", Some("master_mode"), Some("v_master_mode_cycle"), false),
+        ("scan.gear", "toggle", Some("gear"), None, false),
+        ("scan.vtol", "toggle", Some("vtol"), None, false),
+        ("scan.lights", "toggle", Some("lights"), None, false),
+        ("scan.light_amp", "toggle", Some("light_amp"), None, false),
+        ("scan.ifcs_coupled", "toggle", Some("ifcs_coupled"), None, false),
+        ("scan.ifcs_cruise", "toggle", Some("ifcs_cruise"), None, false),
+        ("scan.ping", "trigger", None, Some("v_invoke_ping"), true),
+        ("scan.scan", "trigger", None, Some("v_scanning_trigger_scan"), true),
+        ("scan.scan_focus_up", "trigger", None, Some("v_inc_scan_focus_level"), false),
+        ("scan.scan_focus_down", "trigger", None, Some("v_dec_scan_focus_level"), false),
+        ("scan.atc_request", "trigger", None, Some("v_atc_request"), false),
+        ("scan.operator_mode", "trigger", Some("operator_mode"), Some("v_operator_mode_cycle_forward"), false),
+    ];
+
+    #[test]
+    fn interactive_blocks_survive_redesign() {
+        let layout = default_layout();
+        let now: Vec<Press<'_, String>> = blocks(&layout)
+            .filter(|b| matches!(b.kind, BlockKind::Toggle | BlockKind::Cycle | BlockKind::Trigger))
+            .map(|b| {
+                (
+                    b.id.as_str(),
+                    format!("{:?}", b.kind).to_lowercase(),
+                    b.props.field.as_deref(),
+                    b.props.action.as_deref(),
+                    b.props.hold,
+                )
+            })
+            .collect();
+        for &(id, kind, field, action, hold) in INTERACTIVE_BEFORE {
+            let found = now.iter().find(|n| n.0 == id);
+            assert_eq!(
+                found,
+                Some(&(id, kind.to_string(), field, action, hold)),
+                "interactive block `{id}` changed or vanished"
+            );
+        }
+        for n in &now {
+            assert!(
+                INTERACTIVE_BEFORE.iter().any(|b| b.0 == n.0),
+                "new interactive block `{}`",
+                n.0
+            );
+        }
+    }
+
+    /// Every `(page, field)` the layout showed before the console redesign.
+    /// Composite instruments take over the fields of the blocks they absorb;
+    /// shield faces and `qt_*` fields may be added on top.
+    const FIELDS_BEFORE: &[(&str, &str)] = &[
+        ("PILOT", "speed"), ("PILOT", "shields"), ("PILOT", "hull"), ("PILOT", "h2_fuel"), ("PILOT", "qt_fuel"), ("PILOT", "operator_mode"), ("PILOT", "master_mode"), ("PILOT", "ann_hit"), ("PILOT", "ann_prox"), ("PILOT", "ann_shld"), ("PILOT", "ann_wpn"), ("PILOT", "ann_misl"), ("PILOT", "ann_radr"), ("PILOT", "gear"), ("PILOT", "vtol"), ("PILOT", "lights"), ("PILOT", "light_amp"), ("PILOT", "ifcs_coupled"), ("PILOT", "ifcs_cruise"), ("PILOT", "pwr_all"), ("PILOT", "qt_state"),
+        ("SHIP", "pwr_all"), ("SHIP", "pwr_engines"), ("SHIP", "pwr_weapons"), ("SHIP", "pwr_shields"), ("SHIP", "doors_open"), ("SHIP", "doors_lock"), ("SHIP", "gear"), ("SHIP", "vtol"), ("SHIP", "lights"), ("SHIP", "light_amp"), ("SHIP", "wpn_gimbal"), ("SHIP", "wpn_stagger"), ("SHIP", "master_mode"), ("SHIP", "operator_mode"), ("SHIP", "crew_role"), ("SHIP", "seat_name"), ("SHIP", "veh_name"),
+        ("SELF", "health"), ("SELF", "heart_rate"), ("SELF", "oxygen"), ("SELF", "body_temp"), ("SELF", "hunger"), ("SELF", "thirst"), ("SELF", "gravity"), ("SELF", "ambient_radiation"), ("SELF", "breathable"), ("SELF", "ext_temp"), ("SELF", "pressure"), ("SELF", "intoxication"), ("SELF", "location"), ("SELF", "jurisdiction"), ("SELF", "crime_stat"), ("SELF", "uec"), ("SELF", "armistice_zone"),
+        ("MINE", "speed"), ("MINE", "shields"), ("MINE", "hull"), ("MINE", "h2_fuel"), ("MINE", "master_mode"), ("MINE", "operator_mode"), ("MINE", "ann_hit"), ("MINE", "ann_prox"), ("MINE", "ann_shld"), ("MINE", "ann_wpn"), ("MINE", "ann_misl"), ("MINE", "ann_radr"), ("MINE", "gear"), ("MINE", "lights"), ("MINE", "qt_state"),
+        ("SALV", "ann_hit"), ("SALV", "ann_prox"), ("SALV", "ann_shld"), ("SALV", "ann_wpn"), ("SALV", "ann_misl"), ("SALV", "ann_radr"), ("SALV", "master_mode"), ("SALV", "operator_mode"), ("SALV", "gear"), ("SALV", "qt_state"),
+        ("SCAN", "speed"), ("SCAN", "shields"), ("SCAN", "hull"), ("SCAN", "h2_fuel"), ("SCAN", "qt_fuel"), ("SCAN", "master_mode"), ("SCAN", "ann_hit"), ("SCAN", "ann_prox"), ("SCAN", "ann_shld"), ("SCAN", "ann_wpn"), ("SCAN", "ann_misl"), ("SCAN", "ann_radr"), ("SCAN", "gear"), ("SCAN", "vtol"), ("SCAN", "lights"), ("SCAN", "light_amp"), ("SCAN", "ifcs_coupled"), ("SCAN", "ifcs_cruise"), ("SCAN", "operator_mode"),
+    ];
+
+    #[test]
+    fn composite_blocks_cover_absorbed_fields() {
+        let layout = default_layout();
+        for &(name, field) in FIELDS_BEFORE {
+            let page = layout.pages.iter().find(|p| p.name == name).expect("page kept");
+            let shown = page.blocks.iter().any(|b| {
+                b.props.field.as_deref() == Some(field) || b.props.fields.iter().any(|f| f == field)
+            });
+            assert!(shown, "page {name} no longer shows `{field}`");
+        }
+        // Nothing new besides the shield faces and quantum details (ruling 5).
+        const ADDED: &[&str] = &[
+            "shield_front", "shield_back", "shield_left", "shield_right",
+            "qt_spool", "qt_calib", "qt_dest", "qt_eta", "qt_dist",
+        ];
+        for page in &layout.pages {
+            for block in &page.blocks {
+                for field in block.props.field.iter().chain(&block.props.fields) {
+                    let before = FIELDS_BEFORE.iter().any(|&(p, f)| p == page.name && f == field);
+                    assert!(
+                        before || ADDED.contains(&field.as_str()),
+                        "page {}: `{}` adds field `{field}`",
+                        page.name,
+                        block.id
+                    );
+                }
+            }
+        }
     }
 }

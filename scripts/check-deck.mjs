@@ -4,7 +4,8 @@
 // 1. Every i18n key the deck needs exists in locales/de/deck.json and
 //    locales/en/deck.json: the layout's label_key/title_key, and one text per
 //    PressStatus, TelemetryStatus and AuthFailure variant (read from the Rust
-//    enums, so a new variant without a text fails here). Both files have the
+//    enums, so a new variant without a text fails here), the group titles, the
+//    row labels of lamps/tanks and the deck.short.* labels. Both files have the
 //    same keys.
 // 2. A smoke test of the pure view helpers (blocks.js, model.js) with sample
 //    protocol data. No DOM needed.
@@ -32,7 +33,14 @@ function variants(file, name) {
 const needed = new Set();
 for (const page of layout.pages) {
   needed.add(page.title_key);
-  for (const block of page.blocks) if (block.props?.label_key) needed.add(block.props.label_key);
+  for (const group of page.groups ?? []) needed.add(group.title_key);
+  for (const block of page.blocks) {
+    if (block.props?.label_key) needed.add(block.props.label_key);
+    // Lamps and tanks label each row with the field's block text.
+    if (['lamps', 'tanks'].includes(block.props?.style)) {
+      for (const f of block.props.fields ?? []) needed.add(`deck.block.${f}`);
+    }
+  }
 }
 const layoutKeys = needed.size;
 // Block labels the layout no longer uses are dead text.
@@ -51,6 +59,8 @@ for (const v of variants('src-tauri/src/deck/protocol.rs', 'AuthFailure')) neede
 for (const k of ['deck.conn.connecting', 'deck.conn.open', 'deck.conn.closed', 'deck.press.timeout', 'deck.press.lost']) needed.add(k);
 // Wake hints (wake.js reports the kind; app.js shows `deck.wake.hint_${kind}`).
 for (const k of ['deck.wake.hint_ios', 'deck.wake.hint_failed', 'deck.wake.dismiss']) needed.add(k);
+// Short labels of tank columns and shield faces (instruments build `deck.short.${field}`).
+for (const f of ['hull', 'h2_fuel', 'qt_fuel', 'shield_front', 'shield_back', 'shield_left', 'shield_right']) needed.add(`deck.short.${f}`);
 
 const problems = [];
 for (const key of needed) {
