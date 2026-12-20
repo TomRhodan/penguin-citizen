@@ -477,10 +477,10 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
   modal.id = 'data-p4k-copy-modal';
   modal.className = 'modal-overlay show';
   modal.innerHTML = `
-    <div class="modal-content data-p4k-copy-modal">
+    <div class="modal-container data-p4k-copy-modal" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>${t('environments:dataP4k.copyTitle')}</h3>
-        <button class="modal-close" id="btn-modal-close">\u00d7</button>
+        <button class="modal-close" id="btn-modal-close" aria-label="${t('common:aria.close')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
         <div class="copy-progress-info">

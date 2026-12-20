@@ -109,7 +109,7 @@
   "binding.editor.deleteBtn": "Löschen",
   "binding.editor.cancelBtn": "Abbrechen",
   "binding.editor.saveBtn": "Übernehmen",
-  "binding.mouse.title": "Maus-Binding",
+  "binding.mouse.title": "Mausbelegung",
   "binding.mouse.currentLabel": "Aktuell:",
   "binding.mouse.unbound": "nicht belegt",
   "binding.mouse.sectionAxes": "Bewegungsachsen",
