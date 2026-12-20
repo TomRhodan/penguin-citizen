@@ -3,6 +3,7 @@
 //! Kept separate from `config.json` because frontend full-config saves can
 //! overwrite fields in that file.
 
+use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
@@ -26,7 +27,7 @@ pub struct PairedDevice {
     pub last_seen: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DeckSettings {
     pub enabled: bool,
@@ -35,6 +36,31 @@ pub struct DeckSettings {
     pub bind_addr: Option<IpAddr>,
     pub public_host: Option<String>,
     pub devices: Vec<PairedDevice>,
+    /// Shared game-telemetry passphrase (same for all channels). Never logged.
+    #[serde(default)]
+    pub passphrase: Option<String>,
+    /// Cockpit switch per launch-profile id. A missing id means off.
+    #[serde(default)]
+    pub profiles: BTreeMap<String, bool>,
+    /// The setup wizard has been completed once.
+    #[serde(default)]
+    pub setup_done: bool,
+}
+
+impl std::fmt::Debug for DeckSettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeckSettings")
+            .field("enabled", &self.enabled)
+            .field("actions_enabled", &self.actions_enabled)
+            .field("port", &self.port)
+            .field("bind_addr", &self.bind_addr)
+            .field("public_host", &self.public_host)
+            .field("devices", &self.devices)
+            .field("passphrase", &self.passphrase.as_ref().map(|_| "<redacted>"))
+            .field("profiles", &self.profiles)
+            .field("setup_done", &self.setup_done)
+            .finish()
+    }
 }
 
 impl Default for DeckSettings {
@@ -46,6 +72,9 @@ impl Default for DeckSettings {
             bind_addr: None,
             public_host: None,
             devices: Vec::new(),
+            passphrase: None,
+            profiles: BTreeMap::new(),
+            setup_done: false,
         }
     }
 }
@@ -195,6 +224,9 @@ mod tests {
                 paired_at: Utc::now(),
                 last_seen: Some(Utc::now()),
             }],
+            passphrase: Some("0123456789abcdef0123456789abcdef".into()),
+            profiles: BTreeMap::from([("p1".to_string(), true), ("p2".to_string(), false)]),
+            setup_done: true,
         };
         save_to(&path, &s).unwrap();
         assert_eq!(load_from(&path), s);
@@ -269,6 +301,25 @@ mod tests {
         DeckSettingsStore::open(path.clone()).update(|s| s.port = 4100).unwrap();
         DeckSettingsStore::open(path).update(|s| s.port = 4200).unwrap();
         assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn debug_redacts_passphrase() {
+        let s = DeckSettings { passphrase: Some("topsecretpass".into()), ..DeckSettings::default() };
+        let dbg = format!("{s:?}");
+        assert!(!dbg.contains("topsecretpass"), "{dbg}");
+        assert!(dbg.contains("<redacted>"));
+        assert!(dbg.contains("port"));
+    }
+
+    #[test]
+    fn old_deck_json_without_new_fields_loads() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("deck.json");
+        std::fs::write(&path, r#"{"enabled": true, "port": 3000, "devices": []}"#).unwrap();
+        let s = load_from(&path);
+        assert!(s.enabled && s.port == 3000);
+        assert!(s.passphrase.is_none() && s.profiles.is_empty() && !s.setup_done);
     }
 
     #[test]

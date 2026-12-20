@@ -5,6 +5,7 @@ pub mod context;
 pub mod fields;
 pub mod layout;
 
+pub mod profile_switch;
 pub mod settings;
 
 #[cfg(feature = "deck-demo")]
