@@ -7,8 +7,9 @@
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
-use super::cockpit::{active_profile, apply_effective, game_running, CockpitState};
+use super::cockpit::{active_profile, apply_effective, cockpit_state, game_running, CockpitState};
 use super::commands::{code, DeckManager};
+use super::settings::DeckSettings;
 use crate::config;
 use crate::sc_config::profiles::backup_profile;
 use crate::telemetry::commands::demo_active;
@@ -62,6 +63,9 @@ pub struct ChannelReport {
 pub struct WizardApplyResult {
     pub channels: Vec<ChannelReport>,
     pub state: CockpitState,
+    /// Snake_case code when the game files were written but saving the
+    /// settings or applying them failed. The reports are still valid.
+    pub error: Option<String>,
 }
 
 /// The passphrase all channels end up with. `rotate` always generates a new
@@ -107,6 +111,28 @@ fn report_for(channel: &str, backup: Result<Option<String>, String>, write: impl
         _ => None,
     };
     ChannelReport { channel: channel.to_string(), ok: error.is_none(), backup_id, error }
+}
+
+/// Commits the wizard's result into `s` — passphrase, actions, setup_done and
+/// the active profile's switch together — but only if at least one channel was
+/// written. Returns whether anything was committed (`false`: `s` is untouched).
+fn commit_settings(
+    s: &mut DeckSettings,
+    reports: &[ChannelReport],
+    passphrase: &str,
+    actions: bool,
+    profile_id: &str,
+) -> bool {
+    if !reports.iter().any(|r| r.ok) {
+        return false;
+    }
+    s.passphrase = Some(passphrase.to_string());
+    s.actions_enabled = actions;
+    s.setup_done = true;
+    if !profile_id.is_empty() {
+        s.profiles.insert(profile_id.to_string(), true);
+    }
+    true
 }
 
 async fn install_path() -> Option<String> {
@@ -158,12 +184,10 @@ pub async fn cockpit_wizard_apply(app: AppHandle, rotate: bool, actions: bool) -
     let deck = app.state::<DeckManager>();
     let found = channel_passphrases(&install);
     let passphrase = choose_passphrase(deck.settings_store().get().passphrase.as_deref(), &found, rotate, fresh_passphrase);
-    deck.settings_store()
-        .update(|s| {
-            s.passphrase = Some(passphrase.clone());
-            s.actions_enabled = actions;
-        })
-        .map_err(|e| code("settings_save_failed", e))?;
+    // The game may have started while we read files: check again before any write.
+    if game_running().await {
+        return Err(code("game_running", "wizard apply, game started meanwhile"));
+    }
 
     let telemetry = GameTelemetry::On { passphrase: &passphrase, actions };
     let mut reports = Vec::with_capacity(channels.len());
@@ -188,24 +212,27 @@ pub async fn cockpit_wizard_apply(app: AppHandle, rotate: bool, actions: bool) -
         reports.push(report);
     }
 
-    if reports.iter().any(|r| r.ok) {
-        let (profile_id, _) = active_profile().await;
-        deck.settings_store()
-            .update(|s| {
-                s.setup_done = true;
-                if !profile_id.is_empty() {
-                    s.profiles.insert(profile_id.clone(), true);
-                }
-            })
-            .map_err(|e| code("settings_save_failed", e))?;
+    // Persist only after game files were written, so deck.json never holds a
+    // passphrase the game doesn't know.
+    let (profile_id, _) = active_profile().await;
+    let store = deck.settings_store();
+    let mut error = None;
+    if commit_settings(&mut store.get(), &reports, &passphrase, actions, &profile_id) {
+        match store.update(|s| commit_settings(s, &reports, &passphrase, actions, &profile_id)) {
+            Ok(_) => match apply_effective(&app).await {
+                Ok(_) => {}
+                Err(e) => error = Some(code("apply_failed", e)),
+            },
+            Err(e) => error = Some(code("settings_save_failed", e)),
+        }
     }
     log::info!(
         "cockpit wizard: applied (rotate = {rotate}, actions = {actions}), {}/{} channel(s) ok",
         reports.iter().filter(|r| r.ok).count(),
         reports.len()
     );
-    let state = apply_effective(&app).await?;
-    Ok(WizardApplyResult { channels: reports, state })
+    let state = cockpit_state(&app).await?;
+    Ok(WizardApplyResult { channels: reports, state, error })
 }
 
 #[cfg(test)]
@@ -275,6 +302,28 @@ mod tests {
         assert!(!r.ok);
         assert_eq!(r.backup_id.as_deref(), Some("2026-01-01T00-00-00"));
         assert!(r.error.unwrap().contains("unparsable"));
+    }
+
+    fn rep(ok: bool) -> ChannelReport {
+        ChannelReport { channel: "LIVE".into(), ok, backup_id: None, error: None }
+    }
+
+    #[test]
+    fn all_channels_failed_leaves_settings_untouched() {
+        let mut s = DeckSettings::default();
+        let before = s.clone();
+        assert!(!commit_settings(&mut s, &[rep(false), rep(false)], "pw", true, "p1"));
+        assert!(!commit_settings(&mut s, &[], "pw", true, "p1"));
+        assert!(s == before);
+    }
+
+    #[test]
+    fn one_channel_ok_commits_all_fields_together() {
+        let mut s = DeckSettings::default();
+        assert!(commit_settings(&mut s, &[rep(false), rep(true)], "pw", true, "p1"));
+        assert_eq!(s.passphrase.as_deref(), Some("pw"));
+        assert!(s.actions_enabled && s.setup_done);
+        assert_eq!(s.profiles.get("p1"), Some(&true));
     }
 
     #[test]
