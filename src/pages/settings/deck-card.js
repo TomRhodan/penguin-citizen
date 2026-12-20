@@ -66,7 +66,7 @@ function formatTime(rfc3339) {
 /** Skeleton: static translations only. */
 function skeletonHtml() {
   return `
-    <div class="card deck-settings">
+    <div class="card ruled deck-settings">
       <h3>${t(k('title'))}</h3>
       <p class="setting-hint">${t(k('description'))}</p>
       <div class="settings-group">
@@ -91,7 +91,7 @@ function skeletonHtml() {
           <div class="deck-settings-cmd">
             <code id="deck-firewall-cmd"></code>
             <button class="btn btn-secondary btn-sm" id="deck-firewall-copy">${t(k('copy'))}</button>
-            <button class="btn btn-primary btn-sm" id="deck-firewall-open" hidden>${t(k('firewall.open'))}</button>
+            <button class="btn btn-secondary btn-sm" id="deck-firewall-open" hidden>${t(k('firewall.open'))}</button>
           </div>
         </div>
 

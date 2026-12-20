@@ -38,7 +38,7 @@ import { openCockpitWizard } from '../cockpit-wizard.js';
 
 function skeletonHtml() {
   return `
-    <div class="card cockpit-settings">
+    <div class="card ruled cockpit-settings">
       <h3>${t('settings:section.telemetry')}</h3>
       <p class="setting-hint">${t('settings:telemetry.description')}</p>
       <p class="setting-hint">${t('settings:telemetry.limitations')}</p>
@@ -58,8 +58,8 @@ function skeletonHtml() {
           </div>
         </div>
         <div class="setting-row cockpit-settings__buttons">
-          <button class="btn btn-primary" id="cockpit-setup">${t('cockpit:button.setup')}</button>
-          <button class="btn btn-secondary" id="cockpit-window">${t('cockpit:button.window')}</button>
+          <button class="btn btn-secondary" id="cockpit-setup">${t('cockpit:button.setup')}</button>
+          <button class="btn btn-ghost" id="cockpit-window">${t('cockpit:button.window')}</button>
         </div>
       </div>
     </div>

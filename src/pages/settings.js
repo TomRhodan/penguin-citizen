@@ -152,7 +152,8 @@ function renderAppSettings() {
 
   return `
     <!-- Path settings: Base directory and derived SC path -->
-    <div class="card">
+    <p class="settings-lead">${t('settings:appLead')}</p>
+    <div class="card ruled">
       <h3>${t('settings:section.paths')}</h3>
       <div class="settings-group">
         <div class="setting-row">
@@ -161,18 +162,19 @@ function renderAppSettings() {
             <input type="text" class="input" id="setting-install-path" value="${escapeHtml(basePath)}" placeholder="${t('settings:label.baseDirPlaceholder')}" aria-label="${t('settings:label.baseDir')}" />
             <button class="btn btn-secondary" id="btn-browse-path">${t('settings:button.browse')}</button>
           </div>
+          <p class="setting-error" id="install-path-error" role="alert" hidden></p>
         </div>
         <!-- Automatically calculated path to the Star Citizen directory within the Wine prefix -->
         <div class="setting-row">
           <label class="setting-label">${t('settings:label.starCitizen')}</label>
           <div class="setting-input">
-            <input type="text" class="input" id="setting-wine-prefix" value="${escapeHtml(basePath)}/drive_c/Program Files/Roberts Space Industries/StarCitizen" readonly aria-label="Star Citizen install path" />
+            <input type="text" class="input" id="setting-wine-prefix" value="${escapeHtml(basePath)}/drive_c/Program Files/Roberts Space Industries/StarCitizen" readonly aria-label="${t('settings:label.starCitizen')}" />
           </div>
         </div>
       </div>
     </div>
     <!-- Application settings: Log level and GitHub token -->
-    <div class="card">
+    <div class="card ruled">
       <h3>${t('settings:section.application')}</h3>
       <div class="settings-group">
         <!-- Log level selection controls the verbosity of log output -->
@@ -229,7 +231,7 @@ function renderAppSettings() {
                 <!-- No token present: Input field for saving a new token -->
                 <div class="token-input-row">
                   <input type="password" class="input" id="token-input" placeholder="${t('settings:token.placeholder')}" autocomplete="off" aria-label="${t('settings:label.githubToken')}" />
-                  <button class="btn btn-primary btn-sm" id="btn-token-save">${t('settings:token.save')}</button>
+                  <button class="btn btn-secondary btn-sm" id="btn-token-save">${t('settings:token.save')}</button>
                 </div>
                 <p class="setting-hint">${t('settings:label.githubTokenHint')}</p>
               `}
@@ -238,13 +240,9 @@ function renderAppSettings() {
         </div>
       </div>
     </div>
-    <!-- Save button for path and log level changes -->
-    <div class="settings-actions">
-      <button class="btn btn-primary" id="btn-save-app-settings">${t('settings:button.saveSettings')}</button>
-    </div>
 
     <!-- Danger zone: Complete reset of the application and all data -->
-    <div class="card card-danger">
+    <div class="card ruled card-danger">
       <h3>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 6px;">
           <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -276,7 +274,7 @@ function renderAppSettings() {
           ${t('settings:reset.keepToken')}
         </li>
       </ul>
-      <p class="danger-warning">${t('settings:reset.cannotUndo', { defaultValue: 'This action cannot be undone.' })}</p>
+      <p class="danger-warning">${t('settings:reset.cannotUndo')}</p>
       <div id="reset-confirm-area">
         <button class="btn btn-danger" id="btn-reset-app">${t('settings:button.resetRestart')}</button>
       </div>
@@ -285,33 +283,63 @@ function renderAppSettings() {
 }
 
 /**
- * Saves the current settings (path + log level).
- * Validates the installation path via the backend before saving.
+ * Saves one change of the App tab right away and confirms it next to the field.
+ * There is no save button on this tab: every control takes effect on change.
+ *
+ * @param {Object} patch - Config fields to change
+ * @param {HTMLElement} [anchor] - Control whose row shows the "saved" mark
+ * @returns {Promise<boolean>} Whether saving worked
  */
-async function saveAppSettings() {
-  const installPath = document.getElementById('setting-install-path')?.value || '';
-  const logLevel = document.getElementById('setting-log-level')?.value || 'info';
-  const uiScale = parseFloat(document.getElementById('setting-ui-scale')?.value) || 1.0;
+async function saveField(patch, anchor) {
   try {
-    // Validate path via the Rust backend (existence, write permissions, disk space)
-    const validation = await invoke('validate_install_path', { path: installPath });
-    if (!validation.valid) {
-      showNotification(validation.message, 'error');
-      return;
-    }
-
-    // Build configuration with updated values and save (language is saved separately via dropdown)
-    const newConfig = { ...config, install_path: installPath, log_level: logLevel, ui_scale: uiScale };
+    const newConfig = { ...config, ...patch };
     await invoke('save_config', { config: newConfig });
     config = newConfig;
-
-    // Apply UI scale immediately (with XWayland compensation if available)
-    applyUiScale(uiScale, window.__xwaylandCompensation || 1.0);
-
-    showNotification(t('settings:notification.saved'), 'success');
+    flashSaved(anchor);
+    return true;
   } catch (e) {
     showNotification(t('settings:notification.saveFailed'), 'error');
+    return false;
   }
+}
+
+/** Shows a short "Gespeichert" mark in the label of the control's row. */
+function flashSaved(anchor) {
+  const row = anchor?.closest('.setting-row');
+  const label = row?.querySelector('.setting-label');
+  if (!label) return;
+  let mark = label.querySelector('.saved-flash');
+  if (!mark) {
+    mark = document.createElement('span');
+    mark.className = 'saved-flash';
+    mark.setAttribute('role', 'status');
+    label.appendChild(mark);
+  }
+  mark.textContent = t('common:status.saved');
+  mark.classList.add('show');
+  clearTimeout(mark._hide);
+  mark._hide = setTimeout(() => mark.classList.remove('show'), 1800);
+}
+
+/** Validates and saves the base directory; reports problems inline. */
+async function saveInstallPath(input) {
+  const installPath = input.value.trim();
+  if (installPath === (config?.install_path || '')) return;
+  const note = document.getElementById('install-path-error');
+  try {
+    const validation = await invoke('validate_install_path', { path: installPath });
+    if (!validation.valid) {
+      if (note) { note.textContent = validation.message; note.hidden = false; }
+      input.setAttribute('aria-invalid', 'true');
+      return;
+    }
+  } catch (e) {
+    if (note) { note.textContent = String(e); note.hidden = false; }
+    return;
+  }
+  if (note) note.hidden = true;
+  input.removeAttribute('aria-invalid');
+  await saveField({ install_path: installPath }, input);
 }
 
 /**
@@ -328,20 +356,33 @@ function attachSettingsEventListeners() {
     try {
       const selected = await open({ directory: true, title: t('settings:label.selectDirDialog') });
       if (selected) {
-        document.getElementById('setting-install-path').value = selected;
+        const input = document.getElementById('setting-install-path');
+        input.value = selected;
         updateDerivedPaths(selected);
+        await saveInstallPath(input);
       }
     } catch (e) { console.error(e); }
   });
 
   // Automatically update the derived SC path when the base path changes
   document.getElementById('setting-install-path')?.addEventListener('input', (e) => updateDerivedPaths(e.target.value));
-  document.getElementById('btn-save-app-settings')?.addEventListener('click', saveAppSettings);
+  document.getElementById('setting-install-path')?.addEventListener('change', (e) => saveInstallPath(e.target));
+
+  document.getElementById('setting-log-level')?.addEventListener('change', (e) => {
+    saveField({ log_level: e.target.value }, e.target);
+  });
 
   // UI Scale slider: Update displayed percentage value in real-time
   document.getElementById('setting-ui-scale')?.addEventListener('input', (e) => {
     const value = Math.round(e.target.value * 100);
     document.getElementById('ui-scale-value').textContent = value + '%';
+  });
+  // Apply and save once the slider is released, not on every step.
+  document.getElementById('setting-ui-scale')?.addEventListener('change', async (e) => {
+    const uiScale = parseFloat(e.target.value) || 1.0;
+    if (await saveField({ ui_scale: uiScale }, e.target)) {
+      applyUiScale(uiScale, window.__xwaylandCompensation || 1.0);
+    }
   });
 
   // Language selector: switch immediately on change
@@ -411,7 +452,7 @@ function attachTokenListeners() {
     field.innerHTML = `
       <div class="token-input-row">
         <input type="password" class="input" id="token-input" placeholder="${t('settings:token.placeholder')}" autocomplete="off" aria-label="${t('settings:label.githubToken')}" />
-        <button class="btn btn-primary btn-sm" id="btn-token-save">${t('settings:token.save')}</button>
+        <button class="btn btn-secondary btn-sm" id="btn-token-save">${t('settings:token.save')}</button>
         <button class="btn btn-secondary btn-sm" id="btn-token-cancel">${t('settings:token.cancel')}</button>
       </div>
     `;
@@ -485,7 +526,7 @@ function refreshTokenField() {
   ` : `
     <div class="token-input-row">
       <input type="password" class="input" id="token-input" placeholder="${t('settings:token.placeholder')}" autocomplete="off" aria-label="${t('settings:label.githubToken')}" />
-      <button class="btn btn-primary btn-sm" id="btn-token-save">${t('settings:token.save')}</button>
+      <button class="btn btn-secondary btn-sm" id="btn-token-save">${t('settings:token.save')}</button>
     </div>
     <p class="setting-hint">${t('settings:label.githubTokenHint')}</p>
   `;

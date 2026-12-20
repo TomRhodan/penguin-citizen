@@ -42,9 +42,9 @@
   flex: 1;
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
-  background: var(--bg-primary);
-  border-radius: 3px;
+  height: 4px;
+  background: var(--rule-strong);
+  border-radius: 2px;
   outline: none;
   cursor: pointer;
 }
@@ -423,7 +423,9 @@
 .deck-settings-proxy__test [data-result="pending"] { color: var(--text-secondary); }
 
 /* Settings tabs (App / Cockpit) reuse .profile-tabs / .profile-tab from environments.css. */
-.cockpit-settings__buttons {
+.setting-row.cockpit-settings__buttons {
+  flex-direction: row;
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -603,3 +605,9 @@
 .cw-firewall p {
   margin: 0;
 }
+
+/* ── Redesign: App tab saves on change; sections are ruled ── */
+.settings-lead { color: var(--steel); font-size: var(--font-sm); margin: 0 0 var(--s4); }
+.card.ruled.card-danger { border-top-color: rgb(var(--fault-rgb) / 0.5); margin-top: var(--s7, 40px); }
+.card.ruled.card-danger > h3 { color: var(--fault); }
+.slider-row .slider:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }

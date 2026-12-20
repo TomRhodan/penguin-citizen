@@ -1,11 +1,9 @@
 {
   "title": "Einstellungen",
   "subtitle": "Anwendungspfade und Einstellungen konfigurieren",
-
   "section.paths": "Pfade",
   "section.application": "Anwendung",
   "section.resetApp": "Anwendung zuruecksetzen",
-
   "label.baseDir": "Basisverzeichnis",
   "label.baseDirTooltip": "Stammverzeichnis fuer Star Citizen Wine-Prefix und Runner",
   "label.baseDirPlaceholder": "~/Games/star-citizen",
@@ -21,22 +19,17 @@
   "label.githubTokenTooltip": "Penguin Citizen laedt Wine Runner und DXVK von GitHub herunter. Ohne Token erlaubt GitHub 60 Anfragen/Stunde pro IP. Das reicht fuer normale Nutzung - ein Token ist nur noetig bei Rate-Limits, z.B. bei der Entwicklung oder wenn viele Nutzer eine IP teilen.",
   "label.githubTokenHint": "Optional. Nur noetig, wenn du GitHubs 60 Anfragen/Stunde-Limit ueberschreitest.",
   "label.selectDirDialog": "Star Citizen Basisverzeichnis auswaehlen",
-
   "logLevel.debug": "Debug",
   "logLevel.info": "Info",
   "logLevel.warn": "Warnung",
   "logLevel.error": "Fehler",
-
   "button.browse": "Durchsuchen",
-  "button.saveSettings": "Einstellungen speichern",
   "button.resetRestart": "Zuruecksetzen & Neustarten",
-
   "token.replaceTitle": "Token ersetzen",
   "token.removeTitle": "Token entfernen",
   "token.save": "Speichern",
   "token.cancel": "Abbrechen",
   "token.placeholder": "ghp_xxxxxxxxxxxx",
-
   "reset.description": "Dies loescht permanent die gesamte Star Citizen Installation, einschliesslich Wine-Prefix, Runner und aller Spieldateien. Die App-Konfiguration und der Cache werden entfernt. Penguin Citizen startet neu und kehrt zur Ersteinrichtung zurueck.",
   "reset.deleteInstall": "Installationsverzeichnis loeschen",
   "reset.removeConfig": "App-Konfiguration und Cache entfernen",
@@ -45,7 +38,6 @@
   "reset.confirmMsg": "Bist du sicher? Dies loescht die gesamte Installation, Wine-Prefix und Spieldateien. Dies kann nicht rueckgaengig gemacht werden.",
   "reset.confirmTitle": "Anwendung zuruecksetzen",
   "reset.confirmOk": "Ja, alles loeschen",
-
   "notification.saved": "Einstellungen gespeichert",
   "notification.saveFailed": "Einstellungen konnten nicht gespeichert werden",
   "notification.tokenSaved": "GitHub-Token gespeichert",
@@ -55,14 +47,12 @@
   "notification.enterToken": "Bitte gib einen Token ein",
   "notification.resetFailed": "Zuruecksetzen fehlgeschlagen: {{error}}",
   "notification.resetting": "Wird zurueckgesetzt...",
-
   "section.telemetry": "Spiel-Telemetrie",
   "telemetry.description": "Liest den Status von Schiff und Charakter (z. B. Fahrzeugname, Geschwindigkeit, Gesundheit) aus der offiziellen Spiel-Telemetrie von Star Citizen und zeigt ihn im Cockpit-Fenster an – und, falls „Tablet & Cockpit“ für das Profil eingeschaltet ist, auf gekoppelten Geräten in deinem Heimnetz. Die Daten verlassen dein Heimnetz nicht.",
   "telemetry.disclaimer": "Penguin Citizen ist ein unabhängiges Projekt und wird von RSI/CIG weder unterstützt noch ist es mit ihnen verbunden.",
   "telemetry.limitations": "Einschränkungen: Nach einem Star-Citizen-Update kann das hier aufhören zu funktionieren, denn RSI garantiert keine Kompatibilität zwischen Spielversionen.",
   "telemetry.contact": "Support- und Datenschutzfragen:",
   "telemetry.contactLink": "Penguin-Citizen-Issue-Tracker auf GitHub",
-
   "deck.title": "Tablet & Cockpit",
   "deck.description": "Tablet-Steuerung: Ein Tablet oder Handy in deinem Heimnetz zeigt Live-Werte aus Star Citizen und kann, wenn du es erlaubst, Tasten im Spiel auslösen. Koppeln geht per QR-Code.",
   "deck.actions": "Tasten im Spiel auslösen erlauben",
@@ -150,5 +140,7 @@
   "deck.error.no_public_host": "Es ist keine HTTPS-Adresse gespeichert.",
   "deck.error.device_not_found": "Das Gerät ist schon entfernt. Die Liste wurde aktualisiert.",
   "deck.error.settings_save_failed": "Die Einstellungen konnten nicht gespeichert werden (deck.json).",
-  "deck.error.unknown": "Unerwarteter Fehler ({{code}})."
+  "deck.error.unknown": "Unerwarteter Fehler ({{code}}).",
+  "appLead": "Änderungen hier gelten sofort.",
+  "reset.cannotUndo": "Das lässt sich nicht rückgängig machen."
 }

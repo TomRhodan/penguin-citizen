@@ -439,6 +439,29 @@ code, kbd, samp {
   color: var(--ivory);
 }
 
+/* A card that reads as a ruled section of the data sheet, not a box. */
+.card.ruled {
+  background: none;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s4) 0 var(--s2);
+  margin-bottom: var(--s6);
+}
+
+.card.ruled > h3 {
+  font-family: var(--font-label);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+
+.setting-label .saved-flash { margin-left: var(--s2); font-family: var(--font-sans); letter-spacing: 0; text-transform: none; }
+
+.setting-error { margin-top: var(--s2); font-size: var(--font-sm); color: var(--fault); }
+
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

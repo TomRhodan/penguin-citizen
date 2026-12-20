@@ -1,11 +1,9 @@
 {
   "title": "Settings",
   "subtitle": "Configure application paths and preferences",
-
   "section.paths": "Paths",
   "section.application": "Application",
   "section.resetApp": "Reset Application",
-
   "label.baseDir": "Base Directory",
   "label.baseDirTooltip": "Root directory for Star Citizen Wine prefix and runners",
   "label.baseDirPlaceholder": "~/Games/star-citizen",
@@ -21,22 +19,17 @@
   "label.githubTokenTooltip": "Penguin Citizen downloads Wine runners and DXVK from GitHub. Without a token, GitHub allows 60 requests/hour per IP. This is enough for normal use - you only need a token if you hit rate limits, e.g. during development or when many users share one IP.",
   "label.githubTokenHint": "Optional. Only needed if you exceed GitHub's 60 requests/hour limit.",
   "label.selectDirDialog": "Select Star Citizen Base Directory",
-
   "logLevel.debug": "Debug",
   "logLevel.info": "Info",
   "logLevel.warn": "Warning",
   "logLevel.error": "Error",
-
   "button.browse": "Browse",
-  "button.saveSettings": "Save Settings",
   "button.resetRestart": "Reset & Restart",
-
   "token.replaceTitle": "Replace token",
   "token.removeTitle": "Remove token",
   "token.save": "Save",
   "token.cancel": "Cancel",
   "token.placeholder": "ghp_xxxxxxxxxxxx",
-
   "reset.description": "This will permanently delete the entire Star Citizen installation, including the Wine prefix, runners, and all game files. The app configuration and cache will be removed. Penguin Citizen will restart and return to the initial setup.",
   "reset.deleteInstall": "Delete installation directory",
   "reset.removeConfig": "Remove app config and cache",
@@ -45,7 +38,6 @@
   "reset.confirmMsg": "Are you sure? This will delete the entire installation, Wine prefix, and game files. This cannot be undone.",
   "reset.confirmTitle": "Reset Application",
   "reset.confirmOk": "Yes, delete everything",
-
   "notification.saved": "Settings saved",
   "notification.saveFailed": "Failed to save settings",
   "notification.tokenSaved": "GitHub token saved",
@@ -55,14 +47,12 @@
   "notification.enterToken": "Please enter a token",
   "notification.resetFailed": "Reset failed: {{error}}",
   "notification.resetting": "Resetting...",
-
   "section.telemetry": "Game Telemetry",
   "telemetry.description": "Reads ship and character status (e.g. vehicle name, speed, health) from Star Citizen's official game telemetry and shows it in the Cockpit window – and, if \"Tablet & Cockpit\" is on for the profile, on paired devices in your home network. The data never leaves your home network.",
   "telemetry.disclaimer": "Penguin Citizen is an independent project and is not endorsed by or affiliated with RSI/CIG.",
   "telemetry.limitations": "Limitations: this may stop working after a Star Citizen update, because RSI does not guarantee compatibility between game releases.",
   "telemetry.contact": "Support and privacy questions:",
   "telemetry.contactLink": "Penguin Citizen issue tracker on GitHub",
-
   "deck.title": "Tablet & Cockpit",
   "deck.description": "Tablet control: a tablet or phone in your home network shows live values from Star Citizen and, if you allow it, can trigger buttons in the game. Pair it with a QR code.",
   "deck.actions": "Allow triggering buttons in the game",
@@ -150,5 +140,7 @@
   "deck.error.no_public_host": "No HTTPS address is saved.",
   "deck.error.device_not_found": "The device is already gone. The list was refreshed.",
   "deck.error.settings_save_failed": "The settings could not be saved (deck.json).",
-  "deck.error.unknown": "Unexpected error ({{code}})."
+  "deck.error.unknown": "Unexpected error ({{code}}).",
+  "appLead": "Changes here take effect immediately.",
+  "reset.cannotUndo": "This cannot be undone."
 }
