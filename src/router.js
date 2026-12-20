@@ -82,8 +82,10 @@ let currentPage = null;
  * Also updates the active state of the sidebar links.
  *
  * @param {string} page - The name of the target page (e.g. 'dashboard', 'launch').
+ * @param {Object} [params] - Optional page parameters, passed to the render function
+ *   (e.g. `navigate('settings', { tab: 'cockpit', section: 'devices' })`).
  */
-async function navigate(page) {
+async function navigate(page, params = {}) {
   // Navigation is not allowed while the setup wizard is active
   if (setupActive) return;
 
@@ -102,7 +104,7 @@ async function navigate(page) {
 
   // Remove old page content and render the new page
   content.innerHTML = '';
-  route.render(content);
+  route.render(content, params);
 
   // Highlight the active sidebar link and set ARIA current page
   document.querySelectorAll('.nav-link').forEach((link) => {

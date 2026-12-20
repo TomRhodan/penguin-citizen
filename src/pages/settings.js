@@ -29,34 +29,29 @@
  */
 
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml } from '../utils.js';
-import { logError } from '../utils/error-handler.js';
 import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateStaticHtml } from '../i18n.js';
-import { renderDeckCard } from './settings/deck-card.js';
+import { renderCockpitTab } from './settings/cockpit-tab.js';
 
 /** @type {Object|null} Current application configuration, loaded during rendering */
 let config = null;
 
-/** @type {Function|null} Tauri unlisten handle for 'telemetry-status' */
-let unlistenTelemetryStatus = null;
-/** Bumped on every render/cleanup so a late `listen()` resolution can detect it is stale. */
-let telemetryListenGen = 0;
-/** @type {Function|null} Cleanup of the "Tablet & Handy" card */
-let cleanupDeckCard = null;
+/** @type {Function|null} Cleanup of the Cockpit tab */
+let cleanupCockpit = null;
+/** Tab shown last in this session; the default when no tab is requested. */
+let lastTab = null;
 
-/** Releases the telemetry and deck listeners when leaving the settings page. */
+const TABS = ['app', 'cockpit'];
+/** `section` router parameter -> element id inside the tab. */
+const SECTION_IDS = { devices: 'deck-devices' };
+
+/** Releases the Cockpit tab's listeners when leaving the settings page. */
 export function cleanupSettings() {
-  telemetryListenGen++;
-  if (typeof unlistenTelemetryStatus === 'function') {
-    unlistenTelemetryStatus();
-    unlistenTelemetryStatus = null;
-  }
-  if (typeof cleanupDeckCard === 'function') {
-    cleanupDeckCard();
-    cleanupDeckCard = null;
+  if (typeof cleanupCockpit === 'function') {
+    cleanupCockpit();
+    cleanupCockpit = null;
   }
 }
 
@@ -65,10 +60,14 @@ export function cleanupSettings() {
  * First loads the current configuration from the Rust backend,
  * then renders the HTML and attaches event listeners.
  *
+
  * @param {HTMLElement} container - The container element to render into
+ * @param {Object} [params] - Router parameters
+ * @param {'app'|'cockpit'} [params.tab] - Tab to open (default: the last one this session, else 'app')
+ * @param {string} [params.section] - Element to scroll to inside the tab (e.g. 'devices')
  */
-export async function renderSettings(container) {
-  // A re-render (e.g. after a language switch) must not leak the old listener.
+export async function renderSettings(container, params = {}) {
+  // A re-render (e.g. after a language switch) must not leak the old listeners.
   cleanupSettings();
   try {
     config = await invoke('load_config');
@@ -77,129 +76,51 @@ export async function renderSettings(container) {
     config = { install_path: '', log_level: 'info' };
   }
 
+  const tab = TABS.includes(params.tab) ? params.tab : TABS.includes(lastTab) ? lastTab : 'app';
+
   container.innerHTML = `
     <div class="page-header">
       <h1>${t('settings:title')}</h1>
       <p class="page-subtitle">${t('settings:subtitle')}</p>
     </div>
-    ${renderAppSettings()}
+    <div class="profile-tabs" role="tablist" aria-label="${t('cockpit:tab.aria')}">
+      ${TABS.map((key) => `<button class="profile-tab" role="tab" data-tab="${key}">${t(`cockpit:tab.${key}`)}</button>`).join('')}
+    </div>
+    <div id="settings-tab-content"></div>
   `;
 
-  attachSettingsEventListeners();
-  initTelemetrySection();
-  const deckMount = document.getElementById('deck-card-mount');
-  if (deckMount) cleanupDeckCard = renderDeckCard(deckMount, { onTelemetryChanged: syncTelemetryAfterDeck });
-}
+  const content = container.querySelector('#settings-tab-content');
+  const tabButtons = container.querySelectorAll('.profile-tab');
 
-/**
- * Enabling the deck may switch game telemetry on (and write config.json). Refresh
- * our config copy, so "Save Settings" does not write stale telemetry fields back,
- * and the telemetry toggle.
- */
-async function syncTelemetryAfterDeck() {
-  try {
-    const fresh = await invoke('load_config');
-    if (fresh) config = fresh;
-    const state = await invoke('telemetry_get_state');
-    const toggle = document.getElementById('setting-telemetry');
-    if (toggle) toggle.checked = state.enabled;
-  } catch (e) {
-    logError(e, 'settings:syncTelemetryAfterDeck');
-  }
-}
-
-/** Status values emitted by the backend (snake_case) -> locale key suffix. */
-const TELEMETRY_STATUS_KEYS = {
-  off: 'off',
-  waiting: 'waiting',
-  connected: 'connected',
-  stale: 'stale',
-  wrong_passphrase: 'wrongPassphrase',
-  error: 'error',
-};
-
-/** Support / privacy contact required by the SDK licence (§4). */
-const TELEMETRY_CONTACT_URL = 'https://github.com/TomRhodan/penguin-citizen/issues';
-
-function setTelemetryStatus(status) {
-  const el = document.getElementById('telemetry-status');
-  if (!el) return;
-  const key = TELEMETRY_STATUS_KEYS[status] || 'off';
-  el.textContent = t(`settings:telemetry.status.${key}`);
-  el.dataset.status = status;
-}
-
-/**
- * Wires the toggle / cockpit button, keeps the status line live via
- * 'telemetry-status' events (unlistened in cleanupSettings) and loads the
- * initial state. Like the Cockpit window, the listener is registered BEFORE
- * the state is read, and an event seen first wins over the (older) read.
- */
-async function initTelemetrySection() {
-  const gen = ++telemetryListenGen;
-  const toggle = document.getElementById('setting-telemetry');
-  const openBtn = document.getElementById('btn-open-cockpit');
-  if (!toggle) return;
-
-  // Handlers first (synchronously), so no click is lost while we await.
-  let toggledByUser = false;
-  toggle.addEventListener('change', async () => {
-    toggledByUser = true;
-    const wanted = toggle.checked;
-    toggle.disabled = true;
-    try {
-      const state = await invoke('telemetry_set_enabled', { enabled: wanted });
-      toggle.checked = state.enabled;
-      setTelemetryStatus(state.status);
-      // The backend may have generated a passphrase; refresh our copy so a later
-      // "Save Settings" does not write stale telemetry fields back.
-      const fresh = await invoke('load_config');
-      if (fresh) config = fresh;
-    } catch (e) {
-      toggle.checked = !wanted;
-      showNotification(t('settings:telemetry.toggleFailed', { error: e }), 'error');
-    } finally {
-      toggle.disabled = false;
-    }
-  });
-
-  openBtn?.addEventListener('click', async () => {
-    try {
-      await invoke('open_cockpit_window');
-    } catch (e) {
-      showNotification(t('settings:telemetry.openFailed', { error: e }), 'error');
-    }
-  });
-
-  document.querySelectorAll('.telemetry-link[data-url]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      invoke('open_browser', { url: link.dataset.url }).catch((err) => logError(err, 'settings:open_browser'));
+  function showTab(key, section) {
+    cleanupSettings();
+    lastTab = key;
+    tabButtons.forEach((btn) => {
+      const active = btn.dataset.tab === key;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
     });
-  });
-
-  let eventSeen = false;
-  const unlisten = await listen('telemetry-status', (event) => {
-    eventSeen = true;
-    setTelemetryStatus(event.payload);
-  });
-  if (gen !== telemetryListenGen) {
-    // The page was left or re-rendered while listen() was pending.
-    unlisten();
-    return;
+    if (key === 'cockpit') {
+      cleanupCockpit = renderCockpitTab(content, { section });
+    } else {
+      content.innerHTML = renderAppSettings();
+      attachSettingsEventListeners();
+    }
+    if (section) scrollToSection(content, section);
   }
-  unlistenTelemetryStatus = unlisten;
 
-  try {
-    const state = await invoke('telemetry_get_state');
-    if (gen !== telemetryListenGen) return;
-    // A toggle during the read is newer than what we read.
-    if (!toggledByUser) toggle.checked = state.enabled;
-    if (!eventSeen) setTelemetryStatus(state.status);
-  } catch (e) {
-    logError(e, 'settings:telemetry_get_state');
-    if (gen === telemetryListenGen && !eventSeen) setTelemetryStatus('error');
-  }
+  tabButtons.forEach((btn) => btn.addEventListener('click', () => {
+    if (btn.dataset.tab !== lastTab) showTab(btn.dataset.tab);
+  }));
+  showTab(tab, params.section);
+}
+
+/** Scrolls to a named section of the open tab once it has been laid out. */
+function scrollToSection(content, section) {
+  const id = SECTION_IDS[section] || section;
+  requestAnimationFrame(() => {
+    content.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 }
 
 /**
@@ -317,34 +238,6 @@ function renderAppSettings() {
         </div>
       </div>
     </div>
-    <!-- Game Telemetry (display only): read-only values from the game's official telemetry stream -->
-    <div class="card">
-      <h3>${t('settings:section.telemetry')}</h3>
-      <p class="setting-hint">${t('settings:telemetry.description')}</p>
-      <p class="setting-hint">${t('settings:telemetry.limitations')}</p>
-      <p class="setting-hint">${t('settings:telemetry.contact')}
-        <a href="#" class="telemetry-link" data-url="${TELEMETRY_CONTACT_URL}">${t('settings:telemetry.contactLink')}</a></p>
-      <div class="settings-group">
-        <div class="setting-row">
-          <label class="perf-toggle">
-            <input type="checkbox" id="setting-telemetry" />
-            <span class="toggle-label">${t('settings:telemetry.enable')}</span>
-            <span class="toggle-hint">${t('settings:telemetry.nextStart')}</span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <span class="setting-label">${t('settings:telemetry.statusLabel')}</span>
-          <div class="setting-input path-input-row">
-            <span id="telemetry-status" role="status" aria-live="polite">${t('settings:telemetry.status.off')}</span>
-            <button class="btn btn-secondary" id="btn-open-cockpit">${t('settings:telemetry.openCockpit')}</button>
-          </div>
-        </div>
-      </div>
-      <p class="setting-hint">${t('settings:telemetry.offHint')}</p>
-      <p class="setting-hint">${t('settings:telemetry.disclaimer')}</p>
-    </div>
-    <!-- Tablet & phone (Remote Deck): rendered by pages/settings/deck-card.js -->
-    <div id="deck-card-mount"></div>
     <!-- Save button for path and log level changes -->
     <div class="settings-actions">
       <button class="btn btn-primary" id="btn-save-app-settings">${t('settings:button.saveSettings')}</button>

@@ -82,7 +82,7 @@ for (const c of ['port_in_use', 'port_forbidden', 'server_error', 'invalid_host'
 const settingsNeeded = new Set([...codes].map((c) => `deck.error.${c}`));
 settingsNeeded.add('deck.error.unknown');
 for (const v of variants('src-tauri/src/deck/net.rs', 'ProxyCheck')) settingsNeeded.add(`deck.proxy.result.${v}`);
-for (const m of read('src/pages/settings/deck-card.js').matchAll(/k\('([\w.]+)'\)|settings:(deck\.[\w.]+)'/g)) {
+for (const m of ['deck-card', 'deck-pairing', 'deck-util'].map((f) => read(`src/pages/settings/${f}.js`)).join('\n').matchAll(/k\('([\w.]+)'\)|settings:(deck\.[\w.]+)'/g)) {
   const key = m[1] ? `deck.${m[1]}` : m[2];
   if (!key.endsWith('.')) settingsNeeded.add(key);
 }
@@ -99,6 +99,24 @@ for (const [lang, dict] of [['de', sde], ['en', sen]]) {
     if (!String(dict[key]).trim()) problems.push(`empty in settings ${lang}: ${key}`);
     if (/stardeck/i.test(dict[key])) problems.push(`"StarDeck" in settings ${lang}: ${key}`);
   }
+}
+
+// 4. The Cockpit namespace (src/locales/*/cockpit.json): same keys in de and en.
+const cde = JSON.parse(read('src/locales/de/cockpit.json'));
+const cen = JSON.parse(read('src/locales/en/cockpit.json'));
+for (const key of Object.keys(cde)) if (!(key in cen)) problems.push(`cockpit only in de: ${key}`);
+for (const key of Object.keys(cen)) if (!(key in cde)) problems.push(`cockpit only in en: ${key}`);
+for (const [lang, dict] of [['de', cde], ['en', cen]]) {
+  for (const [key, text] of Object.entries(dict)) if (!String(text).trim()) problems.push(`empty in cockpit ${lang}: ${key}`);
+}
+// Every backend error code of the cockpit commands has a text (the codes the UI maps).
+for (const c of ['setup_required', 'game_running', 'no_install', 'no_channels', 'demo_mode', 'settings_save_failed', 'apply_failed', 'no_profile']) {
+  if (!(`error.${c}` in cde)) problems.push(`missing in cockpit de: error.${c}`);
+  if (!(`error.${c}` in cen)) problems.push(`missing in cockpit en: error.${c}`);
+}
+for (const v of variants('src-tauri/src/telemetry/status.rs', 'TelemetryStatus')) {
+  if (!(`telemetry.status.${v}` in cde)) problems.push(`missing in cockpit de: telemetry.status.${v}`);
+  if (!(`telemetry.status.${v}` in cen)) problems.push(`missing in cockpit en: telemetry.status.${v}`);
 }
 
 if (problems.length) {

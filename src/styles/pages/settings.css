@@ -421,3 +421,20 @@
 .deck-settings-proxy__test [data-result="ok"] { color: var(--success); }
 .deck-settings-proxy__test [data-result="bad"] { color: var(--danger); }
 .deck-settings-proxy__test [data-result="pending"] { color: var(--text-secondary); }
+
+/* Settings tabs (App / Cockpit) reuse .profile-tabs / .profile-tab from environments.css. */
+.cockpit-settings__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cockpit-link {
+  color: var(--accent);
+  font-size: var(--font-sm);
+}
+
+#settings-tab-content {
+  display: flex;
+  flex-direction: column;
+}

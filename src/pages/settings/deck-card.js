@@ -17,12 +17,14 @@
  */
 
 /**
- * Settings card "Tablet & Handy" (tablet control / Remote Deck).
+ * Settings card "Tablet & Cockpit" (tablet control / Remote Deck).
  *
- * Main switch, game-actions switch, status line, QR pairing panel, network row
- * (address + port), paired devices, firewall hint and the optional reverse-proxy
- * section. All state comes from the deck commands (`deck_*`) and events
- * (`deck-server`, `deck-paired`, `deck-devices`, `deck-pairing-locked`).
+ * Game-actions switch, status line, pairing button (the panel itself is
+ * deck-pairing.js), network row (address + port), paired devices, firewall hint
+ * and the optional reverse-proxy section. There is no on/off switch here: the
+ * server follows the active launch profile's switch (Starten page). All state
+ * comes from the deck commands (`deck_*`) and events (`deck-server`,
+ * `deck-devices`).
  *
  * Safety: only static translations go through innerHTML. Everything that comes
  * from the backend or a device (names, hosts, URLs, commands, error codes) is set
@@ -37,27 +39,13 @@ import { listen } from '@tauri-apps/api/event';
 import { confirm, prompt, showNotification } from '../../utils/dialogs.js';
 import { logError } from '../../utils/error-handler.js';
 import { t, getCurrentLanguage } from '../../i18n.js';
+import { k, deckErrorText, copyWithFeedback } from './deck-util.js';
+import { renderPairingPanel } from './deck-pairing.js';
+
+export { deckErrorText };
 
 /** Support / privacy contact required by the SDK licence (same as the telemetry card). */
 const CONTACT_URL = 'https://github.com/TomRhodan/penguin-citizen/issues';
-
-const k = (key) => `settings:deck.${key}`;
-
-/**
- * Text for a backend error code. Every code has its own text; anything else
- * (an unexpected string) gets a generic text that names it.
- *
- * @param {unknown} err - The rejected value of `invoke` (a code string)
- * @returns {string}
- */
-export function deckErrorText(err) {
-  const code = String(err ?? '');
-  if (/^[a-z_]+$/.test(code)) {
-    const text = t(k(`error.${code}`), { defaultValue: '' });
-    if (text) return text;
-  }
-  return t(k('error.unknown'), { code });
-}
 
 /** Text for a `ProxyCheck` result. */
 function proxyResultText(result) {
@@ -67,38 +55,6 @@ function proxyResultText(result) {
     if (text) return text;
   }
   return t(k('error.unknown'), { code });
-}
-
-/** Copies text, with a fallback for webviews without the async clipboard API. */
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // fall through to the legacy path
-  }
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch {
-    ok = false;
-  }
-  area.remove();
-  return ok;
-}
-
-async function copyWithFeedback(text) {
-  if (!text) return;
-  const ok = await copyText(text);
-  if (ok) showNotification(t(k('copied')), 'success');
-  else showNotification(t(k('copyFailed')), 'error');
 }
 
 function formatTime(rfc3339) {
@@ -114,13 +70,6 @@ function skeletonHtml() {
       <h3>${t(k('title'))}</h3>
       <p class="setting-hint">${t(k('description'))}</p>
       <div class="settings-group">
-        <div class="setting-row">
-          <label class="perf-toggle">
-            <input type="checkbox" id="deck-enabled" disabled />
-            <span class="toggle-label">${t(k('enable'))}</span>
-            <span class="toggle-hint">${t(k('enableHint'))}</span>
-          </label>
-        </div>
         <div class="setting-row">
           <label class="perf-toggle">
             <input type="checkbox" id="deck-actions" disabled />
@@ -151,34 +100,7 @@ function skeletonHtml() {
             <button class="btn btn-primary" id="deck-pair" disabled>${t(k('pair.button'))}</button>
           </div>
           <span id="deck-pair-hint" class="setting-hint" hidden>${t(k('pair.needsServer'))}</span>
-          <div id="deck-pair-panel" class="deck-settings-pair" hidden>
-            <div id="deck-pair-active" class="deck-settings-pair__body">
-              <div id="deck-pair-qr" class="deck-settings-pair__qr"></div>
-              <div class="deck-settings-pair__info">
-                <p class="deck-settings-pair__lead">${t(k('pair.scan'))}</p>
-                <p class="setting-hint">${t(k('pair.manual'))}</p>
-                <div class="deck-settings-cmd">
-                  <code id="deck-pair-url"></code>
-                  <button class="btn btn-secondary btn-sm" id="deck-pair-url-copy">${t(k('copy'))}</button>
-                </div>
-                <div class="deck-settings-pair__code-label setting-hint">${t(k('pair.codeLabel'))}</div>
-                <div id="deck-pair-code" class="deck-settings-pair__code"></div>
-                <p id="deck-pair-countdown" class="deck-settings-pair__countdown" aria-live="polite"></p>
-                <p id="deck-pair-problem" class="deck-settings-pair__problem" role="alert" hidden></p>
-                <div class="deck-settings-pair__actions">
-                  <button class="btn btn-secondary btn-sm" id="deck-pair-renew">${t(k('pair.renew'))}</button>
-                  <button class="btn btn-secondary btn-sm" id="deck-pair-close">${t(k('pair.close'))}</button>
-                </div>
-              </div>
-            </div>
-            <div id="deck-pair-done" class="deck-settings-pair__done" hidden>
-              <p id="deck-pair-done-text" class="deck-settings-pair__success" role="status"></p>
-              <div class="deck-settings-pair__actions">
-                <button class="btn btn-secondary btn-sm" id="deck-pair-another">${t(k('pair.another'))}</button>
-                <button class="btn btn-secondary btn-sm" id="deck-pair-done-close">${t(k('pair.close'))}</button>
-              </div>
-            </div>
-          </div>
+          <div id="deck-pair-mount"></div>
         </div>
 
         <div class="setting-row">
@@ -246,17 +168,13 @@ function skeletonHtml() {
  * Renders the card into `container` (the card's mount point) and wires it up.
  *
  * @param {HTMLElement} container - Mount point; its content is replaced
- * @param {Object} [options]
- * @param {Function} [options.onTelemetryChanged] - Called after enabling the deck,
- *   which may have switched game telemetry on (the page refreshes its copy).
- * @returns {Function} Cleanup: unlistens, stops timers, cancels an open pairing.
+ * @returns {Function} Cleanup: unlistens, cancels an open pairing.
  */
-export function renderDeckCard(container, { onTelemetryChanged } = {}) {
+export function renderDeckCard(container) {
   container.innerHTML = skeletonHtml();
   const $ = (id) => container.querySelector(`#${id}`);
 
   const el = {
-    enabled: $('deck-enabled'),
     actions: $('deck-actions'),
     status: $('deck-status'),
     statusLan: $('deck-status-lan'),
@@ -268,20 +186,7 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
     firewallOpen: $('deck-firewall-open'),
     pair: $('deck-pair'),
     pairHint: $('deck-pair-hint'),
-    pairPanel: $('deck-pair-panel'),
-    pairActive: $('deck-pair-active'),
-    pairQr: $('deck-pair-qr'),
-    pairUrl: $('deck-pair-url'),
-    pairUrlCopy: $('deck-pair-url-copy'),
-    pairCode: $('deck-pair-code'),
-    pairCountdown: $('deck-pair-countdown'),
-    pairProblem: $('deck-pair-problem'),
-    pairRenew: $('deck-pair-renew'),
-    pairClose: $('deck-pair-close'),
-    pairDone: $('deck-pair-done'),
-    pairDoneText: $('deck-pair-done-text'),
-    pairAnother: $('deck-pair-another'),
-    pairDoneClose: $('deck-pair-done-close'),
+    pairMount: $('deck-pair-mount'),
     address: $('deck-address'),
     port: $('deck-port'),
     portApply: $('deck-port-apply'),
@@ -299,6 +204,7 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
   };
 
   let alive = true;
+  const pairing = renderPairingPanel(el.pairMount);
   /** @type {Function[]} */
   const unlisteners = [];
   /** Latest DeckState, null until the first read. */
@@ -307,9 +213,6 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
   let devices = [];
   /** Counts `deck-devices` events, so a state read can tell it is older than one. */
   let deviceEvents = 0;
-  /** Current pairing: null when the panel is closed. */
-  let pairing = null; // { expiresAt: number, phase: 'active' | 'expired' | 'locked' | 'done' }
-  let countdownTimer = null;
   /** The firewall command currently shown (for the copy button). */
   let firewallCommand = '';
 
@@ -347,8 +250,8 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
   function renderPairButton() {
     const ready = Boolean(state?.enabled && state?.running?.ok);
     el.pair.disabled = !ready;
-    el.pairHint.hidden = ready || !state?.enabled;
-    if (!ready && pairing) closePairingPanel(true);
+    el.pairHint.hidden = ready || !state;
+    if (!ready && pairing.isOpen()) pairing.close(true);
   }
 
   function renderNetwork() {
@@ -436,8 +339,6 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
     if (!alive || !next) return;
     state = next;
     if (!keepDevices) devices = next.devices || [];
-    el.enabled.checked = next.enabled;
-    el.enabled.disabled = false;
     el.actions.checked = next.actions_enabled;
     el.actions.disabled = false;
     renderStatus();
@@ -495,83 +396,6 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
   }
 
   // ---------------------------------------------------------------------------
-  // Pairing panel
-
-  function stopCountdown() {
-    if (countdownTimer) clearInterval(countdownTimer);
-    countdownTimer = null;
-  }
-
-  function setPairingPhase(phase, problem = '') {
-    if (!pairing) return;
-    pairing.phase = phase;
-    const showDone = phase === 'done';
-    el.pairActive.hidden = showDone;
-    el.pairDone.hidden = !showDone;
-    el.pairActive.classList.toggle('is-inactive', phase === 'expired' || phase === 'locked');
-    setError(el.pairProblem, problem);
-    if (phase !== 'active') {
-      stopCountdown();
-      el.pairCountdown.textContent = '';
-    }
-  }
-
-  function tickCountdown() {
-    if (!pairing || pairing.phase !== 'active') return;
-    const left = Math.max(0, Math.round((pairing.expiresAt - Date.now()) / 1000));
-    if (left <= 0) {
-      setPairingPhase('expired', t(k('pair.expired')));
-      return;
-    }
-    const mm = Math.floor(left / 60);
-    const ss = String(left % 60).padStart(2, '0');
-    el.pairCountdown.textContent = t(k('pair.validFor'), { time: `${mm}:${ss}` });
-  }
-
-  async function startPairing() {
-    el.pair.disabled = true;
-    el.pairRenew.disabled = true;
-    el.pairAnother.disabled = true;
-    try {
-      const view = await invoke('deck_start_pairing');
-      if (!alive) {
-        invoke('deck_cancel_pairing').catch(() => {});
-        return;
-      }
-      stopCountdown();
-      pairing = { expiresAt: Date.parse(view.expires_at), phase: 'active' };
-      // Generated by our backend (qrcode crate) from our own URL; nothing user-controlled.
-      el.pairQr.innerHTML = view.qr_svg;
-      el.pairUrl.textContent = view.url_with_secret.split('#')[0];
-      el.pairCode.textContent = view.code;
-      el.pairPanel.hidden = false;
-      setPairingPhase('active');
-      tickCountdown();
-      countdownTimer = setInterval(tickCountdown, 1000);
-    } catch (e) {
-      logError(e, 'settings:deck_start_pairing');
-      showNotification(t(k('pair.failed'), { error: deckErrorText(e) }), 'error');
-      if (e === 'not_running') refreshState();
-    } finally {
-      el.pairRenew.disabled = false;
-      el.pairAnother.disabled = false;
-      renderPairButton();
-    }
-  }
-
-  function closePairingPanel(cancel = true) {
-    const wasActive = pairing && pairing.phase !== 'done';
-    stopCountdown();
-    pairing = null;
-    el.pairPanel.hidden = true;
-    el.pairQr.replaceChildren();
-    el.pairCode.textContent = '';
-    if (cancel && wasActive) {
-      invoke('deck_cancel_pairing').catch((e) => logError(e, 'settings:deck_cancel_pairing'));
-    }
-  }
-
-  // ---------------------------------------------------------------------------
   // Actions
 
   async function setNetwork(bindAddr, port) {
@@ -584,9 +408,9 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
       applyState(next);
       refreshFirewall();
       // The open QR code and URL point at the old address/port: show fresh ones.
-      if (alive && pairing) {
-        if (pairing.phase === 'active') startPairing();
-        else closePairingPanel(true);
+      if (alive && pairing.isOpen()) {
+        if (pairing.isActive()) pairing.open();
+        else pairing.close(true);
       }
       return true;
     } catch (e) {
@@ -643,36 +467,6 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
   // ---------------------------------------------------------------------------
   // Handlers (attached before any await)
 
-  el.enabled.addEventListener('change', async () => {
-    const wanted = el.enabled.checked;
-    el.enabled.disabled = true;
-    let telemetryWasOn = true;
-    if (wanted) {
-      try {
-        telemetryWasOn = (await invoke('telemetry_get_state')).enabled;
-      } catch {
-        telemetryWasOn = true; // unknown: do not claim we switched it on
-      }
-    }
-    try {
-      const next = await invoke('deck_set_enabled', { enabled: wanted });
-      if (!wanted) closePairingPanel(false);
-      applyState(next);
-      if (wanted) {
-        if (!telemetryWasOn) showNotification(t(k('telemetryTurnedOn')), 'info');
-        onTelemetryChanged?.();
-      }
-      refreshFirewall();
-    } catch (e) {
-      logError(e, 'settings:deck_set_enabled');
-      if (!alive) return;
-      el.enabled.checked = !wanted;
-      showNotification(t(k('toggleFailed'), { error: deckErrorText(e) }), 'error');
-    } finally {
-      if (alive) el.enabled.disabled = false;
-    }
-  });
-
   el.actions.addEventListener('change', async () => {
     const wanted = el.actions.checked;
     el.actions.disabled = true;
@@ -693,12 +487,14 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
     if (state) setNetwork(state.bind_addr, state.port);
   });
 
-  el.pair.addEventListener('click', startPairing);
-  el.pairRenew.addEventListener('click', startPairing);
-  el.pairAnother.addEventListener('click', startPairing);
-  el.pairClose.addEventListener('click', () => closePairingPanel(true));
-  el.pairDoneClose.addEventListener('click', () => closePairingPanel(false));
-  el.pairUrlCopy.addEventListener('click', () => copyWithFeedback(el.pairUrl.textContent));
+  el.pair.addEventListener('click', async () => {
+    el.pair.disabled = true;
+    try {
+      if (!(await pairing.open()) && alive) refreshState();
+    } finally {
+      if (alive) renderPairButton();
+    }
+  });
 
   el.address.addEventListener('change', () => {
     if (state) setNetwork(el.address.value, state.port);
@@ -799,14 +595,6 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
         renderDevices();
         renderStatus();
       }),
-      listen('deck-paired', (event) => {
-        if (!pairing) return;
-        setPairingPhase('done');
-        el.pairDoneText.textContent = t(k('pair.done'), { name: event.payload?.name ?? '' });
-      }),
-      listen('deck-pairing-locked', () => {
-        if (pairing && pairing.phase === 'active') setPairingPhase('locked', t(k('pair.locked')));
-      }),
     ];
     for (const sub of subscriptions) {
       try {
@@ -824,7 +612,7 @@ export function renderDeckCard(container, { onTelemetryChanged } = {}) {
 
   return function cleanupDeckCard() {
     alive = false;
-    closePairingPanel(true);
+    pairing.cleanup();
     for (const unlisten of unlisteners.splice(0)) unlisten();
   };
 }
