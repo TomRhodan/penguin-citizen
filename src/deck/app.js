@@ -17,6 +17,7 @@
 
 import { blockView, clampHold, createBlockEl, updateBlockEl } from './blocks.js';
 import { iconSvg } from './icons.js';
+import { buildPage } from './page.js';
 import { t, setLanguage } from './i18n.js';
 import {
   REBUILD_LOCK_MS,
@@ -272,51 +273,6 @@ function renderTabs() {
   }
 }
 
-/** Whether `block` lies fully inside `group` (the layout validates: inside one or outside all). */
-function inGroup(block, group) {
-  return (
-    block.x >= group.x && block.y >= group.y &&
-    block.x + block.w <= group.x + group.w && block.y + block.h <= group.y + group.h
-  );
-}
-
-/**
- * The grid children of `page`: one `div.deck-group` frame per group (placed by
- * `--col/--row/--w/--h`, with its title) holding its blocks, which are placed
- * relative to the group and get `.in-group`; then the ungrouped blocks. Order
- * is reading order (row, then column) so the phone reflow keeps it.
- */
-function buildPage(page) {
-  const byPos = (a, b) => a.y - b.y || a.x - b.x;
-  const groups = [...(page.groups || [])].sort(byPos);
-  const blockNode = (block, group) => {
-    const node = createBlockEl(block, { press: onPress });
-    blockEls.set(block.id, { node, block });
-    if (group) {
-      node.classList.add('in-group');
-      node.style.setProperty('--col', String(block.x - group.x + 1));
-      node.style.setProperty('--row', String(block.y - group.y + 1));
-    }
-    return node;
-  };
-  const blocks = [...page.blocks].sort(byPos);
-  const items = groups.map((group) => {
-    const frame = el('div', 'deck-group');
-    frame.style.setProperty('--col', String(group.x + 1));
-    frame.style.setProperty('--row', String(group.y + 1));
-    frame.style.setProperty('--w', String(group.w));
-    frame.style.setProperty('--h', String(group.h));
-    frame.dataset.title = group.title_key;
-    frame.append(el('span', 'deck-group__title', t(group.title_key)));
-    for (const block of blocks) if (inGroup(block, group)) frame.append(blockNode(block, group));
-    return { node: frame, at: group };
-  });
-  for (const block of blocks) {
-    if (!groups.some((g) => inGroup(block, g))) items.push({ node: blockNode(block, null), at: block });
-  }
-  return items.sort((a, b) => byPos(a.at, b.at)).map((i) => i.node);
-}
-
 function renderGrid() {
   const page = currentPage();
   if (!page) return;
@@ -325,7 +281,13 @@ function renderGrid() {
     ui.grid.style.setProperty('--cols', String(cols));
     ui.grid.style.setProperty('--rows', String(rows));
     blockEls.clear();
-    ui.grid.replaceChildren(...buildPage(page));
+    ui.grid.replaceChildren(
+      ...buildPage(page, {
+        createBlock: (block) => createBlockEl(block, { press: onPress }),
+        register: (block, node) => blockEls.set(block.id, { node, block }),
+        t,
+      }),
+    );
     built = { seq: state.helloSeq, page: page.name };
     // Other blocks may now sit under the finger: presses wait until the grid
     // settled (and it fades in meanwhile, as a cue).

@@ -1096,6 +1096,9 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
     grid-template-rows: none;
     grid-auto-rows: minmax(88px, auto);
   }
+  /* The mode selectors' group (master/operator mode) leads every page, so
+     the mode buttons keep their place when the page changes. */
+  [data-modes='true'] { order: -1; }
 }
 
 @keyframes deck-spin { to { transform: rotate(1turn); } }
