@@ -333,38 +333,10 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
         return Err("RSI Launcher not found - please run installation first".to_string());
     }
 
-    // --- Telemetry cvars (opt-in): best effort, must never fail or delay the launch ---
-    // The note is shown in the launch console after the header below.
-    let telemetry_note = if config.telemetry_enabled {
-        if let Some(pass) = config.telemetry_passphrase.as_deref() {
-            let actions = crate::deck::settings::load().actions_enabled;
-            let writes = crate::telemetry::game_settings::apply_to_all_channels(
-                &install_path,
-                &crate::telemetry::game_settings::GameTelemetry::On { passphrase: pass, actions },
-            );
-            let mut channels = Vec::new();
-            for w in &writes {
-                match &w.user_cfg {
-                    Ok(()) => channels.push(w.channel.clone()),
-                    Err(e) => log::warn!("telemetry: USER.cfg for {} not updated: {e}", w.channel),
-                }
-                if let Err(e) = &w.attributes {
-                    log::warn!("telemetry: attributes.xml for {} not updated: {e}", w.channel);
-                }
-            }
-            log::info!("telemetry: USER.cfg updated for channels {:?}", channels);
-            Some(if channels.is_empty() {
-                "Telemetry:  skipped (no game channel folder found, or USER.cfg not writable - see debug.log)".to_string()
-            } else {
-                format!("Telemetry:  USER.cfg updated for {}", channels.join(", "))
-            })
-        } else {
-            log::warn!("telemetry enabled but no passphrase set; skipping USER.cfg update");
-            Some("Telemetry:  skipped (no passphrase set)".to_string())
-        }
-    } else {
-        None
-    };
+    // --- Game telemetry settings (Cockpit switch of the active profile): best
+    // effort, must never fail or delay the launch. The lines are shown in the
+    // launch console after the header below.
+    let telemetry_note = crate::deck::cockpit::write_game_settings_for_launch(&install_path, &config);
 
     // --- Log: Header for the launch console in the frontend ---
     let _ = app.emit("launch-log", "────────────────────────────────────────");
@@ -391,8 +363,8 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
     }
     let _ = app.emit("launch-log", &format!("Wine:       {}", wine.to_string_lossy()));
     let _ = app.emit("launch-log", &format!("Prefix:     {}", install_path));
-    if let Some(note) = &telemetry_note {
-        let _ = app.emit("launch-log", note);
+    for line in &telemetry_note {
+        let _ = app.emit("launch-log", line);
     }
 
     // --- Log: Determine and output Wine version ---
@@ -791,7 +763,6 @@ pub fn is_game_running() -> bool {
 /// or argv[0]'s basename starts with `wine` (wine, wine64, wine-preloader, …)
 /// and argv[1]'s basename is `StarCitizen.exe`. Anything else (editors, `tail`
 /// on a log, …) does not count.
-#[allow(dead_code)] // wired in Task 3/4
 pub(crate) fn cmdline_is_star_citizen(cmdline: &[u8]) -> bool {
     fn basename(arg: &[u8]) -> &[u8] {
         arg.rsplit(|&b| b == b'/' || b == b'\\').next().unwrap_or(arg)
@@ -811,7 +782,6 @@ pub(crate) fn cmdline_is_star_citizen(cmdline: &[u8]) -> bool {
 
 /// Whether Star Citizen runs, also when it was started outside this app
 /// session (`is_game_running` only knows the game this instance launched).
-#[allow(dead_code)] // wired in Task 3/4
 pub fn star_citizen_running() -> bool {
     if is_game_running() {
         return true;

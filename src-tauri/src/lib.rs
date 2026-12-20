@@ -548,45 +548,23 @@ pub fn run() {
         // Opener plugin: enables opening URLs in the default browser
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
-            // SC Game Telemetry (display only): manager lives in app state;
-            // the client only runs when the user opted in.
+            // SC Game Telemetry: manager lives in app state; the client only runs
+            // while the active launch profile's Cockpit switch is on.
             app.manage(telemetry::TelemetryManager::default());
             app.manage(telemetry::commands::CockpitBridge::default());
-            let telemetry_handle = app.handle().clone();
-            // Demo mode replaces the real game connection entirely.
+            // Demo mode replaces the real game connection entirely (the Cockpit
+            // apply below then leaves telemetry to the mock).
             #[cfg(feature = "deck-demo")]
-            let demo = deck::demo::enabled();
-            #[cfg(not(feature = "deck-demo"))]
-            let demo = false;
-            #[cfg(feature = "deck-demo")]
-            if demo {
-                deck::demo::start(&telemetry_handle);
-            }
-            if !demo {
-                tauri::async_runtime::spawn(async move {
-                    let cfg = match config::load_config().await {
-                        Ok(Some(cfg)) => cfg,
-                        Ok(None) => return,
-                        Err(e) => {
-                            log::warn!("telemetry: config not loaded, not starting: {e}");
-                            return;
-                        }
-                    };
-                    if !cfg.telemetry_enabled {
-                        return;
-                    }
-                    match cfg.telemetry_passphrase.as_deref() {
-                        Some(passphrase) => telemetry_handle
-                            .state::<telemetry::TelemetryManager>()
-                            .start(telemetry_handle.clone(), passphrase),
-                        None => log::warn!("telemetry: enabled but no passphrase stored, not starting"),
-                    }
-                });
+            if deck::demo::enabled() {
+                deck::demo::start(app.handle());
             }
 
-            // Remote Deck: after the TelemetryManager (the hub follows its session);
-            // starts the LAN server when the user left it enabled.
+            // Remote Deck: after the TelemetryManager (the hub follows its session).
             deck::commands::setup(app);
+            // Cockpit switch: migration from config.json, then telemetry and the
+            // LAN server follow the active profile.
+            app.manage(deck::cockpit::CockpitControl::default());
+            tauri::async_runtime::spawn(deck::cockpit::startup(app.handle().clone()));
 
             // Restore window state in a separate thread.
             // The short delay (200ms) is needed so the window is fully
@@ -616,14 +594,13 @@ pub fn run() {
             tauri::generate_handler![
                 // General commands
                 greet,
-                telemetry::commands::telemetry_get_state,
-                telemetry::commands::telemetry_set_enabled,
                 telemetry::commands::open_cockpit_window,
                 telemetry::commands::deck_local_connect,
                 telemetry::commands::deck_local_send,
                 // Remote Deck ("Tablet & Handy")
+                deck::cockpit::cockpit_get_state,
+                deck::cockpit::cockpit_set_profile_enabled,
                 deck::commands::deck_get_state,
-                deck::commands::deck_set_enabled,
                 deck::commands::deck_set_actions_enabled,
                 deck::commands::deck_set_network,
                 deck::commands::deck_set_public_host,

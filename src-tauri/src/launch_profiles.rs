@@ -42,6 +42,7 @@ use crate::config::{ensure_default_profile, AppConfig, LaunchProfile};
 use crate::runners::resolve_wine_bin;
 use crate::util::expand_tilde;
 use serde::Serialize;
+use tauri::AppHandle;
 
 /// Profile-and-fallback usage info for a given runner name.
 ///
@@ -382,10 +383,12 @@ pub async fn revert_launch_working_state() -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn switch_launch_profile(id: String, force: bool) -> Result<(), String> {
+pub async fn switch_launch_profile(app: AppHandle, id: String, force: bool) -> Result<(), String> {
     let mut config = load_or_default().await?;
     switch_in(&mut config, &id, force)?;
-    persist(config).await
+    persist(config).await?;
+    crate::deck::cockpit::after_profile_switch(&app).await;
+    Ok(())
 }
 
 #[tauri::command]
@@ -406,20 +409,25 @@ pub async fn update_profile_description(
 }
 
 #[tauri::command]
-pub async fn delete_launch_profile(id: String) -> Result<(), String> {
+pub async fn delete_launch_profile(app: AppHandle, id: String) -> Result<(), String> {
     let mut config = load_or_default().await?;
     delete_in(&mut config, &id)?;
-    persist(config).await
+    let ids: Vec<String> = config.launch_profiles.iter().map(|p| p.id.clone()).collect();
+    persist(config).await?;
+    crate::deck::cockpit::after_profile_delete(&app, &ids).await;
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn duplicate_launch_profile(
+    app: AppHandle,
     id: String,
     new_name: String,
 ) -> Result<LaunchProfile, String> {
     let mut config = load_or_default().await?;
     let profile = duplicate_in(&mut config, &id, &new_name)?;
     persist(config).await?;
+    crate::deck::cockpit::after_profile_duplicate(&app, &id, &profile.id);
     Ok(profile)
 }
 
@@ -438,12 +446,15 @@ pub async fn get_runner_usage(runner_name: String) -> Result<RunnerUsageInfo, St
 
 #[tauri::command]
 pub async fn create_and_activate_launch_profile(
+    app: AppHandle,
     name: String,
     body: crate::config::LaunchProfileBody,
 ) -> Result<LaunchProfile, String> {
     let mut config = load_or_default().await?;
     let profile = create_and_activate_in(&mut config, &name, body)?;
     persist(config).await?;
+    // The new active profile has no switch yet (off).
+    crate::deck::cockpit::after_profile_switch(&app).await;
     Ok(profile)
 }
 

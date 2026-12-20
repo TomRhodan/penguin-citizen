@@ -364,10 +364,14 @@ pub struct AppConfig {
     pub ui_scale: f64,
     /// UI language override (e.g. "en", "de"). None = auto-detect from system.
     pub language: Option<String>,
-    /// Opt-in: write the SC telemetry cvars into USER.cfg before launch (Cockpit window).
+    /// Deprecated: the old global telemetry switch. Read only by the one-time
+    /// migration into `deck.json` (`deck::profile_switch::migrate`); the Cockpit
+    /// switch per launch profile replaces it. Kept so older app versions still
+    /// find their field.
     #[serde(default)]
     pub telemetry_enabled: bool,
-    /// Passphrase for the SC telemetry stream; generated once, see `ensure_passphrase`.
+    /// Deprecated: the old telemetry passphrase. Read only by the one-time
+    /// migration; the passphrase now lives in `deck.json`.
     #[serde(default)]
     pub telemetry_passphrase: Option<String>,
 }
@@ -396,14 +400,6 @@ impl Default for AppConfig {
             telemetry_passphrase: None,
         }
     }
-}
-
-/// Returns the telemetry passphrase, generating (and storing in `cfg`) a
-/// 32-char hex one on first use. The caller is responsible for persisting `cfg`.
-pub fn ensure_passphrase(cfg: &mut AppConfig) -> String {
-    cfg.telemetry_passphrase
-        .get_or_insert_with(|| uuid::Uuid::new_v4().simple().to_string())
-        .clone()
 }
 
 /// Returns the first installed runner (alphabetically) under `runners_dir`.
@@ -1669,16 +1665,6 @@ mod tests {
         let cfg: AppConfig = serde_json::from_str(r#"{"install_path":"/x"}"#).unwrap();
         assert!(!cfg.telemetry_enabled);
         assert_eq!(cfg.telemetry_passphrase, None);
-    }
-
-    #[test]
-    fn ensure_passphrase_is_32_hex_and_stable() {
-        let mut cfg = AppConfig::default();
-        let a = ensure_passphrase(&mut cfg);
-        assert_eq!(a.len(), 32);
-        assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
-        assert_eq!(ensure_passphrase(&mut cfg), a);
-        assert_eq!(cfg.telemetry_passphrase.as_deref(), Some(a.as_str()));
     }
 
     fn make_profile(name: &str, runner: &str) -> LaunchProfile {

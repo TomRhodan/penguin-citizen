@@ -20,6 +20,7 @@ pub mod protocol;
 pub mod server;
 pub mod session;
 
+pub mod cockpit;
 pub mod commands;
 pub mod net;
 

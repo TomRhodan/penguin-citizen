@@ -1,6 +1,4 @@
 //! Per-launch-profile Cockpit switch: pure logic on top of `deck.json`.
-// Wired into commands in later phase-2 tasks; remove this allow then.
-#![allow(dead_code)]
 
 use crate::deck::settings::DeckSettings;
 

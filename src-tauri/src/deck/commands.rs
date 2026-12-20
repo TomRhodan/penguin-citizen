@@ -1,5 +1,6 @@
 //! Tauri commands for the "Tablet & Handy" settings card, and the deck's place in
-//! app state.
+//! app state. Whether the server runs is decided by the active launch profile's
+//! Cockpit switch ([`super::cockpit`]), not here.
 //!
 //! Every `deck.json` read and write goes through the one shared
 //! [`DeckSettingsStore`]; devices are removed only through the hub (so their
@@ -17,7 +18,7 @@
 //! | `not_running` | needs the running server (pairing, proxy check) |
 //! | `no_public_host` | proxy check without a configured host |
 //! | `device_not_found` | rename/remove of an unknown device |
-//! | `telemetry_failed` | telemetry could not be enabled (no config yet) |
+//! | `setup_required` | the Cockpit switch was turned on before the setup wizard ran |
 //! | `settings_save_failed` | `deck.json` could not be written |
 
 use std::net::IpAddr;
@@ -63,6 +64,8 @@ pub struct DeviceView {
 /// Everything the settings card renders.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DeckState {
+    /// The old global deck switch (false after the phase-2 migration; the Cockpit
+    /// switch per profile in `cockpit::CockpitState` replaces it).
     pub enabled: bool,
     pub actions_enabled: bool,
     pub running: ServerState,
@@ -107,7 +110,7 @@ pub struct DeckManager {
     running: StdMutex<ServerState>,
 }
 
-fn code(code: &str, detail: impl std::fmt::Display) -> String {
+pub(crate) fn code(code: &str, detail: impl std::fmt::Display) -> String {
     log::warn!("deck: {code}: {detail}");
     code.to_owned()
 }
@@ -219,19 +222,21 @@ impl DeckManager {
         &self.hub
     }
 
-    pub fn is_enabled(&self) -> bool {
-        self.settings.get().enabled
+    /// The shared `deck.json` store.
+    pub(crate) fn settings_store(&self) -> &DeckSettingsStore {
+        &self.settings
     }
 
-    fn running(&self) -> ServerState {
+    pub(crate) fn running(&self) -> ServerState {
         self.running.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Stops the server if it runs, then starts it again when enabled. `announce` gets
+    /// Stops the server if it runs, then starts it again when `run`. `announce` gets
     /// the new state while the server lock is still held, so concurrent applies are
     /// announced in the order they took effect.
     pub async fn apply_server(
         &self,
+        run: bool,
         assets: Arc<dyn AssetSource>,
         announce: impl FnOnce(&ServerState),
     ) -> ServerState {
@@ -240,7 +245,7 @@ impl DeckManager {
             old.stop().await;
         }
         let settings = self.settings.get();
-        let state = if !settings.enabled {
+        let state = if !run {
             ServerState::stopped()
         } else if !net::valid_port(settings.port) {
             ServerState {
@@ -284,8 +289,9 @@ impl DeckManager {
 }
 
 /// Restarts (or stops) the server and announces the result as `deck-server`.
-async fn apply_and_emit(app: &AppHandle, deck: &DeckManager) -> ServerState {
-    deck.apply_server(Arc::new(TauriAssets(app.clone())), |state| {
+/// Callers outside [`super::cockpit`] go through `cockpit::restart_server_if_on`.
+pub(crate) async fn apply_and_emit(app: &AppHandle, deck: &DeckManager, run: bool) -> ServerState {
+    deck.apply_server(run, Arc::new(TauriAssets(app.clone())), |state| {
         if let Err(e) = app.emit("deck-server", state) {
             log::warn!("deck: cannot emit deck-server: {e}");
         }
@@ -314,8 +320,8 @@ async fn forward_events(app: AppHandle, mut events: broadcast::Receiver<HubEvent
     }
 }
 
-/// App startup: puts the deck into app state (after the `TelemetryManager`) and
-/// starts the server when it was left enabled.
+/// App startup: puts the deck into app state (after the `TelemetryManager`).
+/// The server is started by `cockpit::startup` when the active profile's switch is on.
 pub fn setup(app: &tauri::App) {
     let session = app.state::<crate::telemetry::TelemetryManager>().session();
     let deck = {
@@ -326,17 +332,8 @@ pub fn setup(app: &tauri::App) {
         DeckManager::new(DeckManager::open_settings(), session)
     };
     let events = deck.hub.events();
-    let enabled = deck.is_enabled();
     app.manage(deck);
-
-    let handle = app.handle().clone();
-    tauri::async_runtime::spawn(forward_events(handle.clone(), events));
-    if enabled {
-        tauri::async_runtime::spawn(async move {
-            let state = apply_and_emit(&handle, &handle.state::<DeckManager>()).await;
-            log::info!("deck: enabled at startup, server ok = {}", state.ok);
-        });
-    }
+    tauri::async_runtime::spawn(forward_events(app.handle().clone(), events));
 }
 
 // ---------------------------------------------------------------------------
@@ -344,30 +341,6 @@ pub fn setup(app: &tauri::App) {
 
 #[tauri::command]
 pub async fn deck_get_state(deck: State<'_, DeckManager>) -> Result<DeckState, String> {
-    Ok(deck.state())
-}
-
-/// On: turns telemetry on too (normal path, no reconnect when it already runs),
-/// then starts the server. Off: stops the server; telemetry stays as the user set it.
-#[tauri::command]
-pub async fn deck_set_enabled(
-    app: AppHandle,
-    deck: State<'_, DeckManager>,
-    enabled: bool,
-) -> Result<DeckState, String> {
-    if enabled {
-        crate::telemetry::commands::ensure_enabled(&app)
-            .await
-            .map_err(|e| code("telemetry_failed", e))?;
-    } else {
-        deck.hub.cancel_pairing();
-    }
-    let was_enabled = saved(deck.settings.update(|s| std::mem::replace(&mut s.enabled, enabled)))?;
-    log::info!("deck: enabled = {enabled}");
-    // Already on and running: no restart (it would drop every connected tablet).
-    if !(enabled && was_enabled && deck.running().ok) {
-        apply_and_emit(&app, &deck).await;
-    }
     Ok(deck.state())
 }
 
@@ -382,7 +355,8 @@ pub async fn deck_set_actions_enabled(deck: State<'_, DeckManager>, enabled: boo
 }
 
 /// Address choice (empty/`None` = automatic) and port (1024–65535). Restarts the
-/// server when the port changed or it is not running.
+/// server when the port changed or it is not running, and only while the active
+/// profile's Cockpit switch is on.
 #[tauri::command]
 pub async fn deck_set_network(
     app: AppHandle,
@@ -392,14 +366,11 @@ pub async fn deck_set_network(
 ) -> Result<DeckState, String> {
     let port = parse_port(port)?;
     let bind_addr = parse_bind_addr(bind_addr.as_deref(), &net::lan_addresses())?;
-    let before = deck.settings.get();
-    saved(deck.settings.update(|s| {
+    let port_changed = saved(deck.settings.update(|s| {
         s.bind_addr = bind_addr;
-        s.port = port;
+        std::mem::replace(&mut s.port, port) != port
     }))?;
-    if before.enabled && (before.port != port || !deck.running().ok) {
-        apply_and_emit(&app, &deck).await;
-    }
+    super::cockpit::restart_server_if_on(&app, port_changed).await;
     Ok(deck.state())
 }
 
@@ -571,14 +542,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn server_follows_enabled_and_reports_port_conflicts() {
+    async fn server_follows_run_and_reports_port_conflicts() {
         let dir = tempfile::tempdir().unwrap();
         let deck = manager(&dir);
         let assets: Arc<dyn AssetSource> = Arc::new(NoAssets);
 
-        // disabled: nothing runs; the announced state is the applied one
+        // not asked to run: nothing runs; the announced state is the applied one
         let mut announced = None;
-        let state = deck.apply_server(assets.clone(), |s| announced = Some(s.clone())).await;
+        let state = deck.apply_server(false, assets.clone(), |s| announced = Some(s.clone())).await;
         assert_eq!(state, ServerState::stopped());
         assert_eq!(announced, Some(state));
 
@@ -588,34 +559,31 @@ mod tests {
             .find_map(|p| std::net::TcpListener::bind(("0.0.0.0", p)).ok())
             .expect("a free port below the ephemeral range");
         let taken = blocker.local_addr().unwrap().port();
-        deck.settings
-            .update(|s| {
-                s.enabled = true;
-                s.port = taken;
-            })
-            .unwrap();
-        let state = deck.apply_server(assets.clone(), |_| {}).await;
+        deck.settings.update(|s| s.port = taken).unwrap();
+        let state = deck.apply_server(true, assets.clone(), |_| {}).await;
         assert_eq!(state, ServerState { ok: false, error: Some("port_in_use".into()) });
         assert_eq!(deck.state().running, state);
 
         // freed: starts; a restart on the same port does not trip over its own listener
         drop(blocker);
-        assert!(deck.apply_server(assets.clone(), |_| {}).await.ok);
-        assert!(deck.apply_server(assets.clone(), |_| {}).await.ok);
+        assert!(deck.apply_server(true, assets.clone(), |_| {}).await.ok);
+        assert!(deck.apply_server(true, assets.clone(), |_| {}).await.ok);
         assert_eq!(deck.server.lock().await.as_ref().map(|h| h.local_addr().port()), Some(taken));
         assert!(std::net::TcpStream::connect(("127.0.0.1", taken)).is_ok());
+
+        // a running server is stopped when not asked to run
+        assert_eq!(deck.apply_server(false, assets.clone(), |_| {}).await, ServerState::stopped());
+        assert!(deck.server.lock().await.is_none(), "stopped");
 
         // a hand-edited port 0 never binds a random port
         deck.settings.update(|s| s.port = 0).unwrap();
         assert_eq!(
-            deck.apply_server(assets.clone(), |_| {}).await,
+            deck.apply_server(true, assets.clone(), |_| {}).await,
             ServerState { ok: false, error: Some("invalid_port".into()) }
         );
-        // the old server was stopped first (another test may reuse the freed port, so no connect check)
-        assert!(deck.server.lock().await.is_none(), "old server stopped");
+        assert!(deck.server.lock().await.is_none(), "nothing runs");
 
-        // disabled again: stopped
-        deck.settings.update(|s| s.enabled = false).unwrap();
-        assert_eq!(deck.apply_server(assets, |_| {}).await, ServerState::stopped());
+        // not asked to run again: stopped
+        assert_eq!(deck.apply_server(false, assets, |_| {}).await, ServerState::stopped());
     }
 }

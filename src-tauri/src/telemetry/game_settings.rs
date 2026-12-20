@@ -19,7 +19,6 @@ const ATTR_ACTIONS: &str = "GameTelemetryTriggerActions";
 /// passphrase must not leak into logs.
 pub enum GameTelemetry<'a> {
     On { passphrase: &'a str, actions: bool },
-    #[allow(dead_code)] // wired in Task 3/4
     Off,
 }
 
@@ -69,7 +68,7 @@ pub fn apply_to_all_channels(install_path: &str, t: &GameTelemetry) -> Vec<Chann
 
 /// Reads `GameTelemetryPassphrase` of every channel; LIVE first, then
 /// alphabetical. Empty or unreadable values are `None`.
-#[allow(dead_code)] // wired in Task 3/4
+#[allow(dead_code)] // wired in Task 4
 pub fn channel_passphrases(install_path: &str) -> Vec<(String, Option<String>)> {
     let mut channels = list_channels(install_path);
     channels.sort_by(|a, b| (a != "LIVE", a).cmp(&(b != "LIVE", b)));
@@ -93,7 +92,7 @@ pub fn channel_passphrases(install_path: &str) -> Vec<(String, Option<String>)> 
 }
 
 /// The first channel (in list order) that has a passphrase: `(channel, passphrase)`.
-#[allow(dead_code)] // wired in Task 3/4
+#[allow(dead_code)] // wired in Task 4
 pub fn adopt_passphrase(found: &[(String, Option<String>)]) -> Option<(String, String)> {
     found
         .iter()
@@ -101,7 +100,7 @@ pub fn adopt_passphrase(found: &[(String, Option<String>)]) -> Option<(String, S
 }
 
 /// Channels that have a passphrase different from `chosen`.
-#[allow(dead_code)] // wired in Task 3/4
+#[allow(dead_code)] // wired in Task 4
 pub fn disagreeing_channels(found: &[(String, Option<String>)], chosen: &str) -> Vec<String> {
     found
         .iter()
