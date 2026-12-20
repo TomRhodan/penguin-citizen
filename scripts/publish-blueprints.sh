@@ -86,6 +86,20 @@ MANIFEST="$INSTALL_PATH/drive_c/Program Files/Roberts Space Industries/StarCitiz
 BUILD=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['Data']['Version'])" "$MANIFEST") \
     || die "could not read the build id from $MANIFEST"
 
+# ── is an earlier publish still waiting for its push ────────────────────────
+
+# The check below reads the local index.json, so a commit whose push failed
+# would count as published and never be retried. Push it before anything else.
+if [ -d "$DATA_REPO/.git" ] && [ "$DRY_RUN" != "1" ]; then
+    AHEAD=$(git -C "$DATA_REPO" rev-list --count '@{upstream}..HEAD' 2>/dev/null || echo 0)
+    if [ "$AHEAD" -gt 0 ]; then
+        log "$AHEAD local commit(s) not on origin yet, pushing"
+        git -C "$DATA_REPO" push -q origin HEAD \
+            || die "push failed - $AHEAD commit(s) are still local, run the push by hand"
+        report "published" "$AHEAD blueprint data commit(s) that were left local by an earlier run are now on GitHub."
+    fi
+fi
+
 # ── is there anything to do ─────────────────────────────────────────────────
 
 INDEX="$DATA_REPO/index.json"

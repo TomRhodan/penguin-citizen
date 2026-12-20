@@ -27,7 +27,10 @@ ExecStart=%h/Projekte/Privat/penguin-citizen/penguin-citizen-app/scripts/publish
 TimeoutStartSec=30min
 
 # Nothing here needs more than the user's own files.
-PrivateTmp=true
+#
+# No PrivateTmp=: in a user unit it runs the service in its own user namespace,
+# where root-owned files show up as owned by "nobody". ssh then rejects
+# /etc/ssh/ssh_config.d ("Bad owner or permissions") and every push fails.
 NoNewPrivileges=true
 
 [Install]
