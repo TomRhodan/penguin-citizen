@@ -1160,7 +1160,7 @@ function renderAvailableRunnersList() {
       </div>
       ${r.installed
         ? `<span class="runner-installed-badge">${t('installation:runner.installedBadge')}</span>`
-        : `<button class="btn btn-sm btn-install" data-url="${escapeHtml(r.download_url)}" data-file="${escapeHtml(r.file_name)}" data-name="${escapeHtml(r.name)}" data-source="${escapeHtml(r.source)}" data-version="${escapeHtml(r.version || '')}">${t('installation:button.install')}</button>`
+        : `<button class="btn btn-secondary btn-sm btn-install" data-url="${escapeHtml(r.download_url)}" data-file="${escapeHtml(r.file_name)}" data-name="${escapeHtml(r.name)}" data-source="${escapeHtml(r.source)}" data-version="${escapeHtml(r.version || '')}">${t('installation:button.install')}</button>`
       }
     </div>
   `).join('');

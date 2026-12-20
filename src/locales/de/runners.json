@@ -1,11 +1,11 @@
 {
-  "title": "Wine Runner",
-  "subtitle": "Wine/Proton-Kompatibilitaetsschichten verwalten",
+  "title": "Wine & DXVK",
+  "subtitle": "Wine-Versionen (Runner), DXVK und Werkzeuge für die Wine-Umgebung.",
   "section.installedRunners": "Installierte Runner",
   "section.downloadRunners": "Runner herunterladen",
   "section.dxvk": "DXVK",
   "section.prefixTools": "Prefix-Werkzeuge",
-  "label.activeRunner": "Aktiver Runner",
+  "label.activeRunner": "In den Startoptionen",
   "label.noRunnerSelected": "Kein Runner ausgewaehlt",
   "label.installedAt": "Installiert am {{date}}",
   "label.showSystemRunners": "System-Runner",
@@ -17,7 +17,7 @@
   "button.refresh": "Aktualisieren",
   "button.getLugSources": "LUG-Quellen laden",
   "button.addSource": "+",
-  "button.select": "Auswaehlen",
+  "button.select": "Für den Start verwenden",
   "button.delete": "Loeschen",
   "button.install": "Installieren",
   "button.launch": "Starten",
@@ -25,7 +25,7 @@
   "button.openLog": "Oeffnen",
   "button.refreshPowershell": "Erneuern",
   "button.cancel": "Abbrechen",
-  "button.goToInstallation": "Zur Installation",
+  "button.goToInstallation": "Zur Einrichtung",
   "tooltip.installedRunners": "Auf deinem System verfuegbare Wine/Proton-Runner. Klicke auf Aktualisieren, um nach installierten Runnern zu suchen.",
   "tooltip.refreshInstalled": "Nach installierten Runnern suchen",
   "tooltip.showSystemRunners": "Auf dem System gefundene Wine/Proton-Builds mit anzeigen (CachyOS-Pakete, Steam-Kompatibilitaetstools)",
@@ -114,5 +114,8 @@
   "error.failedImportLug": "LUG-Quellen konnten nicht importiert werden: {{error}}",
   "error.failedLaunchWineShell": "Wine-Shell konnte nicht gestartet werden: {{error}}",
   "error.powershellError": "FEHLER: {{error}}",
-  "error.winetricksFailed": "Winetricks fehlgeschlagen: {{error}}"
+  "error.winetricksFailed": "Winetricks fehlgeschlagen: {{error}}",
+  "notification.runnerSetForProfile": "{{runner}} ist jetzt in den Startoptionen. Speichere sie unter „Spielen“, damit das Startprofil „{{profile}}“ ihn behält.",
+  "notification.runnerSet": "{{runner}} ist jetzt in den Startoptionen.",
+  "notification.runnerSetFailed": "Runner konnte nicht übernommen werden: {{error}}"
 }

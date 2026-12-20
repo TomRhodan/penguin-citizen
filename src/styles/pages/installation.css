@@ -678,25 +678,6 @@
 /* Small Button */
 
 
-.btn-install {
-  padding: 4px 12px;
-  font-size: 0.786rem;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  transition: all var(--transition-fast);
-  border: 1px solid rgb(var(--brass-rgb) / 0.4);
-  background: rgb(var(--brass-rgb) / 0.08);
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.btn-install:hover {
-  background: rgb(var(--brass-rgb) / 0.15);
-  border-color: var(--accent);
-}
-
 /* Install Overlay / Progress */
 .runner-install-overlay {
   margin-top: 12px;

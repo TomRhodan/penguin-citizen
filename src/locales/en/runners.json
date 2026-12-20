@@ -1,11 +1,11 @@
 {
-  "title": "Wine Runners",
-  "subtitle": "Manage Wine/Proton compatibility layers",
+  "title": "Wine & DXVK",
+  "subtitle": "Wine versions (runners), DXVK and tools for the Wine environment.",
   "section.installedRunners": "Installed Runners",
   "section.downloadRunners": "Download Runners",
   "section.dxvk": "DXVK",
   "section.prefixTools": "Prefix Tools",
-  "label.activeRunner": "Active Runner",
+  "label.activeRunner": "In the start options",
   "label.noRunnerSelected": "No runner selected",
   "label.installedAt": "Installed {{date}}",
   "label.showSystemRunners": "System runners",
@@ -17,7 +17,7 @@
   "button.refresh": "Refresh",
   "button.getLugSources": "Get LUG Sources",
   "button.addSource": "+",
-  "button.select": "Select",
+  "button.select": "Use for starting",
   "button.delete": "Delete",
   "button.install": "Install",
   "button.launch": "Launch",
@@ -25,7 +25,7 @@
   "button.openLog": "Open",
   "button.refreshPowershell": "Refresh",
   "button.cancel": "Cancel",
-  "button.goToInstallation": "Go to Installation",
+  "button.goToInstallation": "Go to setup",
   "tooltip.installedRunners": "Wine/Proton runners available on your system. Click Refresh to scan for installed runners.",
   "tooltip.refreshInstalled": "Scan for installed runners",
   "tooltip.showSystemRunners": "Also list Wine/Proton builds found on the system (CachyOS packages, Steam compatibility tools)",
@@ -114,5 +114,8 @@
   "error.failedImportLug": "Failed to import LUG sources: {{error}}",
   "error.failedLaunchWineShell": "Failed to launch wine shell: {{error}}",
   "error.powershellError": "ERROR: {{error}}",
-  "error.winetricksFailed": "Winetricks failed: {{error}}"
+  "error.winetricksFailed": "Winetricks failed: {{error}}",
+  "notification.runnerSetForProfile": "{{runner}} is now in the start options. Save them under “Play” so the start profile “{{profile}}” keeps it.",
+  "notification.runnerSet": "{{runner}} is now in the start options.",
+  "notification.runnerSetFailed": "Could not apply the runner: {{error}}"
 }

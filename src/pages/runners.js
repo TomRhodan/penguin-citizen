@@ -39,6 +39,7 @@ import { escapeHtml } from '../utils.js';
 import { t, getCurrentLanguage } from '../i18n.js';
 import { prompt as customPrompt, showNotification, confirm } from '../utils/dialogs.js';
 import { logError } from '../utils/error-handler.js';
+import { go } from '../utils/nav.js';
 
 /**
  * Sorts runner sources: LUG sources first (sorted by name length),
@@ -215,7 +216,7 @@ export function renderRunners(container) {
       <h1>${t('runners:title')}</h1>
       <p class="page-subtitle">${t('runners:subtitle')}</p>
     </div>
-    <div class="card">
+    <div class="card runners-block">
       <div class="runners-loading-state">
         <div class="runners-loading-spinner"></div>
         <span>${t('runners:status.loadingConfig')}</span>
@@ -600,7 +601,7 @@ function renderNoConfig(container) {
       <h1>${t('runners:title')}</h1>
       <p class="page-subtitle">${t('runners:subtitle')}</p>
     </div>
-    <div class="card">
+    <div class="card runners-block">
       <div class="runners-guard-notice">
         <div class="runners-guard-icon">\u2699</div>
         <h3>${t('runners:notification.configRequired')}</h3>
@@ -612,8 +613,7 @@ function renderNoConfig(container) {
   const gotoBtn = document.getElementById('btn-goto-install');
   if (gotoBtn) {
     gotoBtn.addEventListener('click', () => {
-      const link = document.querySelector('.nav-link[data-page="installation"]');
-      if (link) link.click();
+      go('installation');
     });
   }
 }
@@ -636,7 +636,7 @@ function renderPageSkeleton(container) {
     </div>
 
     <!-- Section: Installed runners with selection and deletion actions -->
-    <div class="card">
+    <div class="card runners-block">
       <div class="card-header-row">
         <h3 data-tooltip="${t('runners:tooltip.installedRunners')}" data-tooltip-pos="right">${t('runners:section.installedRunners')}</h3>
         <div class="card-header-actions">
@@ -644,20 +644,20 @@ function renderPageSkeleton(container) {
             <input type="checkbox" id="chk-show-system-runners" ${config.show_system_runners === false ? '' : 'checked'}>
             <span>${t('runners:label.showSystemRunners')}</span>
           </label>
-          <button class="btn-sm" id="btn-refresh-installed" data-tooltip="${t('runners:tooltip.refreshInstalled')}" data-tooltip-pos="left">${t('runners:button.refresh')}</button>
+          <button class="btn btn-ghost btn-sm" id="btn-refresh-installed" data-tooltip="${t('runners:tooltip.refreshInstalled')}" data-tooltip-pos="left">${t('runners:button.refresh')}</button>
         </div>
       </div>
       <div id="installed-runners-slot">${spinner}</div>
     </div>
 
     <!-- Section: Download runners with source tabs and installation overlay -->
-    <div class="card">
+    <div class="card runners-block">
       <div class="card-header-row">
         <h3 data-tooltip="${t('runners:tooltip.downloadRunners')}" data-tooltip-pos="right">${t('runners:section.downloadRunners')}</h3>
         <div class="card-header-actions">
           <span class="card-header-info">${t('runners:label.cached', { time: formatCacheTime(runnerCache.cached_at) })}</span>
-          <button class="btn-sm" id="btn-get-lug-sources" data-tooltip="${t('runners:tooltip.getLugSources')}" data-tooltip-pos="left">${t('runners:button.getLugSources')}</button>
-          <button class="btn-sm" id="btn-refresh-available" data-tooltip="${t('runners:tooltip.refreshAvailable')}" data-tooltip-pos="left">${t('runners:button.refresh')}</button>
+          <button class="btn btn-ghost btn-sm" id="btn-get-lug-sources" data-tooltip="${t('runners:tooltip.getLugSources')}" data-tooltip-pos="left">${t('runners:button.getLugSources')}</button>
+          <button class="btn btn-ghost btn-sm" id="btn-refresh-available" data-tooltip="${t('runners:tooltip.refreshAvailable')}" data-tooltip-pos="left">${t('runners:button.refresh')}</button>
         </div>
       </div>
       <!-- Source tabs: Each source has its own tab -->
@@ -667,7 +667,7 @@ function renderPageSkeleton(container) {
             <button class="source-tab ${selectedSource === s ? 'active' : ''}" data-source="${s}">${s}</button>
           `).join('')}
         </div>
-        <button class="btn-sm" id="btn-add-source" title="${t('runners:tooltip.addSource')}">${t('runners:button.addSource')}</button>
+        <button class="btn btn-ghost btn-sm" id="btn-add-source" title="${t('runners:tooltip.addSource')}">${t('runners:button.addSource')}</button>
       </div>
       <div id="download-runners-slot">${spinner}</div>
       <!-- Progress overlay: Shown during a runner installation -->
@@ -677,18 +677,18 @@ function renderPageSkeleton(container) {
           <div class="progress-bar-fill" id="install-progress-fill"></div>
         </div>
         <div class="runner-install-status" id="install-status">${t('runners:status.preparing')}</div>
-        <button class="btn-sm" id="btn-cancel-runner-install">${t('runners:button.cancel')}</button>
+        <button class="btn btn-ghost btn-sm" id="btn-cancel-runner-install">${t('runners:button.cancel')}</button>
       </div>
     </div>
 
     <!-- Grid: DXVK management and prefix tools side by side -->
     <div class="runners-tools-grid">
       <!-- DXVK section: Version detection and release list -->
-      <div class="card">
+      <div class="card runners-block">
         <div class="card-header-row">
           <h3 data-tooltip="${t('runners:tooltip.dxvk')}" data-tooltip-pos="right">${t('runners:section.dxvk')}</h3>
           <div class="card-header-actions">
-            <button class="btn-sm" id="btn-refresh-dxvk" data-tooltip="${t('runners:tooltip.refreshDxvk')}" data-tooltip-pos="left">${t('runners:button.refresh')}</button>
+            <button class="btn btn-ghost btn-sm" id="btn-refresh-dxvk" data-tooltip="${t('runners:tooltip.refreshDxvk')}" data-tooltip-pos="left">${t('runners:button.refresh')}</button>
           </div>
         </div>
         ${hasPrefix
@@ -706,8 +706,10 @@ function renderPageSkeleton(container) {
       </div>
 
       <!-- Prefix tools: Winecfg, Wine Shell, Winetricks, PowerShell -->
-      <div class="card">
-        <h3 data-tooltip="${t('runners:tooltip.prefixTools')}" data-tooltip-pos="right">${t('runners:section.prefixTools')}</h3>
+      <div class="card runners-block">
+        <div class="card-header-row">
+          <h3 data-tooltip="${t('runners:tooltip.prefixTools')}" data-tooltip-pos="right">${t('runners:section.prefixTools')}</h3>
+        </div>
         <div id="prefix-tools-slot">
           ${hasPrefix
             ? spinner
@@ -894,8 +896,8 @@ function renderInstalledRunnersContent() {
               ${renderRunnerDetailLine(r.name)}
             </div>
             <div class="installed-runner-actions">
-              <button class="btn-sm btn-select-runner" data-name="${escapeHtml(r.name)}" ${isActivatingRunner ? 'disabled' : ''}>${t('runners:button.select')}</button>
-              ${r.system ? '' : `<button class="btn-sm btn-danger-sm btn-delete-runner" data-name="${escapeHtml(r.name)}" ${isActivatingRunner ? 'disabled' : ''}>${t('runners:button.delete')}</button>`}
+              <button class="btn btn-secondary btn-sm btn-select-runner" data-name="${escapeHtml(r.name)}" ${isActivatingRunner ? 'disabled' : ''}>${t('runners:button.select')}</button>
+              ${r.system ? '' : `<button class="btn btn-ghost btn-sm btn-delete-runner" data-name="${escapeHtml(r.name)}" ${isActivatingRunner ? 'disabled' : ''}>${t('runners:button.delete')}</button>`}
             </div>
           </div>
         `).join('')}
@@ -967,7 +969,7 @@ function renderDownloadRunnersContent() {
             </div>
             ${r.installed
               ? `<span class="runner-installed-badge">${t('runners:badge.installed')}</span>`
-              : `<button class="btn-sm btn-install" data-url="${escapeHtml(r.download_url)}" data-file="${escapeHtml(r.file_name)}" data-name="${escapeHtml(r.name)}" data-source="${escapeHtml(r.source)}" data-version="${escapeHtml(r.version || '')}">${t('runners:button.install')}</button>`
+              : `<button class="btn btn-secondary btn-sm btn-install" data-url="${escapeHtml(r.download_url)}" data-file="${escapeHtml(r.file_name)}" data-name="${escapeHtml(r.name)}" data-source="${escapeHtml(r.source)}" data-version="${escapeHtml(r.version || '')}">${t('runners:button.install')}</button>`
             }
           </div>
         `).join('')}
@@ -1023,7 +1025,7 @@ function renderDxvkReleasesContent() {
             </div>
             ${isCurrent
               ? `<span class="runner-installed-badge">${t('runners:badge.current')}</span>`
-              : `<button class="btn-sm btn-install btn-install-dxvk" data-url="${escapeHtml(r.download_url)}" data-version="${escapeHtml(r.version)}">${t('runners:button.install')}</button>`
+              : `<button class="btn btn-secondary btn-sm btn-install btn-install-dxvk" data-url="${escapeHtml(r.download_url)}" data-version="${escapeHtml(r.version)}">${t('runners:button.install')}</button>`
             }
           </div>
         `;
@@ -1080,7 +1082,7 @@ function renderPrefixToolsContent() {
         <span class="prefix-tool-name">${t('runners:label.winecfg')}</span>
         <span class="prefix-tool-hint">${t('runners:desc.winecfg')}</span>
       </div>
-      <button class="btn-sm btn-install" id="btn-winecfg" ${busy}>${t('runners:button.launch')}</button>
+      <button class="btn btn-secondary btn-sm btn-install" id="btn-winecfg" ${busy}>${t('runners:button.launch')}</button>
     </div>
 
     <div class="prefix-tool-divider"></div>
@@ -1091,7 +1093,7 @@ function renderPrefixToolsContent() {
         <span class="prefix-tool-name">${t('runners:label.wineShell')}</span>
         <span class="prefix-tool-hint">${t('runners:desc.wineShell')}</span>
       </div>
-      <button class="btn-sm btn-install" id="btn-wine-shell" ${busy}>
+      <button class="btn btn-secondary btn-sm btn-install" id="btn-wine-shell" ${busy}>
         ${isRunningPrefixTool ? t('runners:status.starting') : t('runners:button.launch')}
       </button>
     </div>
@@ -1104,7 +1106,7 @@ function renderPrefixToolsContent() {
         <span class="prefix-tool-name">${t('runners:label.winetricks')}</span>
         <span class="prefix-tool-hint">${t('runners:desc.winetricks')}</span>
       </div>
-      <button class="btn-sm btn-install" id="btn-winetricks" ${busy}>${t('runners:button.openGui')}</button>
+      <button class="btn btn-secondary btn-sm btn-install" id="btn-winetricks" ${busy}>${t('runners:button.openGui')}</button>
     </div>
     <div class="prefix-tool-verbs">
       <div class="prefix-tool-verbs-head">
@@ -1128,7 +1130,7 @@ function renderPrefixToolsContent() {
       </div>
       <div class="prefix-tool-actions">
         ${powershellInstalled ? `<span class="runner-installed-badge">${t('runners:badge.installed')}</span>` : ''}
-        <button class="btn-sm btn-install" id="btn-install-powershell" ${busy}>
+        <button class="btn btn-secondary btn-sm btn-install" id="btn-install-powershell" ${busy}>
           ${isRunningPrefixTool
             ? t('runners:status.installing')
             : (powershellInstalled ? t('runners:button.refreshPowershell') : t('runners:button.install'))}
@@ -1181,7 +1183,7 @@ function renderLogList() {
             </div>
             ${log.exists
               ? `<span class="prefix-tool-log-meta">${formatSize(log.size_bytes)}${log.modified ? ' · ' + formatDate(log.modified * 1000) : ''}</span>
-                 <button class="btn-sm btn-install btn-open-log" data-path="${escapeHtml(log.path)}">${t('runners:button.openLog')}</button>`
+                 <button class="btn btn-secondary btn-sm btn-install btn-open-log" data-path="${escapeHtml(log.path)}">${t('runners:button.openLog')}</button>`
               : `<span class="prefix-tool-log-meta">${t('runners:label.logMissing')}</span>`
             }
           </div>
@@ -1494,6 +1496,13 @@ function bindPrefixToolEvents(container) {
  * @param {string} name - Name of the runner to activate
  * @param {HTMLElement} container - The container element
  */
+/** Name of the start profile the working state belongs to, if any. */
+function activeStartProfileName() {
+  const id = config?.active_launch_profile_id;
+  const p = (config?.launch_profiles || []).find((x) => x.id === id);
+  return p?.name || '';
+}
+
 async function selectRunner(name, container) {
   if (isActivatingRunner) return;
   isActivatingRunner = true;
@@ -1512,8 +1521,16 @@ async function selectRunner(name, container) {
     } catch {
       currentDpi = 96;
     }
+    const profileName = activeStartProfileName();
+    showNotification(
+      profileName
+        ? t('runners:notification.runnerSetForProfile', { runner: name, profile: profileName })
+        : t('runners:notification.runnerSet', { runner: name }),
+      'success',
+    );
   } catch (err) {
     console.error('Failed to save config:', err);
+    showNotification(t('runners:notification.runnerSetFailed', { error: String(err) }), 'error');
   }
 
   isActivatingRunner = false;

@@ -273,48 +273,11 @@
   letter-spacing: 0.8px;
 }
 
-/* Danger Button (small) */
-.btn-danger-sm {
-  padding: 6px 14px;
-  font-size: var(--font-sm);
-  border-radius: var(--radius-sm);
-  font-weight: 500;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  transition: all var(--transition-fast);
-  border: 1px solid rgb(var(--fault-rgb) / 0.3);
-  background: rgb(var(--fault-rgb) / 0.06);
-  color: var(--danger);
-}
-
-.btn-danger-sm:hover {
-  background: rgb(var(--fault-rgb) / 0.12);
-  border-color: rgb(var(--fault-rgb) / 0.5);
-}
-
-/* Select runner button */
-.btn-select-runner {
-  border-color: rgb(var(--brass-rgb) / 0.4);
-  background: rgb(var(--brass-rgb) / 0.08);
-  color: var(--accent);
-}
-
-.btn-select-runner:hover:not(:disabled) {
-  background: rgb(var(--brass-rgb) / 0.15);
-  border-color: var(--accent);
-}
-
-.btn-select-runner:disabled,
-.btn-danger-sm:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 /* Tools Grid (DXVK + Prefix Tools side by side) */
 .runners-tools-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: var(--s7, 40px);
 }
 
 .runners-tools-grid > .card {
@@ -734,3 +697,110 @@
   vertical-align: middle;
 }
 
+
+/* ═════════ Schiffsprospekt overrides (redesign) ═════════
+ * Sections are ruled, not boxed; lists are rows on hairlines.
+ * Scoped to .runners-block so other pages keep their own cards. */
+
+.runners-block {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0 0 var(--s7, 40px);
+}
+
+.runners-block .card-header-row {
+  padding-bottom: var(--s2);
+  margin-bottom: var(--s3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.runners-block .card-header-row h3 {
+  font-family: var(--font-label);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+
+.runners-block .card-header-info {
+  background: none;
+  padding: 0;
+  color: var(--steel-dim);
+}
+
+.runners-block .active-runner-display {
+  background: none;
+  border: none;
+  border-left: 2px solid var(--ok);
+  border-radius: 0;
+  padding: var(--s2) var(--s4);
+  margin-bottom: var(--s3);
+}
+
+.runners-block .active-runner-label {
+  font-family: var(--font-label);
+  font-size: var(--font-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+
+.runners-block .installed-runner-item,
+.runners-block .runner-available-item,
+.runners-block .runner-available-item.dxvk-x {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s3) 0;
+}
+
+.runners-block .installed-runner-item:hover,
+.runners-block .runner-available-item:hover,
+.runners-block .runner-available-item.dxvk-x:hover {
+  border-color: var(--rule);
+  background: rgb(255 255 255 / 0.015);
+}
+
+.runners-block .btn-delete-runner { color: var(--fault); }
+.runners-block .btn-delete-runner:not(:disabled):hover { background: rgb(var(--fault-rgb) / 0.1); color: var(--fault); }
+
+.runners-block .runner-source-tabs {
+  display: inline-flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  gap: 0;
+  background: none;
+  padding: 0;
+}
+
+.runners-block .source-tab {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 4px 12px;
+  font-size: var(--font-sm);
+  color: var(--steel);
+}
+
+.runners-block .source-tab + .source-tab { border-left: 1px solid var(--rule-strong); }
+.runners-block .source-tab:hover { color: var(--ivory); }
+.runners-block .source-tab.active { background: var(--panel-raised); color: var(--ivory); border-color: var(--rule-strong); }
+.runners-block .installed-runners-list,
+.runners-block .runner-available-list,
+.runners-block .dxvk-releases-list { gap: 0; }
+.runners-block .runner-available-list > :first-child,
+.runners-block .dxvk-releases-list > :first-child,
+.runners-block .installed-runners-list > :first-child { border-top: 1px solid var(--rule); }
+
+.runners-block .prefix-tool-target {
+  background: none;
+  border: none;
+  border-left: 2px solid var(--rule-strong);
+  border-radius: 0;
+  padding: var(--s1) var(--s4);
+}
