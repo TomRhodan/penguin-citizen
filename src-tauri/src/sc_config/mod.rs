@@ -1472,6 +1472,19 @@ pub(super) fn parse_cryxmlb_full(data: &[u8]) -> Result<ParsedActionMaps, String
     })
 }
 
+/// Reverses [`versions::escape_xml_attr`]: `&lt; &gt; &quot; &apos; &amp;`.
+/// `&amp;` is resolved last so `&amp;lt;` becomes `&lt;`, not `<`.
+pub fn unescape_xml_attr(v: &str) -> String {
+    if !v.contains('&') {
+        return v.to_string();
+    }
+    v.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
+}
+
 /// Simple string-based attributes.xml parser.
 pub fn parse_attributes_str(c: &str) -> ScAttributes {
     let mut attrs = ScAttributes::default();
@@ -1493,7 +1506,7 @@ pub fn parse_attributes_str(c: &str) -> ScAttributes {
                     if let Some(ve) = c[vst..].find('"') {
                         attrs.attrs.push(ScAttribute {
                             name: n,
-                            value: c[vst..vst + ve].to_string(),
+                            value: unescape_xml_attr(&c[vst..vst + ve]),
                         });
                     }
                 }

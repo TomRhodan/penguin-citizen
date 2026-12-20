@@ -338,7 +338,20 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
     let telemetry_note = if config.telemetry_enabled {
         if let Some(pass) = config.telemetry_passphrase.as_deref() {
             let actions = crate::deck::settings::load().actions_enabled;
-            let channels = crate::telemetry::user_cfg::apply_to_all_channels(&install_path, pass, actions);
+            let writes = crate::telemetry::game_settings::apply_to_all_channels(
+                &install_path,
+                &crate::telemetry::game_settings::GameTelemetry::On { passphrase: pass, actions },
+            );
+            let mut channels = Vec::new();
+            for w in &writes {
+                match &w.user_cfg {
+                    Ok(()) => channels.push(w.channel.clone()),
+                    Err(e) => log::warn!("telemetry: USER.cfg for {} not updated: {e}", w.channel),
+                }
+                if let Err(e) = &w.attributes {
+                    log::warn!("telemetry: attributes.xml for {} not updated: {e}", w.channel);
+                }
+            }
             log::info!("telemetry: USER.cfg updated for channels {:?}", channels);
             Some(if channels.is_empty() {
                 "Telemetry:  skipped (no game channel folder found, or USER.cfg not writable - see debug.log)".to_string()
@@ -772,6 +785,31 @@ pub fn is_game_running() -> bool {
         .unwrap_or(false)
 }
 
+/// True when `/proc/<pid>/cmdline` (NUL-separated) names `StarCitizen.exe`.
+#[allow(dead_code)] // wired in Task 3/4
+pub(crate) fn cmdline_is_star_citizen(cmdline: &[u8]) -> bool {
+    const NEEDLE: &[u8] = b"starcitizen.exe";
+    cmdline.windows(NEEDLE.len()).any(|w| w.eq_ignore_ascii_case(NEEDLE))
+}
+
+/// Whether Star Citizen runs, also when it was started outside this app
+/// session (`is_game_running` only knows the game this instance launched).
+#[allow(dead_code)] // wired in Task 3/4
+pub fn star_citizen_running() -> bool {
+    if is_game_running() {
+        return true;
+    }
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return false;
+    };
+    entries
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit()))
+        .any(|e| {
+            std::fs::read(e.path().join("cmdline")).is_ok_and(|c| cmdline_is_star_citizen(&c))
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -788,6 +826,13 @@ mod tests {
         perms.set_mode(0o755);
         std::fs::set_permissions(&path, perms).unwrap();
         path
+    }
+
+    #[test]
+    fn cmdline_detection() {
+        assert!(cmdline_is_star_citizen(b"Z:\\home\\x\\StarCitizen\\LIVE\\Bin64\\StarCitizen.exe\0-arg"));
+        assert!(cmdline_is_star_citizen(b"c:\\starcitizen.EXE"));
+        assert!(!cmdline_is_star_citizen(b"RSI Launcher.exe\0--no-sandbox"));
     }
 
     #[test]

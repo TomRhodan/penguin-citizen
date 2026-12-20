@@ -9,6 +9,7 @@
 //! Nothing here triggers game actions.
 
 pub mod commands;
+pub mod game_settings;
 pub mod status;
 pub mod user_cfg;
 

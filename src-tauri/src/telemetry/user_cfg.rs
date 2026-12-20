@@ -67,7 +67,7 @@ pub fn upsert_telemetry_lines(content: &str, passphrase: &str, actions: bool) ->
 
 /// Lists channel folder names (subfolders of `StarCitizen/` containing
 /// `Bin64` or `Data.p4k`). Missing directories yield an empty list.
-fn list_channels(install_path: &str) -> Vec<String> {
+pub(crate) fn list_channels(install_path: &str) -> Vec<String> {
     // Reuse sc_base_dir for the path layout: its parent is the StarCitizen dir.
     let Ok(probe) = sc_base_dir(install_path, "LIVE") else {
         return Vec::new();
@@ -91,39 +91,60 @@ fn list_channels(install_path: &str) -> Vec<String> {
     names
 }
 
-fn write_channel(install_path: &str, channel: &str, passphrase: &str, actions: bool) -> Result<(), String> {
+/// Reads `USER.cfg` of a channel (missing = empty), applies `transform` and
+/// writes it back only when the content changed.
+pub(crate) fn write_user_cfg(
+    install_path: &str,
+    channel: &str,
+    transform: impl Fn(&str) -> String,
+) -> Result<(), String> {
     let cfg_path = sc_base_dir(install_path, channel)?.join("USER.cfg");
     let existing = match fs::read_to_string(&cfg_path) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(format!("read {}: {e}", cfg_path.display())),
     };
-    let updated = upsert_telemetry_lines(&existing, passphrase, actions);
+    let updated = transform(&existing);
     if updated != existing {
         fs::write(&cfg_path, updated).map_err(|e| format!("write {}: {e}", cfg_path.display()))?;
     }
     Ok(())
 }
 
-/// Writes the telemetry lines into the `USER.cfg` of every channel.
-///
-/// Returns the channel names written. Errors are logged, never returned, so a
-/// failure here can never block a game launch.
-pub fn apply_to_all_channels(install_path: &str, passphrase: &str, actions: bool) -> Vec<String> {
-    let mut done = Vec::new();
-    for channel in list_channels(install_path) {
-        match write_channel(install_path, &channel, passphrase, actions) {
-            Ok(()) => done.push(channel),
-            Err(e) => log::warn!("telemetry: USER.cfg for {channel} not updated: {e}"),
+/// Sets (or adds) `server.game.telemetry.enabled = 0`; passphrase and actions
+/// lines stay untouched. Same matching and line-ending rules as
+/// [`upsert_telemetry_lines`].
+pub fn disable_telemetry_line(content: &str) -> String {
+    let eol = if content.contains("\r\n") { "\r\n" } else { "\n" };
+    let new_enabled = format!("{KEY_ENABLED} = 0");
+    let mut out: Vec<String> = Vec::new();
+    let mut seen = false;
+    for raw in content.split('\n') {
+        let line = raw.strip_suffix('\r').unwrap_or(raw);
+        let key = line.split('=').next().unwrap_or("").trim().to_ascii_lowercase();
+        if line.contains('=') && key == KEY_ENABLED {
+            if !seen {
+                out.push(new_enabled.clone());
+                seen = true;
+            }
+        } else {
+            out.push(line.to_string());
         }
     }
-    done
+    if out.last().is_some_and(|l| l.is_empty()) {
+        out.pop();
+    }
+    if !seen {
+        out.push(new_enabled);
+    }
+    let mut result = out.join(eol);
+    result.push_str(eol);
+    result
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     #[test]
     fn adds_lines_to_empty() {
@@ -163,27 +184,14 @@ mod tests {
     }
 
     #[test]
-    fn apply_skips_missing_sc_dir() {
-        let tmp = tempfile::tempdir().unwrap();
-        assert!(apply_to_all_channels(tmp.path().to_str().unwrap(), "p", false).is_empty());
-    }
-
-    #[test]
-    fn apply_writes_every_channel() {
-        let tmp = tempfile::tempdir().unwrap();
-        let sc = tmp.path().join("drive_c/Program Files/Roberts Space Industries/StarCitizen");
-        fs::create_dir_all(sc.join("LIVE/Bin64")).unwrap();
-        fs::create_dir_all(sc.join("PTU")).unwrap();
-        fs::write(sc.join("PTU/Data.p4k"), b"").unwrap();
-        fs::create_dir_all(sc.join("not-a-channel")).unwrap();
-        let mut got = apply_to_all_channels(tmp.path().to_str().unwrap(), "pw1", false);
-        got.sort();
-        assert_eq!(got, vec!["LIVE".to_string(), "PTU".to_string()]);
-        for ch in ["LIVE", "PTU"] {
-            let c = fs::read_to_string(sc.join(ch).join("USER.cfg")).unwrap();
-            assert!(c.contains("server.game.telemetry.passphrase = pw1"));
-        }
-        assert!(!sc.join("not-a-channel/USER.cfg").exists());
+    fn disable_line_sets_zero_and_keeps_passphrase() {
+        let inp = "a = 1\r\nserver.game.telemetry.enabled = 1\r\nserver.game.telemetry.passphrase = secret\r\n";
+        let out = disable_telemetry_line(inp);
+        assert!(out.contains("server.game.telemetry.enabled = 0\r\n"));
+        assert!(out.contains("server.game.telemetry.passphrase = secret\r\n"));
+        assert!(out.contains("a = 1\r\n"));
+        assert_eq!(disable_telemetry_line(&out), out);
+        assert_eq!(disable_telemetry_line("").trim(), "server.game.telemetry.enabled = 0");
     }
 
     const ACTIONS_ON: &str = "server.game.telemetry.trigger.actions.enabled = 1";

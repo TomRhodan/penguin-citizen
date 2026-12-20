@@ -228,10 +228,95 @@ pub async fn write_attributes(gp: String, v: String, attrs: ScAttributes) -> Res
     }
     let mut xml = format!("<Attributes Version=\"{}\">\n", attrs.version);
     for a in attrs.attrs {
-        xml.push_str(&format!(" <Attr name=\"{}\" value=\"{}\"/>\n", a.name, a.value));
+        xml.push_str(&format!(" <Attr name=\"{}\" value=\"{}\"/>\n", a.name, escape_xml_attr(&a.value)));
     }
     xml.push_str("</Attributes>\n");
     fs::write(p, xml).map_err(|e| e.to_string())
+}
+
+/// Escapes a value for use inside a double-quoted XML attribute.
+pub(crate) fn escape_xml_attr(v: &str) -> String {
+    v.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// Result of [`merge_attributes_file`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MergeOutcome {
+    Written,
+    Unchanged,
+    Missing,
+}
+
+/// Finds the `<Attr ... name="<name>" ...>` tag; returns the byte range of its
+/// `value="..."` text (inside the quotes) if present.
+fn find_attr_value_range(c: &str, name: &str) -> Option<(usize, usize)> {
+    let mut pos = 0;
+    while let Some(s) = c[pos..].find("<Attr ") {
+        let st = pos + s;
+        let end = st + c[st..].find('>')? + 1;
+        let tag = &c[st..end];
+        if tag.contains(&format!("name=\"{name}\"")) {
+            let vs = tag.find("value=\"")? + 7;
+            let ve = tag[vs..].find('"')?;
+            return Some((st + vs, st + vs + ve));
+        }
+        pos = end;
+    }
+    None
+}
+
+/// Updates only the named attributes inside an existing attributes.xml, in place.
+///
+/// Everything else (other attributes, their order, the `Version`, whitespace)
+/// stays byte-identical. A missing attribute is appended before `</Attributes>`.
+/// A missing file is not created (`Missing`); content without `<Attributes`
+/// is `Err("unparsable")`. Atomic tmp + rename write, nothing is written when
+/// all values already match (`Unchanged`).
+pub(crate) fn merge_attributes_file(path: &Path, changes: &[(&str, &str)]) -> Result<MergeOutcome, String> {
+    let original = match fs::read_to_string(path) {
+        Ok(c) => c,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(MergeOutcome::Missing),
+        Err(e) => return Err(format!("read {}: {e}", path.display())),
+    };
+    if !original.contains("<Attributes") {
+        return Err("unparsable".into());
+    }
+    let mut c = original.clone();
+    for (name, value) in changes {
+        if let Some((vs, ve)) = find_attr_value_range(&c, name) {
+            if unescape_xml_attr(&c[vs..ve]) != *value {
+                c.replace_range(vs..ve, &escape_xml_attr(value));
+            }
+            continue;
+        }
+        let line = format!(" <Attr name=\"{}\" value=\"{}\"/>\n", name, escape_xml_attr(value));
+        if let Some(close) = c.rfind("</Attributes>") {
+            // Insert at the start of the closing tag's line.
+            let at = c[..close].rfind('\n').map_or(close, |i| i + 1);
+            let at = if c[at..close].trim().is_empty() { at } else { close };
+            c.insert_str(at, &line);
+        } else {
+            // `<Attributes Version="35"/>`: expand to an open/close pair.
+            let start = c.find("<Attributes").ok_or("unparsable")?;
+            let tag_end = start + c[start..].find('>').ok_or("unparsable")?;
+            if !c[..tag_end].ends_with('/') {
+                return Err("unparsable".into());
+            }
+            c.replace_range(tag_end - 1..=tag_end, ">\n");
+            c.push_str(&line);
+            c.push_str("</Attributes>\n");
+        }
+    }
+    if c == original {
+        return Ok(MergeOutcome::Unchanged);
+    }
+    let tmp = path.with_extension("xml.tmp");
+    fs::write(&tmp, &c).map_err(|e| format!("write {}: {e}", tmp.display()))?;
+    fs::rename(&tmp, path).map_err(|e| format!("rename {}: {e}", path.display()))?;
+    Ok(MergeOutcome::Written)
 }
 
 /// Returns all attributes from attributes.xml as a flat key-value map.
@@ -277,7 +362,7 @@ pub async fn write_attributes_partial(
     }
     let mut xml = format!("<Attributes Version=\"{}\">\n", attrs.version);
     for a in &attrs.attrs {
-        xml.push_str(&format!(" <Attr name=\"{}\" value=\"{}\"/>\n", a.name, a.value));
+        xml.push_str(&format!(" <Attr name=\"{}\" value=\"{}\"/>\n", a.name, escape_xml_attr(&a.value)));
     }
     xml.push_str("</Attributes>\n");
     // Atomic write via temp file + rename
@@ -659,4 +744,92 @@ pub async fn read_live_sc_settings(gp: String, v: String) -> Result<ScLiveSettin
         attributes_exists,
         actionmaps_exists,
     })
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    const SAMPLE: &str = "<Attributes Version=\"35\">\n <Attr name=\"A\" value=\"1\"/>\n <Attr name=\"GameTelemetryDebugInfo\" value=\"1\"/>\n <Attr name=\"GameTelemetryEnabled\" value=\"0\"/>\n <Attr name=\"Z\" value=\"a&amp;b\"/>\n <Attr name=\"B\" value=\"x\"/>\n</Attributes>\n";
+    const THREE: [(&str, &str); 3] = [
+        ("GameTelemetryEnabled", "1"),
+        ("GameTelemetryPassphrase", "pw"),
+        ("GameTelemetryTriggerActions", "0"),
+    ];
+
+    fn file(content: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("attributes.xml");
+        fs::write(&p, content).unwrap();
+        (d, p)
+    }
+
+    #[test]
+    fn merge_changes_only_named_attributes() {
+        let (_d, p) = file(SAMPLE);
+        assert_eq!(merge_attributes_file(&p, &THREE).unwrap(), MergeOutcome::Written);
+        let a = parse_attributes_str(&fs::read_to_string(&p).unwrap());
+        assert_eq!(a.version, "35");
+        let names: Vec<_> = a.attrs.iter().map(|x| x.name.as_str()).collect();
+        assert_eq!(
+            names,
+            ["A", "GameTelemetryDebugInfo", "GameTelemetryEnabled", "Z", "B", "GameTelemetryPassphrase", "GameTelemetryTriggerActions"]
+        );
+        let get = |n: &str| a.attrs.iter().find(|x| x.name == n).unwrap().value.clone();
+        assert_eq!(get("A"), "1");
+        assert_eq!(get("GameTelemetryDebugInfo"), "1");
+        assert_eq!(get("B"), "x");
+        assert_eq!(get("GameTelemetryEnabled"), "1");
+        assert_eq!(get("GameTelemetryPassphrase"), "pw");
+    }
+
+    #[test]
+    fn merge_missing_file_is_not_created() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("attributes.xml");
+        assert_eq!(merge_attributes_file(&p, &THREE).unwrap(), MergeOutcome::Missing);
+        assert!(!p.exists());
+    }
+
+    #[test]
+    fn merge_unparsable_is_error() {
+        let (_d, p) = file("garbage");
+        assert_eq!(merge_attributes_file(&p, &THREE).unwrap_err(), "unparsable");
+        assert_eq!(fs::read_to_string(&p).unwrap(), "garbage");
+    }
+
+    #[test]
+    fn merge_unchanged_does_not_rewrite() {
+        let (_d, p) = file(SAMPLE);
+        merge_attributes_file(&p, &THREE).unwrap();
+        let before = fs::read_to_string(&p).unwrap();
+        let mtime = fs::metadata(&p).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        assert_eq!(merge_attributes_file(&p, &THREE).unwrap(), MergeOutcome::Unchanged);
+        assert_eq!(fs::read_to_string(&p).unwrap(), before);
+        assert_eq!(fs::metadata(&p).unwrap().modified().unwrap(), mtime);
+    }
+
+    #[test]
+    fn values_with_xml_specials_roundtrip() {
+        let (_d, p) = file(SAMPLE);
+        merge_attributes_file(&p, &THREE).unwrap();
+        let c = fs::read_to_string(&p).unwrap();
+        assert!(c.contains("value=\"a&amp;b\""), "{c}");
+        assert_eq!(parse_attributes_str(&c).attrs.iter().find(|x| x.name == "Z").unwrap().value, "a&b");
+        // a written value with specials is escaped and read back unescaped
+        merge_attributes_file(&p, &[("GameTelemetryPassphrase", "p&<\">q")]).unwrap();
+        let c = fs::read_to_string(&p).unwrap();
+        assert!(c.contains("value=\"p&amp;&lt;&quot;&gt;q\""), "{c}");
+        let a = parse_attributes_str(&c);
+        assert_eq!(a.attrs.iter().find(|x| x.name == "GameTelemetryPassphrase").unwrap().value, "p&<\">q");
+    }
+
+    #[test]
+    fn merge_handles_self_closing_root() {
+        let (_d, p) = file("<Attributes Version=\"35\"/>");
+        merge_attributes_file(&p, &THREE).unwrap();
+        let a = parse_attributes_str(&fs::read_to_string(&p).unwrap());
+        assert_eq!(a.attrs.len(), 3);
+    }
 }
