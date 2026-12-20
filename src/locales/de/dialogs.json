@@ -9,7 +9,7 @@
 
   "diff.noChanges": "Keine Unterschiede gefunden.",
   "applyTarget.defaultTitle": "Ziel-Spielversion bestätigen",
-  "applyTarget.defaultMessage": "Diese Änderungen werden in die Star-Citizen-Spielversion „{{env}}“ geschrieben.",
-  "applyTarget.defaultOk": "Auf {{env}} anwenden",
+  "applyTarget.defaultMessage": "Diese Änderungen werden in die Spieldateien von „{{env}}“ geschrieben.",
+  "applyTarget.defaultOk": "In {{env}} schreiben",
   "applyTarget.skipSession": "In dieser Sitzung nicht mehr fragen"
 }

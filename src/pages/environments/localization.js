@@ -209,7 +209,7 @@ export function renderLocalizationStatus() {
       <div class="profile-info-row">
         <span class="profile-info-label">${t('environments:localization.actionsLabel')}</span>
         <span class="profile-info-value">
-          <button class="btn btn-sm btn-primary" id="btn-update-localization" ${localizationLoading ? 'disabled' : ''}>
+          <button class="btn btn-sm btn-secondary" id="btn-update-localization" ${localizationLoading ? 'disabled' : ''}>
             ${localizationLoading ? t('environments:localization.updating') : t('environments:localization.update')}
           </button>
           <button class="btn btn-sm btn-danger-sm" id="btn-remove-localization" ${localizationLoading ? 'disabled' : ''}>${t('environments:localization.remove')}</button>

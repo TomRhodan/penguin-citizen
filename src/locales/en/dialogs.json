@@ -9,7 +9,7 @@
 
   "diff.noChanges": "No differences found.",
   "applyTarget.defaultTitle": "Confirm target game version",
-  "applyTarget.defaultMessage": "These changes will be written to the Star Citizen \"{{env}}\" game version.",
-  "applyTarget.defaultOk": "Apply to {{env}}",
+  "applyTarget.defaultMessage": "These changes will be written to the \"{{env}}\" game files.",
+  "applyTarget.defaultOk": "Write to {{env}}",
   "applyTarget.skipSession": "Don't ask again this session"
 }

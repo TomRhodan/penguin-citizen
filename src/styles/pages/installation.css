@@ -1067,3 +1067,15 @@
   border-radius: 0;
   padding: var(--s3) 0;
 }
+/* Options in step 2 use the shared switch; the page scrolls as a whole. */
+.perf-toggle.switch { display: flex; align-items: center; padding: var(--s2) 0; }
+.perf-toggle.switch input[type="checkbox"] { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
+.wizard-content.ruled { overflow: visible; flex: none; }
+.wizard-content.ruled .install-summary {
+  background: none;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s3) 0;
+}

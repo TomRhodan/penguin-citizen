@@ -323,7 +323,7 @@ export function renderCompareTab() {
             ${t('environments:compare.env', { defaultValue: 'Environment' })}: <strong>${escapeHtml(s.activeScVersion || '—')}</strong>
           </p>
         </div>
-        <button class="btn btn-primary" id="btn-compare-refresh">↻ ${t('environments:compare.refresh', { defaultValue: 'Re-read SC files' })}</button>
+        <button class="btn btn-secondary" id="btn-compare-refresh">${t('environments:compare.refresh', { defaultValue: 'Re-read SC files' })}</button>
       </div>
 
       <div class="compare-files">

@@ -792,8 +792,9 @@ function applyFractionalScalingBlock() {
  */
 function renderToggle(key, label, hint, checked) {
   return `
-    <label class="perf-toggle">
+    <label class="perf-toggle switch">
       <input type="checkbox" data-key="${key}" ${checked ? 'checked' : ''} />
+      <span class="switch-track" aria-hidden="true"></span>
       <span class="toggle-label">${label}</span>
       <span class="toggle-hint">${hint}</span>
     </label>
@@ -811,8 +812,9 @@ function renderToggle(key, label, hint, checked) {
  */
 function renderBlockedToggle(key, label, hint) {
   return `
-    <label class="perf-toggle toggle-blocked" data-tooltip="${hint}" data-tooltip-pos="right">
+    <label class="perf-toggle switch toggle-blocked" data-tooltip="${hint}" data-tooltip-pos="right">
       <input type="checkbox" data-key="${key}" disabled />
+      <span class="switch-track" aria-hidden="true"></span>
       <span class="toggle-label">${label}</span>
       <span class="toggle-hint">${hint}</span>
     </label>
@@ -847,8 +849,9 @@ function renderMonitorDropdown() {
   const enabled = !!configState.performance.primary_monitor;
 
   return `
-    <label class="perf-toggle" id="monitor-select-row" ${hidden}>
+    <label class="perf-toggle switch" id="monitor-select-row" ${hidden}>
       <input type="checkbox" id="monitor-enabled" ${enabled ? 'checked' : ''} />
+      <span class="switch-track" aria-hidden="true"></span>
       <span class="toggle-label">${t('installation:label.waylandMonitor')}</span>
       <span class="toggle-hint monitor-hint-row">
         <span class="monitor-env-name">WAYLANDDRV_PRIMARY_MONITOR</span>
