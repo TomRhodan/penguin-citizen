@@ -63,8 +63,8 @@
 
   "section.shaderCache": "Shader Cache",
 
-  "shader.stale": "Outdated \u2014 clearing recommended",
-  "shader.missing": "No cache \u2014 shaders will compile on next launch",
+  "shader.stale": "Outdated — clearing recommended",
+  "shader.missing": "No cache — shaders will compile on next launch",
   "shader.large": "Unusually large cache",
   "shader.deleteSc": "SC",
   "shader.deleteDxvk": "DXVK",

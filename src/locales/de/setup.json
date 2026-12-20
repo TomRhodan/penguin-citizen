@@ -1,13 +1,13 @@
 {
   "title": "Willkommen bei Penguin Citizen",
-  "subtitle": "Linux-Launcher fuer Star Citizen",
+  "subtitle": "Linux-Launcher für Star Citizen",
 
-  "desc.intro": "Penguin Citizen ist eine Community-Oberflaeche fuer das Star Citizen Linux-Oekosystem. Diese App wurde mit KI-Unterstuetzung entwickelt und waere ohne die folgenden Projekte nicht moeglich:",
-  "desc.interfaceOnly": "Penguin Citizen bietet nur eine grafische Oberflaeche fuer diese Werkzeuge. Die eigentliche Magie passiert in den oben genannten Projekten.",
-  "desc.chooseDir": "Waehle, wo Star Citizen installiert werden soll. Dieses Verzeichnis enthaelt den Wine-Prefix, Runner und Spieldateien. Du brauchst mindestens <strong>100 GB</strong> freien Speicherplatz.",
+  "desc.intro": "Penguin Citizen ist eine Community-Oberfläche für das Star Citizen Linux-Ökosystem. Diese App wurde mit KI-Unterstützung entwickelt und wäre ohne die folgenden Projekte nicht möglich:",
+  "desc.interfaceOnly": "Penguin Citizen bietet nur eine grafische Oberfläche für diese Werkzeuge. Die eigentliche Magie passiert in den oben genannten Projekten.",
+  "desc.chooseDir": "Wähle, wo Star Citizen installiert werden soll. Dieses Verzeichnis enthält den Wine-Prefix, Runner und Spieldateien. Du brauchst mindestens <strong>100 GB</strong> freien Speicherplatz.",
 
   "project.lugWiki": "LUG Wiki",
-  "project.lugWikiDesc": "Die zentrale Ressource fuer Star Citizen auf Linux",
+  "project.lugWikiDesc": "Die zentrale Ressource für Star Citizen auf Linux",
   "project.lugHelper": "LUG Helper",
   "project.lugHelperDesc": "Installationsskripte und Automatisierung",
   "project.scLauncher": "SC Launcher Konfigurator",
@@ -15,11 +15,12 @@
 
   "label.installDir": "Installationsverzeichnis",
   "label.placeholder": "~/Games/star-citizen",
-  "label.selectDialog": "Installationsverzeichnis auswaehlen",
+  "label.selectDialog": "Installationsverzeichnis auswählen",
 
   "button.continue": "Weiter",
+  "button.back": "Zurück",
 
-  "status.checking": "Wird geprueft...",
+  "status.checking": "Wird geprüft...",
   "status.creating": "Wird erstellt...",
   "status.saving": "Wird gespeichert...",
   "status.validating": "Wird validiert...",
@@ -28,13 +29,14 @@
   "error.enterPath": "Bitte gib einen Installationspfad ein",
 
   "modal.existingTitle": "Bestehende Installation erkannt",
-  "modal.existingDesc": "Eine RSI Launcher Installation wurde im ausgewaehlten Pfad gefunden. Du kannst waehlen:",
+  "modal.existingDesc": "Eine RSI Launcher Installation wurde im ausgewählten Pfad gefunden. Du kannst wählen:",
   "modal.path": "Pfad:",
   "modal.runner": "Runner:",
   "modal.quickTitle": "Schnellinstallation",
-  "modal.quickDesc": "Nur DXVK und Wine-Komponenten installieren/aktualisieren. Download des RSI Launchers ueberspringen. (Erfordert vorhandenen Runner)",
+  "modal.quickDesc": "Nur DXVK und Wine-Komponenten installieren/aktualisieren. Download des RSI Launchers überspringen. (Erfordert vorhandenen Runner)",
   "modal.reinstallTitle": "Alles neu installieren",
-  "modal.reinstallDesc": "Vollstaendige Neuinstallation inklusive Download und Installation des RSI Launchers.",
+  "modal.reinstallDesc": "Vollständige Neuinstallation inklusive Download und Installation des RSI Launchers.",
   "modal.cancel": "Abbrechen",
-  "modal.continue": "Weiter"
+  "modal.continue": "Weiter",
+  "hint.validateFirst": "Bitte prüfe zuerst den Pfad"
 }

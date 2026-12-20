@@ -18,6 +18,7 @@
   "label.selectDialog": "Select Installation Directory",
 
   "button.continue": "Continue",
+  "button.back": "Back",
 
   "status.checking": "Checking...",
   "status.creating": "Creating...",
@@ -36,5 +37,6 @@
   "modal.reinstallTitle": "Reinstall All",
   "modal.reinstallDesc": "Complete fresh installation including downloading and installing the RSI Launcher.",
   "modal.cancel": "Cancel",
-  "modal.continue": "Continue"
+  "modal.continue": "Continue",
+  "hint.validateFirst": "Please validate the path first"
 }

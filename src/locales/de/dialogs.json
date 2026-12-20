@@ -1,11 +1,15 @@
 {
-  "confirm.defaultTitle": "Bestaetigen",
-  "confirm.defaultOk": "Bestaetigen",
+  "confirm.defaultTitle": "Bestätigen",
+  "confirm.defaultOk": "Bestätigen",
   "confirm.defaultCancel": "Abbrechen",
 
   "prompt.defaultTitle": "Eingabe",
   "prompt.defaultOk": "OK",
   "prompt.defaultCancel": "Abbrechen",
 
-  "diff.noChanges": "Keine Unterschiede gefunden."
+  "diff.noChanges": "Keine Unterschiede gefunden.",
+  "applyTarget.defaultTitle": "Ziel-Spielversion bestätigen",
+  "applyTarget.defaultMessage": "Diese Änderungen werden in die Star-Citizen-Spielversion „{{env}}“ geschrieben.",
+  "applyTarget.defaultOk": "Auf {{env}} anwenden",
+  "applyTarget.skipSession": "In dieser Sitzung nicht mehr fragen"
 }

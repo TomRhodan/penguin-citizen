@@ -142,8 +142,8 @@ export function getCurrentLanguage() {
 /**
  * Translates all static HTML elements with data-i18n attributes.
  * Supports:
- * - data-i18n="key" - sets textContent
- * - data-i18n-attr="attribute:key" - sets a specific attribute (e.g. placeholder, title)
+ * - data-i18n="<key>" - sets textContent
+ * - data-i18n-attr="<attr>:<key>" - sets a specific attribute (e.g. placeholder, title)
  */
 export function translateStaticHtml() {
   document.querySelectorAll('[data-i18n]').forEach(el => {
