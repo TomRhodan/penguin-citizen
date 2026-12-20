@@ -1154,3 +1154,154 @@ footer {
 .download-secondary-link a:hover {
   border-bottom-color: var(--accent-cyan);
 }
+
+/* Tablet & Cockpit Highlight */
+.cockpit-highlight {
+  scroll-margin-top: 4rem;
+}
+
+.cockpit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 4rem;
+  align-items: center;
+}
+
+.cockpit-text h2 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+  color: var(--text-primary);
+}
+
+.cockpit-lead {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  margin-bottom: 1.5rem;
+}
+
+.cockpit-points {
+  list-style: none;
+  display: grid;
+  gap: 0.9rem;
+  margin-bottom: 2rem;
+}
+
+.cockpit-points li {
+  position: relative;
+  padding-left: 1.5rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.cockpit-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
+  transform: rotate(45deg);
+}
+
+.cockpit-points strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.cockpit-link,
+.feature-link {
+  display: inline-block;
+  color: var(--accent-secondary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.cockpit-link:hover,
+.feature-link:hover {
+  color: var(--accent-cyan);
+}
+
+.feature-link {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.cockpit-media {
+  position: relative;
+  padding-bottom: 3rem;
+}
+
+.cockpit-tablet {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(59, 130, 246, 0.15);
+}
+
+.cockpit-phone {
+  position: absolute;
+  left: -1rem;
+  bottom: 0;
+  width: 24%;
+  max-width: 180px;
+  padding: 6px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+.cockpit-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, #000 88%, transparent);
+}
+
+.screenshot-card img.screenshot-fit {
+  aspect-ratio: 1693 / 1130;
+  object-fit: contain;
+}
+
+@media (max-width: 899px) {
+  .cockpit-grid {
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .cockpit-media {
+    padding-bottom: 0;
+  }
+
+  .cockpit-tablet {
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .cockpit-phone {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 42%;
+    margin: -3.5rem 0 0 0.75rem;
+    border-radius: 20px;
+  }
+
+  .cockpit-phone img {
+    border-radius: 14px;
+  }
+}
