@@ -6099,7 +6099,7 @@
 }
 
 /* Editor dialogs share the global modal frame; only their width differs. */
-.modal-container.binding-editor-modal { width: 100%; max-width: 560px; }
+.modal-container.binding-editor-modal { width: 100%; max-width: 620px; }
 .modal-container.mouse-binding-modal { width: fit-content; max-width: 80vw; }
 /* Mouse dialog content lines up with the header and footer. */
 .modal-container.mouse-binding-modal .mouse-binding-current {

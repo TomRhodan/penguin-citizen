@@ -983,6 +983,8 @@ select.input option {
   padding: var(--s3) var(--s5);
   background: var(--ink-0);
   display: flex;
+  /* Wrap instead of overflowing: with flex-end, overflow spills past the left edge. */
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--s3);
   border-top: 1px solid var(--rule);
