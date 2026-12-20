@@ -8,15 +8,18 @@ Penguin Citizen uses [i18next](https://www.i18next.com/) for internationalizatio
 src/locales/
   en/                    # English (source language, fallback)
     common.json          # Navigation, shared buttons, status words
-    dashboard.json       # Dashboard page
-    launch.json          # Launch page
+    play.json            # "Play" page: start, launch options, launch profiles, news (launch.* = launch options)
+    launchProfiles.json  # Launch profile wizard
+    help.json            # "Help & diagnostics" page: system check, shader cache, repair
     installation.json    # Installation wizard
-    runners.json         # Wine Runners page
-    environments.json    # Environments page (profiles, bindings, cfg, localization, storage)
+    runners.json         # "Wine & DXVK" page
+    environments.json    # "Game versions" page (backups, key bindings, graphics, language, storage)
     settings.json        # Settings page
     setup.json           # First-time setup wizard
     about.json           # About page
+    cockpit.json         # Cockpit window
     dialogs.json         # Shared dialog defaults
+    deck.json            # Tablet control (served to the tablet, not loaded by the app)
   de/                    # German
     ... (same structure)
 ```

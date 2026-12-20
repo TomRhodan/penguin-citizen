@@ -113,11 +113,11 @@
               <li><strong>Write to game</strong> <em>(changes: the game files)</em><br />Copies the backup into the game version's folder and <strong>overwrites</strong> your current game settings. The backup becomes the active one. On a card it asks for confirmation first and lists the files; in the active-backup bar at the top it writes immediately. The app also repairs broken key-binding entries on the way and tells you how many it fixed.</li>
               <li><strong>Create backup</strong> <em>(changes: the app's copy)</em><br />Makes a <strong>new</strong> backup from the settings files that are in the game right now. You can type a name (optional). The new backup becomes the active one. Your existing backups stay as they are.</li>
               <li><strong>Update backup</strong> <em>(changes: the app's copy)</em><br />Overwrites the <strong>active</strong> backup with the files that are in the game right now. It asks first, and you cannot undo it. Use it when you changed something in the game and want to keep it.</li>
-              <li><strong>Revert</strong> <em>(changes: the game files)</em><br />Throws away whatever changed in the game since the last write and writes the active backup into the game again. It asks first. (The German UI calls this button "Zurücksetzen".)</li>
+              <li><strong>Restore backup</strong> <em>(changes: the game files)</em><br />Throws away whatever changed in the game since the last write and writes the active backup into the game again. It asks first.</li>
               <li><strong>Rename</strong> / <strong>Delete</strong> (pencil and bin icons on a card) <em>(changes: the app's copy)</em><br />Rename changes the backup's name. Delete removes the backup after a confirmation. The game files are not touched.</li>
               <li><strong>Import from Version</strong> <em>(changes: the app's copy)</em><br />Creates a new backup in this version from another version's current files or from one of its backups. See below.</li>
             </ul>
-          <p><strong>Revert</strong>, <strong>Update backup</strong> and the top-bar <strong>Write to game</strong> only appear when they make sense: when the backup has changes that are not in the game, or when the game files no longer match the backup.</p>
+          <p><strong>Restore backup</strong>, <strong>Update backup</strong> and the top-bar <strong>Write to game</strong> only appear when they make sense: when the backup has changes that are not in the game, or when the game files no longer match the backup.</p>
 
           <div class="handbook-warning">
             <strong>Write to game</strong> replaces your current key bindings and game settings. If you made changes in the game that you want to keep, click <strong>Update backup</strong> or <strong>Create backup</strong> first.
@@ -128,7 +128,7 @@
           <ul>
             <li><strong>In sync with Star Citizen</strong> - the game files match the backup.</li>
             <li><strong>Backup changed. Click "Write to game" so the game uses your changes.</strong> - you edited the backup in the app (for example a key binding). The game does not know yet.</li>
-            <li><strong>… game file(s) changed since the last write</strong> - the game, or the Graphics tab, changed files after you last wrote the backup. Click the line to see which files, and click a changed file to see a line-by-line difference. Then decide: <strong>Update backup</strong> keeps the new state, <strong>Revert</strong> goes back to the backup.</li>
+            <li><strong>… game file(s) changed since the last write</strong> - the game, or the Graphics tab, changed files after you last wrote the backup. Click the line to see which files, and click a changed file to see a line-by-line difference. Then decide: <strong>Update backup</strong> keeps the new state, <strong>Restore backup</strong> goes back to the backup.</li>
           </ul>
           <p>Changes on the <a href="usercfg.html">Graphics &amp; performance</a> tab count here too, because they change <code>attributes.xml</code> in the game.</p>
 

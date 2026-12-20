@@ -18,7 +18,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
 import { getState, setState } from './state.js';
-import { DEFAULT_SETTINGS, parseUserCfg, getSettingLabels } from './usercfg.js';
+import { DEFAULT_SETTINGS, parseUserCfg, getSettingLabels, settingLabel } from './usercfg.js';
 
 /**
  * Fetches live SC settings for the active environment and stores them in state.
@@ -107,7 +107,7 @@ function buildSettingsDiff() {
       && (Number(scValue) < 0 || Number(scValue) >= labels.length);
     rows.push({
       key,
-      label: setting.label || key,
+      label: settingLabel(key),
       source,
       attrName: attrName || key,
       appValue,

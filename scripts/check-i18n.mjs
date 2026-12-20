@@ -99,6 +99,7 @@ for (const ns of new Set(LANGS.flatMap((l) => Object.keys(locales[l])))) {
 }
 
 const T_CALL = /\bt\(\s*(['"`])((?:(?!\1).)+)\1\s*(,\s*\{[^)]*?defaultValue:\s*(['"`])((?:(?!\4).)*)\4)?/g;
+const T_POSITIONAL = /\bt\(\s*(['"`])([\w.:]+)\1\s*,\s*(['"])((?:(?!\3).)*)\3/g;
 const DATA_I18N = /data-i18n="([^"]+)"/g;
 const DATA_I18N_ATTR = /data-i18n-attr="[a-z-]+:([^"]+)"/g;
 const GERMAN = /[äöüÄÖÜß]|\b(der|die|das|nicht|und|Keine|kein|wird|gefunden|Gerät)\b/;
@@ -110,6 +111,10 @@ for (const file of walk(SRC)) {
   for (const m of text.matchAll(T_CALL)) {
     keys.push(m[2]);
     if (m[5] && GERMAN.test(m[5])) errors.push(`${rel}: German defaultValue for ${m[2]}: "${m[5]}"`);
+  }
+  // Positional fallback: t('ns:key', 'text'). Same rule as defaultValue.
+  for (const m of text.matchAll(T_POSITIONAL)) {
+    if (GERMAN.test(m[4]) || TRANSLIT.test(m[4])) errors.push(`${rel}: German fallback for ${m[2]}: "${m[4]}"`);
   }
   for (const m of text.matchAll(DATA_I18N)) keys.push(m[1]);
   for (const m of text.matchAll(DATA_I18N_ATTR)) keys.push(m[1]);

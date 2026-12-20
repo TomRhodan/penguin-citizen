@@ -33,6 +33,7 @@ import { escapeHtml, escapeAttr } from '../utils.js';
 import { t } from '../i18n.js';
 import { go } from '../utils/nav.js';
 import { setRepairMode } from './installation.js';
+import { checkDetailText, fixMessageText } from '../utils/system-check.js';
 
 /** @type {HTMLElement|null} */
 let root = null;
@@ -116,7 +117,8 @@ function renderSystem(result = null, running = false) {
     else if (c) {
       const kind = c.status === 'pass' ? 'ok' : c.status === 'warn' ? 'attention' : 'fault';
       const word = t(`help:system.status.${c.status === 'pass' ? 'pass' : c.status === 'warn' ? 'warn' : 'fail'}`);
-      state = `${pin(kind, word)}<span class="spec-detail" title="${escapeAttr(c.detail || '')}">${escapeHtml(c.detail || '')}</span>`;
+      const detail = checkDetailText(c);
+      state = `${pin(kind, word)}<span class="spec-detail" title="${escapeAttr(detail)}">${escapeHtml(detail)}</span>`;
     }
     const fix = c && c.fixable && c.status !== 'pass' && FIX_COMMANDS[id]
       ? `<button class="btn btn-secondary btn-sm" data-fix="${id}">${escapeHtml(t('installation:button.fix'))}</button>` : '';
@@ -171,7 +173,7 @@ async function applyFix(id, btn) {
       showNotification(t('installation:status.fixed'), 'success');
       runSystemCheck();
     } else {
-      showNotification(res?.message || t('installation:status.failed'), 'error');
+      showNotification(fixMessageText(res) || t('installation:status.failed'), 'error');
       btn.disabled = false;
       btn.textContent = t('installation:button.retryFix');
     }
@@ -211,9 +213,9 @@ async function loadShader() {
     const dxvk = info.dxvk_cache_size_bytes || 0;
     total += sc + dxvk;
     let state = pin('ok', t('help:shader.ok'));
-    if (info.recommendation === 'stale') state = pin('attention', t('dashboard:shader.stale'));
-    else if (info.recommendation === 'missing') state = pin('idle', t('dashboard:shader.missing'));
-    else if (info.recommendation === 'large') state = pin('attention', t('dashboard:shader.large'));
+    if (info.recommendation === 'stale') state = pin('attention', t('help:shader.stale'));
+    else if (info.recommendation === 'missing') state = pin('idle', t('help:shader.missing'));
+    else if (info.recommendation === 'large') state = pin('attention', t('help:shader.large'));
     const v = escapeAttr(info.sc_version);
     const actions = [];
     if (info.sc_cache_path && sc > 0) actions.push(`<button class="btn btn-ghost btn-sm" data-del="${v}" data-type="sc">${escapeHtml(t('help:shader.deleteGame'))}</button>`);
@@ -230,7 +232,7 @@ async function loadShader() {
     <div class="spec">${rows}</div>
     <div class="help-actions">
       <span class="help-total">${escapeHtml(t('help:shader.total', { size: fmtBytes(total) }))}</span>
-      ${total > 0 ? `<button class="btn btn-secondary btn-sm" id="help-shader-all">${escapeHtml(t('dashboard:shader.deleteAllCaches'))}</button>` : ''}
+      ${total > 0 ? `<button class="btn btn-secondary btn-sm" id="help-shader-all">${escapeHtml(t('help:shader.deleteAllCaches'))}</button>` : ''}
     </div>
     <p class="field-hint">${escapeHtml(t('help:shader.hint'))}</p>`;
 
@@ -240,20 +242,20 @@ async function loadShader() {
 
 async function deleteShader(version, cacheType, btn) {
   const message = version === 'all'
-    ? t('dashboard:shader.confirmDeleteAll')
-    : t('dashboard:shader.confirmDelete', { version, type: cacheType === 'sc' ? t('help:shader.typeGame') : 'DXVK' });
-  const ok = await confirm(message, { title: t('dashboard:shader.confirmTitle'), kind: 'warning', okLabel: t('common:action.delete') });
+    ? t('help:shader.confirmDeleteAll')
+    : t('help:shader.confirmDelete', { version, type: cacheType === 'sc' ? t('help:shader.typeGame') : 'DXVK' });
+  const ok = await confirm(message, { title: t('help:shader.confirmTitle'), kind: 'warning', okLabel: t('common:action.delete') });
   if (!ok) return;
   btn.disabled = true;
   try {
     const res = await invoke('delete_shader_cache', { installPath: config.install_path, scVersion: version, cacheType });
     const freed = fmtBytes(res?.freed_bytes || 0);
     showNotification(res?.failed_paths?.length
-      ? t('dashboard:shader.partialDelete', { freed })
-      : t('dashboard:shader.deleted', { freed }), res?.failed_paths?.length ? 'warning' : 'success');
+      ? t('help:shader.partialDelete', { freed })
+      : t('help:shader.deleted', { freed }), res?.failed_paths?.length ? 'warning' : 'success');
     loadShader();
   } catch (err) {
-    showNotification(t('dashboard:shader.deleteFailed', { error: String(err) }), 'error');
+    showNotification(t('help:shader.deleteFailed', { error: String(err) }), 'error');
     btn.disabled = false;
   }
 }
@@ -276,8 +278,8 @@ async function loadRepair() {
   const backupHtml = backup ? `
     <div class="note note-attention help-backup">
       <span class="pin pin-attention"></span>
-      <span>${escapeHtml(t('dashboard:repair.backupBanner', { path: backup.path, size: fmtBytes(backup.size_bytes) }))}</span>
-      <button class="btn btn-secondary btn-sm" id="help-del-backup">${escapeHtml(t('dashboard:button.deleteBackup'))}</button>
+      <span>${escapeHtml(t('help:repair.oldCopyBanner', { path: backup.path, size: fmtBytes(backup.size_bytes) }))}</span>
+      <button class="btn btn-secondary btn-sm" id="help-del-backup">${escapeHtml(t('help:repair.deleteOldCopy'))}</button>
     </div>` : '';
 
   el.innerHTML = `
@@ -297,7 +299,7 @@ async function loadRepair() {
   });
   el.querySelector('#help-repair')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
-    const ok = await confirm(t('dashboard:repair.confirmMessage'), {
+    const ok = await confirm(t('help:repair.confirmMessage'), {
       title: t('help:repair.action'), kind: 'warning', okLabel: t('help:repair.confirmOk'),
     });
     if (!ok) return;
@@ -313,8 +315,8 @@ async function loadRepair() {
   });
   el.querySelector('#help-del-backup')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
-    const ok = await confirm(t('dashboard:repair.deleteConfirm'), {
-      title: t('dashboard:button.deleteBackup'), kind: 'danger', okLabel: t('common:action.delete'),
+    const ok = await confirm(t('help:repair.deleteConfirm'), {
+      title: t('help:repair.deleteOldCopy'), kind: 'danger', okLabel: t('common:action.delete'),
     });
     if (!ok) return;
     btn.disabled = true;

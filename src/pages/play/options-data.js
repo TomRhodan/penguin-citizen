@@ -30,7 +30,7 @@ import { t } from '../../i18n.js';
 
 /** Switch definition: key → performance field, label/help keys. */
 function sw(key, labelKey, helpKey, extra = {}) {
-  return { key, label: t(`launch:option.${labelKey}`), help: t(`launch:tooltip.${helpKey}`), ...extra };
+  return { key, label: t(`play:launch.option.${labelKey}`), help: t(`play:launch.tooltip.${helpKey}`), ...extra };
 }
 
 /**
@@ -67,7 +67,7 @@ export function getSections() {
       vendorBlocks: [
         {
           vendor: 'nvidia',
-          title: t('launch:option.group.nvidia'),
+          title: t('play:launch.option.group.nvidia'),
           switches: [
             sw('nvidia_dlss', 'nvidiaDlss', 'nvidiaDlss'),
             sw('nvidia_smooth_motion', 'nvidiaSmoothMotion', 'nvidiaSmoothMotion'),
@@ -76,7 +76,7 @@ export function getSections() {
         },
         {
           vendor: 'amd',
-          title: t('launch:option.group.amd'),
+          title: t('play:launch.option.group.amd'),
           switches: [
             sw('amd_radv_zero_vram', 'amdRadv', 'amdRadv'),
             sw('amd_nogttspill', 'amdNogttspill', 'amdNogttspill'),
@@ -121,9 +121,9 @@ export function getSections() {
  * section that owns the conflict.
  */
 export const OPTION_CONFLICTS = [
-  { section: 'gpu', keys: ['nvidia_smooth_motion', 'nvidia_dlss'], message: 'launch:conflict.dlssSmoothMotion' },
-  { section: 'gpu', keys: ['nvidia_smooth_motion', 'mangohud'], message: 'launch:conflict.mangohudSmoothMotion' },
-  { section: 'gpu', keys: ['nvidia_smooth_motion', 'wayland'], message: 'launch:conflict.waylandSmoothMotion' },
+  { section: 'gpu', keys: ['nvidia_smooth_motion', 'nvidia_dlss'], message: 'play:launch.conflict.dlssSmoothMotion' },
+  { section: 'gpu', keys: ['nvidia_smooth_motion', 'mangohud'], message: 'play:launch.conflict.mangohudSmoothMotion' },
+  { section: 'gpu', keys: ['nvidia_smooth_motion', 'wayland'], message: 'play:launch.conflict.waylandSmoothMotion' },
 ];
 
 /** VRAM cap presets from the LUG wiki's Nvidia troubleshooting table. */

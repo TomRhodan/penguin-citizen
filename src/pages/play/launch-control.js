@@ -64,7 +64,7 @@ export async function loadAndCheck() {
     const config = await invoke('load_config');
     if (!config) {
       S.status = 'not_installed';
-      S.installStatus = { installed: false, message: t('launch:error.noConfig') };
+      S.installStatus = { installed: false, message: t('play:launch.error.noConfig') };
       requestRender();
       return;
     }
@@ -266,7 +266,7 @@ async function checkAndUpdateLocalization() {
   }
   if (installed.length === 0) return;
 
-  showOverlay(t('launch:notification.localizationChecking'));
+  showOverlay(t('play:launch.notification.localizationChecking'));
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
   let updated = 0;
@@ -279,7 +279,7 @@ async function checkAndUpdateLocalization() {
     } catch { /* skip */ }
     if (!needsUpdate) continue;
 
-    showOverlay(t('launch:notification.localizationUpdating', { langName, version }));
+    showOverlay(t('play:launch.notification.localizationUpdating', { langName, version }));
     try {
       const languages = await invoke('get_available_languages', { version });
       const source = languages.find(
@@ -303,11 +303,11 @@ async function checkAndUpdateLocalization() {
   }
 
   if (updated > 0) {
-    showOverlay(t('launch:notification.localizationUpdated', { count: updated }));
+    showOverlay(t('play:launch.notification.localizationUpdated', { count: updated }));
     S.locUpdate = null;
     await new Promise((r) => setTimeout(r, 1200));
   } else {
-    showOverlay(t('launch:notification.localizationUpToDate'));
+    showOverlay(t('play:launch.notification.localizationUpToDate'));
     await new Promise((r) => setTimeout(r, 800));
   }
   removeOverlay();

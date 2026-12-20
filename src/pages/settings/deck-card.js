@@ -41,6 +41,7 @@ import { logError } from '../../utils/error-handler.js';
 import { t, getCurrentLanguage } from '../../i18n.js';
 import { k, deckErrorText, copyWithFeedback } from './deck-util.js';
 import { renderPairingPanel } from './deck-pairing.js';
+import { fixMessageText } from '../../utils/system-check.js';
 
 export { deckErrorText };
 
@@ -514,7 +515,7 @@ export function renderDeckCard(container) {
       if (result.success) {
         showNotification(t(k('firewall.opened')), 'success');
       } else {
-        showNotification(t(k('firewall.openFailed'), { error: result.message }), 'error');
+        showNotification(t(k('firewall.openFailed'), { error: fixMessageText(result) }), 'error');
       }
       refreshFirewall();
     } catch (e) {

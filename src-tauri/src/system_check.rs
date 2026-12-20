@@ -29,6 +29,7 @@
 //! which are executed via pkexec (graphical password prompt).
 
 use serde::{ Deserialize, Serialize };
+use serde_json::{ json, Map, Value };
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -55,10 +56,49 @@ pub struct CheckResult {
     name: String,
     /// Result status (Pass/Warn/Fail)
     status: CheckStatus,
-    /// Detailed description of the result
+    /// Detailed description of the result, in English (logs, fallback).
+    /// Several findings are separated by newlines.
     detail: String,
+    /// The same findings as `detail`, one entry per line, as translation keys
+    /// plus raw values so the frontend can show them in the user's language.
+    details: Vec<DetailLine>,
     /// Whether the issue can be fixed automatically
     fixable: bool,
+}
+
+/// One translatable line of a check result or fix message.
+///
+/// `key` is looked up by the frontend (below `installation:check.detail.` or
+/// `installation:fix.`); `args` are its interpolation values, numbers kept raw
+/// so they can be formatted for the locale. `text` is the English rendering.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct DetailLine {
+    key: String,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    args: Map<String, Value>,
+    text: String,
+}
+
+impl DetailLine {
+    fn new(key: &str, text: impl Into<String>, args: &[(&str, Value)]) -> Self {
+        Self {
+            key: key.into(),
+            args: args
+                .iter()
+                .map(|(k, v)| ((*k).to_string(), v.clone()))
+                .collect(),
+            text: text.into(),
+        }
+    }
+}
+
+/// Joins the English texts of `lines` into the newline-separated `detail`.
+fn join_text(lines: &[DetailLine]) -> String {
+    lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Overall result of all system checks.
@@ -76,7 +116,15 @@ pub struct SystemCheckResult {
 #[derive(Serialize, Deserialize)]
 pub struct FixResult {
     success: bool,
+    /// English message (logs, fallback).
     message: String,
+    /// Translation key below `installation:fix.result.`, when the frontend
+    /// can show the message in the user's language. Absent for plain
+    /// successes created with `FixResult::ok`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    message_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    message_args: Map<String, Value>,
 }
 
 impl FixResult {
@@ -85,7 +133,23 @@ impl FixResult {
         Self {
             success: true,
             message: message.into(),
+            message_key: None,
+            message_args: Map::new(),
         }
+    }
+
+    fn from_line(success: bool, line: DetailLine) -> Self {
+        Self {
+            success,
+            message: line.text,
+            message_key: Some(line.key),
+            message_args: line.args,
+        }
+    }
+
+    /// Replaces a success message with a translatable one; failures stay.
+    fn on_success(self, line: DetailLine) -> Self {
+        if self.success { Self::from_line(true, line) } else { self }
     }
 }
 
@@ -202,17 +266,32 @@ fn recommended_zram_gib(ram_gib: u64) -> u64 {
 /// A swap shortfall or a zram/zswap conflict warns; a missing zram
 /// configuration is a note that leaves the status untouched, matching how
 /// lug-helper reports it.
+#[cfg(test)]
 fn evaluate_memory(f: &MemoryFacts) -> (CheckStatus, String) {
-    let mut lines: Vec<String> = vec![
-        format!("{} GiB RAM, {} GiB zram, {} GiB swap", f.ram_gib, f.zram_gib, f.swap_gib)
+    let (status, lines) = evaluate_memory_lines(f);
+    (status, join_text(&lines))
+}
+
+/// `evaluate_memory` with one translatable line per finding.
+fn evaluate_memory_lines(f: &MemoryFacts) -> (CheckStatus, Vec<DetailLine>) {
+    let mut lines: Vec<DetailLine> = vec![
+        DetailLine::new(
+            "memorySummary",
+            format!("{} GiB RAM, {} GiB zram, {} GiB swap", f.ram_gib, f.zram_gib, f.swap_gib),
+            &[("ram", json!(f.ram_gib)), ("zram", json!(f.zram_gib)), ("swap", json!(f.swap_gib))]
+        )
     ];
 
     // Not enough physical RAM: nothing else can compensate for it.
     if f.ram_gib < MEMORY_REQUIRED_GIB - MEMORY_TOLERANCE_GIB {
         lines.push(
-            format!("At least {} GiB RAM is required to avoid crashes.", MEMORY_REQUIRED_GIB)
+            DetailLine::new(
+                "memoryRamRequired",
+                format!("At least {} GiB RAM is required to avoid crashes.", MEMORY_REQUIRED_GIB),
+                &[("required", json!(MEMORY_REQUIRED_GIB))]
+            )
         );
-        return (CheckStatus::Fail, lines.join("\n"));
+        return (CheckStatus::Fail, lines);
     }
 
     let mut warn = false;
@@ -220,7 +299,11 @@ fn evaluate_memory(f: &MemoryFacts) -> (CheckStatus, String) {
     // zram and zswap both active: they work against each other.
     if f.zram_gib > 0 && f.zswap_enabled {
         lines.push(
-            "zram and zswap are both enabled - disable zswap to get the full benefit of zram.".into()
+            DetailLine::new(
+                "memoryZramZswap",
+                "zram and zswap are both enabled - disable zswap to get the full benefit of zram.",
+                &[]
+            )
         );
         warn = true;
     }
@@ -233,18 +316,26 @@ fn evaluate_memory(f: &MemoryFacts) -> (CheckStatus, String) {
     if f.ram_gib >= MEMORY_PLENTY_GIB {
         if !zram_ok {
             lines.push(
-                format!("{} GiB zram is recommended to improve performance.", zram_recommended)
+                DetailLine::new(
+                    "memoryZramRecommended",
+                    format!("{} GiB zram is recommended to improve performance.", zram_recommended),
+                    &[("size", json!(zram_recommended))]
+                )
             );
         }
-        return (if warn { CheckStatus::Warn } else { CheckStatus::Pass }, lines.join("\n"));
+        return (if warn { CheckStatus::Warn } else { CheckStatus::Pass }, lines);
     }
 
     let swap_recommended = MEMORY_COMBINED_REQUIRED_GIB.saturating_sub(f.ram_gib);
     if swap_recommended > 0 && f.swap_gib < swap_recommended {
         lines.push(
-            format!(
-                "At least {} GiB swap is recommended to avoid out-of-memory crashes.",
-                swap_recommended
+            DetailLine::new(
+                "memorySwapRecommended",
+                format!(
+                    "At least {} GiB swap is recommended to avoid out-of-memory crashes.",
+                    swap_recommended
+                ),
+                &[("size", json!(swap_recommended))]
             )
         );
         warn = true;
@@ -253,19 +344,27 @@ fn evaluate_memory(f: &MemoryFacts) -> (CheckStatus, String) {
     if !zram_ok {
         if f.zram_gib == 0 && f.zswap_enabled {
             lines.push(
-                format!(
-                    "Switching from zswap to {} GiB zram is recommended to improve performance.",
-                    zram_recommended
+                DetailLine::new(
+                    "memoryZswapToZram",
+                    format!(
+                        "Switching from zswap to {} GiB zram is recommended to improve performance.",
+                        zram_recommended
+                    ),
+                    &[("size", json!(zram_recommended))]
                 )
             );
         } else {
             lines.push(
-                format!("{} GiB zram is recommended to improve performance.", zram_recommended)
+                DetailLine::new(
+                    "memoryZramRecommended",
+                    format!("{} GiB zram is recommended to improve performance.", zram_recommended),
+                    &[("size", json!(zram_recommended))]
+                )
             );
         }
     }
 
-    (if warn { CheckStatus::Warn } else { CheckStatus::Pass }, lines.join("\n"))
+    (if warn { CheckStatus::Warn } else { CheckStatus::Pass }, lines)
 }
 
 /// Checks RAM, swap and zram against the LUG recommendations.
@@ -275,13 +374,14 @@ fn evaluate_memory(f: &MemoryFacts) -> (CheckStatus, String) {
 /// plus a zram configuration sized to the machine - see `evaluate_memory`.
 fn check_memory() -> CheckResult {
     let facts = read_memory_facts();
-    let (status, detail) = evaluate_memory(&facts);
+    let (status, details) = evaluate_memory_lines(&facts);
 
     CheckResult {
         id: "memory".into(),
         name: "Memory".into(),
         status,
-        detail,
+        detail: join_text(&details),
+        details,
         fixable: false,
     }
 }
@@ -309,6 +409,12 @@ fn check_avx() -> CheckResult {
         })
         .unwrap_or(false);
 
+    let line = if has_avx {
+        DetailLine::new("avxOk", "CPU supports AVX instructions", &[])
+    } else {
+        DetailLine::new("avxMissing", "CPU does not support AVX - required by Star Citizen", &[])
+    };
+
     CheckResult {
         id: "avx".into(),
         name: "AVX Support".into(),
@@ -317,11 +423,8 @@ fn check_avx() -> CheckResult {
         } else {
             CheckStatus::Fail
         },
-        detail: if has_avx {
-            "CPU supports AVX instructions".into()
-        } else {
-            "CPU does not support AVX - required by Star Citizen".into()
-        },
+        detail: line.text.clone(),
+        details: vec![line],
         fixable: false,
     }
 }
@@ -351,10 +454,10 @@ fn check_mapcount() -> CheckResult {
 
     let status = if current >= required { CheckStatus::Pass } else { CheckStatus::Fail };
 
-    let detail = format!(
-        "Current: {} (required: {})",
-        format_number(current),
-        format_number(required)
+    let line = DetailLine::new(
+        "mapcount",
+        format!("Current: {} (required: {})", format_number(current), format_number(required)),
+        &[("current", json!(current)), ("required", json!(required))]
     );
 
     // Only mark as fixable if the value is too low
@@ -364,7 +467,8 @@ fn check_mapcount() -> CheckResult {
         id: "mapcount".into(),
         name: "vm.max_map_count".into(),
         status,
-        detail,
+        detail: line.text.clone(),
+        details: vec![line],
         fixable,
     }
 }
@@ -390,10 +494,10 @@ fn check_filelimit() -> CheckResult {
 
     let status = if hard_limit >= required { CheckStatus::Pass } else { CheckStatus::Fail };
 
-    let detail = format!(
-        "Hard limit: {} (required: {})",
-        format_number(hard_limit),
-        format_number(required)
+    let line = DetailLine::new(
+        "filelimit",
+        format!("Hard limit: {} (required: {})", format_number(hard_limit), format_number(required)),
+        &[("current", json!(hard_limit)), ("required", json!(required))]
     );
 
     // Only mark as fixable if the limit is too low
@@ -403,7 +507,8 @@ fn check_filelimit() -> CheckResult {
         id: "filelimit".into(),
         name: "File Descriptor Limit".into(),
         status,
-        detail,
+        detail: line.text.clone(),
+        details: vec![line],
         fixable,
     }
 }
@@ -423,6 +528,18 @@ fn check_vulkan() -> CheckResult {
 
     let detected = has_vulkaninfo || has_libvulkan;
 
+    let line = if has_vulkaninfo {
+        DetailLine::new("vulkanInfo", "vulkaninfo found", &[])
+    } else if has_libvulkan {
+        DetailLine::new("vulkanLib", "libvulkan.so.1 found (vulkaninfo not installed)", &[])
+    } else {
+        DetailLine::new(
+            "vulkanMissing",
+            "No Vulkan runtime detected - install your GPU's Vulkan driver",
+            &[]
+        )
+    };
+
     CheckResult {
         id: "vulkan".into(),
         name: "Vulkan Support".into(),
@@ -431,13 +548,8 @@ fn check_vulkan() -> CheckResult {
         } else {
             CheckStatus::Fail
         },
-        detail: if has_vulkaninfo {
-            "vulkaninfo found".into()
-        } else if has_libvulkan {
-            "libvulkan.so.1 found (vulkaninfo not installed)".into()
-        } else {
-            "No Vulkan runtime detected - install your GPU's Vulkan driver".into()
-        },
+        detail: line.text.clone(),
+        details: vec![line],
         fixable: false,
     }
 }
@@ -531,17 +643,33 @@ fn has_hidraw_rule(contents: &str) -> bool {
 fn check_joystick_rules() -> CheckResult {
     let contents = fs::read_to_string(JOYSTICK_RULES_PATH).unwrap_or_default();
 
-    let (status, detail) = if has_hidraw_rule(&contents) {
-        (CheckStatus::Pass, format!("udev rules installed at {}", JOYSTICK_RULES_PATH))
+    let path = json!(JOYSTICK_RULES_PATH);
+    let (status, line) = if has_hidraw_rule(&contents) {
+        (
+            CheckStatus::Pass,
+            DetailLine::new(
+                "joystickOk",
+                format!("udev rules installed at {}", JOYSTICK_RULES_PATH),
+                &[("path", path)]
+            ),
+        )
     } else if contents.trim().is_empty() {
         (
             CheckStatus::Warn,
-            "No hidraw udev rules found. Joysticks (VKB, Virpil, Thrustmaster, ...) may not be detected in-game.".into(),
+            DetailLine::new(
+                "joystickMissing",
+                "No hidraw udev rules found. Joysticks (VKB, Virpil, Thrustmaster, ...) may not be detected in-game.",
+                &[]
+            ),
         )
     } else {
         (
             CheckStatus::Warn,
-            format!("{} exists but contains no hidraw rule.", JOYSTICK_RULES_PATH),
+            DetailLine::new(
+                "joystickNoRule",
+                format!("{} exists but contains no hidraw rule.", JOYSTICK_RULES_PATH),
+                &[("path", path)]
+            ),
         )
     };
 
@@ -551,7 +679,8 @@ fn check_joystick_rules() -> CheckResult {
         id: "joystick".into(),
         name: "Joystick Permissions".into(),
         status,
-        detail,
+        detail: line.text.clone(),
+        details: vec![line],
         fixable,
     }
 }
@@ -577,13 +706,18 @@ fn check_disk_space(install_path: &str) -> CheckResult {
 
     let status = if free_gb >= required_gb { CheckStatus::Pass } else { CheckStatus::Fail };
 
-    let detail = format!("{} GB free at {} (required: {} GB)", free_gb, check_path, required_gb);
+    let line = DetailLine::new(
+        "diskspace",
+        format!("{} GB free at {} (required: {} GB)", free_gb, check_path, required_gb),
+        &[("free", json!(free_gb)), ("path", json!(check_path)), ("required", json!(required_gb))]
+    );
 
     CheckResult {
         id: "diskspace".into(),
         name: "Disk Space".into(),
         status,
-        detail,
+        detail: line.text.clone(),
+        details: vec![line],
         fixable: false,
     }
 }
@@ -1128,45 +1262,54 @@ pub async fn run_system_check(install_path: String) -> Result<SystemCheckResult,
 /// reload the corresponding subsystem, and they all have to tell an
 /// authentication cancel apart from a real failure.
 ///
-/// `manual_hint` is what the user is told when pkexec is not installed - it
-/// should contain the equivalent commands to run by hand.
-pub(crate) fn run_pkexec_fix(script: &str, manual_hint: &str, success_message: &str) -> FixResult {
+/// `manual_steps` are the equivalent shell commands the user is told to run
+/// by hand when pkexec is not installed. Commands only, no prose: they are
+/// shown inside a translated sentence.
+pub(crate) fn run_pkexec_fix(script: &str, manual_steps: &str, success_message: &str) -> FixResult {
     // pkexec is the graphical sudo alternative; without it there is no way to
     // ask for a password from a GUI app.
     if !Path::new("/usr/bin/pkexec").exists() {
-        return FixResult {
-            success: false,
-            message: manual_hint.into(),
-        };
+        return FixResult::from_line(
+            false,
+            DetailLine::new(
+                "noPkexec",
+                format!("pkexec not found. Run this by hand:\n{}", manual_steps),
+                &[("steps", json!(manual_steps))]
+            )
+        );
     }
 
     match Command::new("pkexec").arg("sh").arg("-c").arg(script).output() {
-        Ok(output) if output.status.success() =>
-            FixResult {
-                success: true,
-                message: success_message.into(),
-            },
+        Ok(output) if output.status.success() => FixResult::ok(success_message),
         Ok(output) => {
             let code = output.status.code().unwrap_or(-1);
             // Exit code 126/127: user dismissed the authentication dialog
             if code == 126 || code == 127 {
-                FixResult {
-                    success: false,
-                    message: "Authentication cancelled".into(),
-                }
+                FixResult::from_line(
+                    false,
+                    DetailLine::new("cancelled", "Authentication cancelled", &[])
+                )
             } else {
-                let stderr = String::from_utf8_lossy(&output.stderr).to_string();
-                FixResult {
-                    success: false,
-                    message: format!("Failed (exit {}): {}", code, stderr.trim()),
-                }
+                let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+                FixResult::from_line(
+                    false,
+                    DetailLine::new(
+                        "failed",
+                        format!("Failed (exit {}): {}", code, stderr),
+                        &[("code", json!(code)), ("error", json!(stderr))]
+                    )
+                )
             }
         }
         Err(e) =>
-            FixResult {
-                success: false,
-                message: format!("Failed to execute pkexec: {}", e),
-            },
+            FixResult::from_line(
+                false,
+                DetailLine::new(
+                    "spawnFailed",
+                    format!("Failed to execute pkexec: {}", e),
+                    &[("error", json!(e.to_string()))]
+                )
+            ),
     }
 }
 
@@ -1181,8 +1324,14 @@ pub async fn fix_mapcount() -> Result<FixResult, String> {
         ::spawn_blocking(move || {
             run_pkexec_fix(
                 "printf 'vm.max_map_count = 1048576\\n' > /etc/sysctl.d/99-starcitizen-max_map_count.conf && sysctl --quiet --system",
-                "pkexec not found. Manually run: sudo sysctl -w vm.max_map_count=1048576 && echo 'vm.max_map_count = 1048576' | sudo tee /etc/sysctl.d/99-starcitizen-max_map_count.conf",
+                "sudo sysctl -w vm.max_map_count=1048576 && echo 'vm.max_map_count = 1048576' | sudo tee /etc/sysctl.d/99-starcitizen-max_map_count.conf",
                 "vm.max_map_count set to 1,048,576 (persistent)"
+            ).on_success(
+                DetailLine::new(
+                    "mapcountOk",
+                    "vm.max_map_count set to 1,048,576 (persistent)",
+                    &[("value", json!(MAPCOUNT_REQUIRED))]
+                )
             )
         }).await
         .map_err(|e| format!("Task failed: {}", e))
@@ -1200,8 +1349,14 @@ pub async fn fix_filelimit() -> Result<FixResult, String> {
         ::spawn_blocking(move || {
             run_pkexec_fix(
                 "mkdir -p /etc/systemd/system.conf.d && printf '[Manager]\\nDefaultLimitNOFILE=524288\\n' > /etc/systemd/system.conf.d/99-starcitizen-filelimit.conf && systemctl daemon-reexec",
-                "pkexec not found. Manually create /etc/systemd/system.conf.d/99-starcitizen-filelimit.conf with:\n[Manager]\nDefaultLimitNOFILE=524288",
+                "sudo mkdir -p /etc/systemd/system.conf.d && printf '[Manager]\\nDefaultLimitNOFILE=524288\\n' | sudo tee /etc/systemd/system.conf.d/99-starcitizen-filelimit.conf",
                 "File descriptor limit set to 524,288 (persistent, effective after re-login)"
+            ).on_success(
+                DetailLine::new(
+                    "filelimitOk",
+                    "File descriptor limit set to 524,288 (persistent, effective after re-login)",
+                    &[("value", json!(524_288))]
+                )
             )
         }).await
         .map_err(|e| format!("Task failed: {}", e))
@@ -1232,11 +1387,17 @@ pub async fn fix_joystick_rules() -> Result<FixResult, String> {
             run_pkexec_fix(
                 &script,
                 &format!(
-                    "pkexec not found. Manually create {} with:\n\n{}",
+                    "sudo tee {} > /dev/null <<'EOF'\n{}EOF\nsudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw",
                     JOYSTICK_RULES_PATH,
                     joystick_rules_content()
                 ),
                 "Joystick udev rules installed. Unplug and replug your devices for the change to take effect."
+            ).on_success(
+                DetailLine::new(
+                    "joystickOk",
+                    "Joystick udev rules installed. Unplug and replug your devices for the change to take effect.",
+                    &[]
+                )
             )
         }).await
         .map_err(|e| format!("Task failed: {}", e))
@@ -1587,5 +1748,40 @@ mod tests {
         }
         // One rule line per vendor, plus the two comment header lines
         assert_eq!(content.lines().filter(|l| l.starts_with("KERNEL==")).count(), JOYSTICK_VENDORS.len());
+    }
+
+    #[test]
+    fn memory_lines_carry_keys_and_raw_numbers() {
+        let (status, lines) = evaluate_memory_lines(&facts(32, 8, 0, true));
+        assert_eq!(status, CheckStatus::Warn);
+        let keys: Vec<&str> = lines.iter().map(|l| l.key.as_str()).collect();
+        assert_eq!(keys, ["memorySummary", "memorySwapRecommended", "memoryZswapToZram"]);
+        // Numbers stay numbers so the frontend formats them for the locale.
+        assert_eq!(lines[0].args["ram"], json!(32));
+        assert_eq!(lines[1].args["size"], json!(16));
+        // The joined English text is what `detail` carries.
+        assert_eq!(join_text(&lines), evaluate_memory(&facts(32, 8, 0, true)).1);
+    }
+
+    #[test]
+    fn check_result_serializes_details_for_the_frontend() {
+        let v = serde_json::to_value(check_avx()).unwrap();
+        let line = &v["details"][0];
+        assert!(line["key"] == "avxOk" || line["key"] == "avxMissing");
+        assert_eq!(line["text"], v["detail"]);
+        // Lines without values leave `args` out.
+        assert!(line.get("args").is_none());
+    }
+
+    #[test]
+    fn fix_result_keeps_english_message_next_to_key() {
+        let r = FixResult::ok("done").on_success(DetailLine::new("mapcountOk", "set", &[("value", json!(1))]));
+        let v = serde_json::to_value(&r).unwrap();
+        assert_eq!(v["message"], "set");
+        assert_eq!(v["message_key"], "mapcountOk");
+        assert_eq!(v["message_args"]["value"], 1);
+        // A plain success without key keeps the old shape.
+        let plain = serde_json::to_value(FixResult::ok("done")).unwrap();
+        assert!(plain.get("message_key").is_none() && plain.get("message_args").is_none());
     }
 }

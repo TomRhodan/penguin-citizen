@@ -175,7 +175,7 @@ function startButtonHtml() {
   if (s === 'error') {
     return `
       <button class="btn btn-primary btn-lg start-btn" id="start-retry">${escapeHtml(t('common:action.retry'))}</button>
-      <div class="note note-fault start-error"><span class="pin pin-fault"></span><span>${escapeHtml(S.installStatus?.message || t('launch:error.generic'))}</span></div>`;
+      <div class="note note-fault start-error"><span class="pin pin-fault"></span><span>${escapeHtml(S.installStatus?.message || t('play:launch.error.generic'))}</span></div>`;
   }
   if (!profileUsable()) {
     return `

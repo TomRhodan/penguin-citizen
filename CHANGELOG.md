@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **A new interface, organised around what you want to do** — The whole app was redesigned. It used to mirror its own internals, with one page per technical part. The new navigation is task-based: **Play**, **Game versions**, **Wine & DXVK**, **Help & diagnostics** and **Settings**, plus **Setup** before the first install. Old page names still lead to the matching new page, so links and shortcuts keep working. The design is recorded in `DESIGN.md`.
 - **Play: a readiness list instead of a dashboard** — The Play page has three tabs: Launch, Launch profiles and Launch options. The Launch tab lists what still stands between you and the game, and every row links straight to its fix. Unsaved launch options show a bar with "Save to profile" and "Discard". If you leave the page they are kept, and the bar is waiting when you come back.
-- **Help & diagnostics** — The system check (with "Fix"), the shader cache for each game version, repairs (with a backup first), display diagnostics and further help now live on one page. The old dashboard is gone.
+- **Help & diagnostics** — The system check (with "Fix"), the shader cache for each game version, repairs (the old Wine environment is kept as a copy until you delete it), display diagnostics and further help now live on one page. The old dashboard is gone.
 - **Game versions with task-named tabs** — Keybindings, Graphics & performance, Backups, Language, Storage and Compare. Keybindings have their own tab instead of being folded under backups, and other pages can link directly to any tab.
 - **Wine & DXVK says what a choice changes** — "Use in 'X'" saves the runner straight into the active launch profile and says which profile that is. If that profile has other unsaved launch options, the app asks before saving them too.
 - **Remote Deck: a tablet or phone as a cockpit panel** — A tablet or phone on your home network shows live Star Citizen data and triggers game actions at the press of a button. Penguin Citizen serves a page on the LAN, and devices pair with a QR code. The page switches automatically between six layouts (Pilot, Ship, Self, Mining, Salvage, Scan). Each press sends exactly one action and is never repeated.
@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Saved snapshots of the game settings are now called backups** — On the Game versions page the app used to call them "profiles", which clashed with launch profiles. Launch profiles keep their name. The hints there also say what the button really does: it overwrites the game files with the backup, and it does not open the backup for editing.
 - **The setup wizard uses switches instead of checkboxes** and scrolls as a whole page.
 - **German and English texts are complete** — Every UI string exists in both languages (`check:i18n` reports no errors). German now uses real umlauts, and "game version" and "launch profile" each mean exactly one thing.
+- **Clear names for two different resets** — On the Backups bar, "Revert" is now **Restore backup** (it writes the backup to the game again). On Graphics & performance, "Reset" is now **Reset all to defaults**. The repair on Help & diagnostics speaks of a "copy of the old Wine environment" instead of a "backup", so "backup" only means a snapshot of your game settings.
+- **More of the interface follows the app language** — The names of all Graphics & performance settings, the joystick tuning modes and column headers, the system check results and the messages of its fixes. The system check now sends translation keys with raw values, so numbers appear in the local format. The display diagnostics explain the display fix in plain words.
 - **Passphrase, profile switches and setup state live in `deck.json` instead of `config.json`.** Existing values are migrated once. The commands `telemetry_get_state`, `telemetry_set_enabled` and `deck_set_enabled` were removed. They are replaced by `cockpit_get_state`, `cockpit_set_profile_enabled`, `cockpit_wizard_check` and `cockpit_wizard_apply`, with the event `cockpit-state`.
 
 ### Fixed
@@ -38,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Older versions can no longer wipe the telemetry settings** — Older app versions rewrote `config.json` without the telemetry fields and lost the passphrase. It now lives in `deck.json`, which older versions do not touch.
 
 ### Build
-- **406 backend tests passing**, `cargo clippy --tests --all-targets -- -D warnings` clean.
+- **409 backend tests passing**, `cargo clippy --tests --all-targets -- -D warnings` clean.
 - The blueprint data for 5.0.205 is published. The automatic publisher had stopped pushing: its systemd unit's `PrivateTmp=true` made ssh reject its own config. It now pushes again and retries commits that an earlier run left unpushed.
 
 ## [0.5.16] - 2026-11-15

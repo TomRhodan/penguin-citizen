@@ -37,6 +37,7 @@ import { confirm } from '../utils/dialogs.js';
 import { router } from '../router.js';
 import { escapeHtml } from '../utils.js';
 import { t } from '../i18n.js';
+import { checkDetailText, fixMessageText } from '../utils/system-check.js';
 
 /**
  * System check items: Each entry defines a test performed in Step 1.
@@ -458,7 +459,7 @@ function updateCheckItem(check) {
     icon.innerHTML = '\u2717';  // Cross
   }
 
-  el.querySelector('.check-detail').textContent = check.detail;
+  el.querySelector('.check-detail').textContent = checkDetailText(check);
 
   // Add a fix button for anything fixable. Warnings get one too: the joystick
   // udev rules are only a warning (a machine without a HOTAS does not need
@@ -524,10 +525,11 @@ async function applyFix(checkId, btn) {
       if (body) runChecks(body);
     } else {
       btn.textContent = t('installation:status.failed');
-      btn.title = result.message;
+      const message = fixMessageText(result);
+      btn.title = message;
       const el = document.getElementById(`check-${checkId}`);
       if (el) {
-        el.querySelector('.check-detail').textContent = result.message;
+        el.querySelector('.check-detail').textContent = message;
       }
       // Re-enable button after 2 seconds
       setTimeout(() => {

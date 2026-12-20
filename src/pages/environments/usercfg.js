@@ -668,9 +668,13 @@ export const DEFAULT_SETTINGS = {
  * Settings present in the JSON but not in DEFAULT_SETTINGS are ignored (we
  * can't expose them in the UI without min/max/type metadata).
  *
- * Re-generating the JSON: run `sc-watch` with `--log LabelLogs/<file>.md` (sc-watch
- * writes the `.json` next to the `.md` on Ctrl+C); copy the resulting JSON over
- * `src/data/sc-attribute-labels.json` to publish the updated labels.
+ * The names shown in the UI come from `environments:cfg.setting.*` in the
+ * locale files (see `settingLabel`); `setting.label` is only the fallback for
+ * a missing key. The English locale was filled from these SC labels. After
+ * regenerating the JSON (`sc-watch --log LabelLogs/<file>.md`, copy the
+ * resulting `.json` over `src/data/sc-attribute-labels.json`), carry changed
+ * names over into `src/locales/en/environments.json` (and German) by hand,
+ * otherwise nothing visible changes.
  */
 (function applyScLabelOverrides() {
   const attrLabels = SC_ATTRIBUTE_LABELS?.files?.['attributes.xml'] || {};
@@ -757,9 +761,20 @@ export function getSettingLabels(key) {
     '_windowMode': () => [t('environments:cfg.windowMode.windowed'), t('environments:cfg.windowMode.borderless'), t('environments:cfg.windowMode.fullscreen')],
     'r.graphicsRenderer': () => [t('environments:cfg.renderer.dx11'), t('environments:cfg.renderer.vulkan')],
     'r_ssdo': () => [t('environments:cfg.ssdo.off'), t('environments:cfg.ssdo.fast'), t('environments:cfg.ssdo.optimized'), t('environments:cfg.ssdo.reference')],
+    'Upscaling': () => ['', t('environments:cfg.upscaling.off'), t('environments:cfg.upscaling.quality'), t('environments:cfg.upscaling.balanced'), t('environments:cfg.upscaling.performance'), t('environments:cfg.upscaling.ultraPerformance')],
     // r_MotionBlur is now a Yes/No toggle — labels not used for toggles
   };
   return map[key]?.() || null;
+}
+
+/**
+ * Display name of a setting in the current language. Keys are the setting
+ * keys with dots replaced by underscores (i18next splits keys at dots); the
+ * English label from DEFAULT_SETTINGS is the fallback.
+ */
+export function settingLabel(key) {
+  const setting = DEFAULT_SETTINGS[key];
+  return t(`environments:cfg.setting.${key.replace(/\./g, '_')}`, { defaultValue: setting?.label || key });
 }
 
 // ==================== Data Loading ====================
@@ -883,7 +898,7 @@ export function detectAttributeConflicts(currentAttrsMap) {
     if (ourValue !== undefined && scValue !== undefined && !attrValuesEqual(ourValue, scValue)) {
       pendingConflicts.push({
         key,
-        label: setting.label,
+        label: settingLabel(key),
         ourValue: convertAttrValue(key, ourValue),
         scValue: convertAttrValue(key, scValue),
         attrName: setting.attrName,
@@ -1225,12 +1240,12 @@ export function renderSettingControl(key, setting) {
     }).join('');
     return `
       <div class="usercfg-row ${resChangedClass}">
-        <span class="usercfg-label">${helpIcon}${badge}Resolution${resIsChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: '1920 × 1080' })})</span>` : ''}</span>
+        <span class="usercfg-label">${helpIcon}${badge}${settingLabel(key)}${resIsChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: '1920 × 1080' })})</span>` : ''}</span>
         <div class="usercfg-control-wrap">
           <div class="usercfg-resolution-wrap">
-            <input type="number" class="usercfg-res-input" data-key="r_width" value="${w}" min="640" max="7680" aria-label="Width" />
+            <input type="number" class="usercfg-res-input" data-key="r_width" value="${w}" min="640" max="7680" aria-label="${t('environments:cfg.resWidth')}" />
             <span class="usercfg-res-sep">×</span>
-            <input type="number" class="usercfg-res-input" data-key="r_height" value="${h}" min="480" max="4320" aria-label="Height" />
+            <input type="number" class="usercfg-res-input" data-key="r_height" value="${h}" min="480" max="4320" aria-label="${t('environments:cfg.resHeight')}" />
             <select class="usercfg-res-preset" data-key="_resolution" aria-label="Resolution preset">
               <option value="" ${!presetMatch ? 'selected' : ''}>${t('environments:cfg.custom')}</option>
               ${presetOptions}
@@ -1246,7 +1261,7 @@ export function renderSettingControl(key, setting) {
     const defaultLabel = setting.value ? t('environments:cfg.on') : t('environments:cfg.off');
     return `
       <div class="usercfg-row ${changedClass}">
-        <span class="usercfg-label">${helpIcon}${badge}${setting.label}${isChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: defaultLabel })})</span>` : ''}</span>
+        <span class="usercfg-label">${helpIcon}${badge}${settingLabel(key)}${isChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: defaultLabel })})</span>` : ''}</span>
         <div class="usercfg-control-wrap">
           <label class="toggle-switch">
             <input type="checkbox" class="usercfg-input" data-key="${key}" ${value ? 'checked' : ''} />
@@ -1261,11 +1276,11 @@ export function renderSettingControl(key, setting) {
   if (setting.type === 'number') {
     return `
       <div class="usercfg-row ${changedClass}">
-        <span class="usercfg-label">${helpIcon}${badge}${setting.label}${isChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: setting.value })})</span>` : ''}</span>
+        <span class="usercfg-label">${helpIcon}${badge}${settingLabel(key)}${isChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: setting.value })})</span>` : ''}</span>
         <div class="usercfg-control-wrap">
           <input type="number" class="usercfg-number-input" data-key="${key}"
                  min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${value}"
-                 aria-label="${escapeHtml(setting.label)}" />
+                 aria-label="${escapeHtml(settingLabel(key))}" />
           ${resetBtn}
         </div>
       </div>
@@ -1286,12 +1301,12 @@ export function renderSettingControl(key, setting) {
 
   return `
     <div class="usercfg-row ${changedClass}">
-      <span class="usercfg-label">${helpIcon}${badge}${setting.label}${isChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: defaultDisplay })})</span>` : ''}</span>
+      <span class="usercfg-label">${helpIcon}${badge}${settingLabel(key)}${isChanged ? ` <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: defaultDisplay })})</span>` : ''}</span>
       <div class="usercfg-control-wrap">
         <div class="usercfg-slider-wrap">
           <input type="range" class="usercfg-slider" data-key="${key}"
                  min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${value}"
-                 aria-label="${escapeHtml(setting.label)}" />
+                 aria-label="${escapeHtml(settingLabel(key))}" />
           <span class="usercfg-value">${displayValue}</span>
         </div>
         ${resetBtn}
@@ -1630,7 +1645,7 @@ export function updateSettingHighlight(row, key, setting, value) {
     if (!label.querySelector('.usercfg-default')) {
       const helpBtn = label.querySelector('.usercfg-help-btn');
       const helpHtml = helpBtn ? helpBtn.outerHTML : '';
-      label.innerHTML = `${helpHtml}${setting.label} <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: defaultLabel })})</span>`;
+      label.innerHTML = `${helpHtml}${settingLabel(key)} <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: defaultLabel })})</span>`;
     }
     if (controlWrap && !controlWrap.querySelector('.usercfg-reset')) {
       const btn = document.createElement('button');
