@@ -1694,6 +1694,21 @@ async function deleteRunner(name, container) {
   // Cannot delete the active runner
   if (config.launch_working_state.runner_name === name) return;
 
+  // Deleting removes the files for good, and other launch profiles or the
+  // fallback may still point at this runner: say so before doing it.
+  const users = (config?.launch_profiles || [])
+    .filter((p) => p?.body?.runner_name === name)
+    .map((p) => p.name);
+  let message = t('runners:confirm.delete', { name });
+  if (users.length > 0) message += '\n\n' + t('runners:confirm.deleteUsedBy', { profiles: users.join(', ') });
+  if (config?.fallback_runner === name) message += '\n\n' + t('runners:confirm.deleteFallback');
+  const ok = await confirm(message, {
+    title: t('runners:confirm.deleteTitle'),
+    okLabel: t('runners:button.delete'),
+    kind: 'warning',
+  });
+  if (!ok) return;
+
   try {
     await invoke('delete_runner', { runnerName: name, basePath: config.install_path });
     // Remove from the local list
@@ -1705,6 +1720,7 @@ async function deleteRunner(name, container) {
     delete runnerDetails[name];
   } catch (err) {
     console.error('Failed to delete runner:', err);
+    showNotification(t('runners:notification.deleteFailed', { error: String(err) }), 'error');
   }
   // Fall back to another runner if the deleted one was selected for the tools
   syncToolsRunner(container);

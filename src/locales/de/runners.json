@@ -23,7 +23,7 @@
   "button.launch": "Starten",
   "button.openGui": "Öffnen",
   "button.openLog": "Öffnen",
-  "button.refreshPowershell": "Erneuern",
+  "button.refreshPowershell": "Neu installieren",
   "button.cancel": "Abbrechen",
   "button.goToInstallation": "Zur Einrichtung",
   "tooltip.installedRunners": "Auf deinem System verfügbare Wine/Proton-Runner. Klicke auf Aktualisieren, um nach installierten Runnern zu suchen.",
@@ -121,5 +121,10 @@
   "button.useInProfile": "In „{{profile}}“ verwenden",
   "confirm.saveOthersTitle": "Startoptionen mitspeichern?",
   "confirm.saveOthers": "In „{{profile}}“ gibt es noch ungespeicherte Startoptionen. Wenn du den Runner übernimmst, werden sie mitgespeichert.",
-  "confirm.saveOthersOk": "Mitspeichern und übernehmen"
+  "confirm.saveOthersOk": "Mitspeichern und übernehmen",
+  "confirm.deleteTitle": "Runner löschen?",
+  "confirm.delete": "„{{name}}“ wird von der Platte entfernt. Du kannst ihn später wieder herunterladen.",
+  "confirm.deleteUsedBy": "Diese Startprofile nutzen ihn: {{profiles}}. Sie brauchen dann einen anderen Runner.",
+  "confirm.deleteFallback": "Er ist außerdem der Fallback-Runner.",
+  "notification.deleteFailed": "Löschen des Runners fehlgeschlagen: {{error}}"
 }

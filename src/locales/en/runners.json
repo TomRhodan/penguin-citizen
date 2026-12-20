@@ -23,7 +23,7 @@
   "button.launch": "Launch",
   "button.openGui": "Open",
   "button.openLog": "Open",
-  "button.refreshPowershell": "Refresh",
+  "button.refreshPowershell": "Reinstall",
   "button.cancel": "Cancel",
   "button.goToInstallation": "Go to setup",
   "tooltip.installedRunners": "Wine/Proton runners available on your system. Click Refresh to scan for installed runners.",
@@ -100,9 +100,9 @@
   "warning.glibcTooOld": "Runners from {{source}} need glibc {{required}} or newer, this system has {{system}}. They will most likely fail to start (\"could not load ntdll.so\").",
   "notification.noRunnersAvailable": "No runners available from this source.",
   "notification.noReleasesFound": "No releases found.",
-  "notification.runInstallationDxvk": "Run Installation first to manage DXVK.",
+  "notification.runInstallationDxvk": "Run Setup first to manage DXVK.",
   "notification.selectRunnerFirst": "Select a runner first to use prefix tools.",
-  "notification.runInstallationPrefix": "Run Installation first to use prefix tools.",
+  "notification.runInstallationPrefix": "Run Setup first to use prefix tools.",
   "dialog.addSourceName": "Enter runner source name (e.g., \"LUG Experimental\"):",
   "dialog.addSourceTitle": "Add Runner Source",
   "dialog.addSourceNamePlaceholder": "e.g. GE-Proton",
@@ -121,5 +121,10 @@
   "button.useInProfile": "Use in “{{profile}}”",
   "confirm.saveOthersTitle": "Save launch options too?",
   "confirm.saveOthers": "“{{profile}}” has unsaved launch options. Using this runner saves them as well.",
-  "confirm.saveOthersOk": "Save both and use"
+  "confirm.saveOthersOk": "Save both and use",
+  "confirm.deleteTitle": "Delete runner?",
+  "confirm.delete": "“{{name}}” will be removed from disk. You can download it again later.",
+  "confirm.deleteUsedBy": "These launch profiles use it: {{profiles}}. They will need another runner.",
+  "confirm.deleteFallback": "It is also the fallback runner.",
+  "notification.deleteFailed": "Deleting the runner failed: {{error}}"
 }
