@@ -619,7 +619,10 @@ code, kbd, samp {
   min-height: 34px;
   padding: 7px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid transparent;
+  /* A bare .btn reads as secondary; variants override. */
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ivory);
   font-family: var(--font-sans);
   font-size: var(--font-md);
   font-weight: 600;
@@ -636,12 +639,15 @@ code, kbd, samp {
 
 /* Brass: the one primary target on a screen. */
 .btn-primary {
+  border-color: transparent;
   background: var(--brass);
   color: var(--brass-ink);
 }
 
 .btn-primary:not(:disabled):hover { background: var(--brass-hover); }
 .btn-primary:not(:disabled):active { background: #c8933a; }
+
+.btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger):not(.btn-secondary):not(:disabled):hover { background: var(--panel-raised); border-color: var(--steel-dim); }
 
 .btn-secondary {
   background: transparent;
@@ -655,6 +661,7 @@ code, kbd, samp {
 }
 
 .btn-ghost {
+  border-color: transparent;
   background: transparent;
   color: var(--steel);
 }

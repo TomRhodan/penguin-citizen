@@ -141,12 +141,12 @@ export function renderStorageTab() {
             ${t('environments:storage.repairButton')}
           </button>
         </div>
-        <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(255, 50, 50, 0.05);">
-          <h4 style="margin-top: 0; color: #ff6b6b; display: flex; align-items: center; gap: 0.5rem;">
+        <div class="storage-danger">
+          <h4 class="storage-danger-title">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
             ${t('environments:storage.dangerZone')}
           </h4>
-          <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">
+          <p class="storage-danger-text">
             ${t('environments:storage.deleteDesc', { version: escapeHtml(activeScVersion) })}
           </p>
           <button class="btn btn-danger" id="btn-delete-version" data-version="${escapeHtml(activeScVersion)}">

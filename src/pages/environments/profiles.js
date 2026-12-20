@@ -299,8 +299,12 @@ export function renderProfileTab(renderEnvironments, part = 'backups') {
           </div>
         </div>`;
     }
+    // Edits here land in the loaded backup; the header carries its state and
+    // the "Ins Spiel schreiben" button, so it has to sit above the bindings.
+    const header = buildActiveProfileHeaderHtml(activeBackup, activeProfileStatus, isDirty, activeScVersion, showChangesPanel);
     return `
       <div class="sc-version-installed">
+        <div class="sc-section profiles-section"><div data-profile-header-slot>${header}</div></div>
         ${bindingsCollapsible}
         ${devicesCollapsible}
       </div>`;

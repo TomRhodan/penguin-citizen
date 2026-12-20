@@ -5848,3 +5848,216 @@
 .compare-table-tuning .tuning-customized td {
   font-weight: 500;
 }
+
+/* ═════════ Schiffsprospekt: Spielversionen (redesign pass 2) ═════════
+ * Scoped to .sc-settings (the page root). Ruled sections instead of nested
+ * boxes, rows on hairlines, state as a pin + word, no side stripes. */
+
+/* Version picker: a segmented row, brass only marks the selection. */
+.sc-settings .version-cards {
+  background: none;
+  border: none;
+  padding: 0;
+  gap: var(--s2);
+}
+.sc-settings .sc-version-card {
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--steel);
+}
+.sc-settings .sc-version-card:hover { border-color: var(--rule-strong); color: var(--ivory); }
+.sc-settings .sc-version-card.active {
+  background: var(--panel-raised);
+  border-color: rgb(var(--brass-rgb) / 0.7);
+  color: var(--ivory);
+}
+
+/* Sections: rule on top, no panel, no frame. */
+.sc-settings .sc-section,
+.sc-settings .usercfg-section,
+.sc-settings .collapsible-section,
+.sc-settings .profile-info-card {
+  background: none;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+  box-shadow: none;
+}
+.sc-settings .profile-tab-content > .sc-version-installed > .sc-section:first-child,
+.sc-settings .profile-tab-content > :first-child { border-top: none; }
+
+.sc-settings .sc-section-header h3,
+.sc-settings .collapsible-header h3,
+.sc-settings .usercfg-header h3 {
+  font-family: var(--font-label);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+
+/* Hints read as notes, not as blue banners. */
+.sc-settings .hint-banner {
+  background: none;
+  border: none;
+  border-left: none;
+  padding: var(--s2) 0;
+  color: var(--steel);
+  font-size: var(--font-sm);
+}
+.sc-settings .hint-banner .hint-icon { color: var(--steel-dim); }
+
+/* Loaded backup: a status row with the write button, not a card. */
+.sc-settings .profile-active-header {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s3) 0;
+}
+.sc-settings .profile-active-star { color: var(--brass); }
+
+/* Backup list: rows instead of a tile grid. */
+.sc-settings .profiles-card-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--rule);
+}
+.sc-settings .profile-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s4);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s3) 0;
+  min-height: 0;
+  box-shadow: none;
+}
+.sc-settings .profile-card > .profile-card-header { grid-column: 1; }
+.sc-settings .profile-card > .profile-card-meta { grid-column: 1; }
+.sc-settings .profile-card > .profile-card-load,
+.sc-settings .profile-card > .profile-card-active-badge { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+.sc-settings .profile-card.active { background: rgb(255 255 255 / 0.02); }
+.sc-settings .profile-card.active .profile-card-name::before {
+  content: "";
+  display: inline-block;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ok);
+  margin-right: var(--s2);
+  vertical-align: middle;
+}
+.sc-settings .profile-card-active-badge { color: var(--ok); font-size: var(--font-sm); }
+.sc-settings .profile-card-add {
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--s2);
+  color: var(--steel);
+  border-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+.sc-settings .profile-card-add:hover { color: var(--ivory); background: rgb(255 255 255 / 0.02); }
+
+/* USER.cfg: rows on hairlines; "changed" is a pin, not a tinted stripe. */
+.sc-settings .usercfg-import-row,
+.sc-settings .usercfg-sync-bar {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.sc-settings .usercfg-category {
+  background: none;
+  border: none;
+  border-radius: 0;
+  margin-top: var(--s5);
+}
+.sc-settings .usercfg-category-header {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.sc-settings .usercfg-category-label {
+  font-family: var(--font-label);
+  font-size: var(--font-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+.sc-settings .usercfg-row {
+  border-left: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rule);
+  padding-left: 0;
+  padding-right: 0;
+}
+.sc-settings .usercfg-row.usercfg-changed { background: none; }
+.sc-settings .usercfg-row.usercfg-changed .usercfg-label::before {
+  content: "";
+  display: inline-block;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--attention);
+  margin-right: var(--s2);
+  vertical-align: middle;
+}
+
+/* Language table and compare table: flat, ruled. */
+.sc-settings .localization-table,
+.sc-settings .compare-table {
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+.sc-settings .localization-table-header,
+.sc-settings .compare-table thead th {
+  background: none;
+  font-family: var(--font-label);
+  letter-spacing: 0.1em;
+  color: var(--steel);
+  border-bottom: 1px solid var(--rule);
+}
+.sc-settings .localization-table-row { border-bottom: 1px solid var(--rule); }
+
+.sc-settings .compare-filters { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); overflow: hidden; gap: 0; }
+.sc-settings .compare-filter-btn { background: none; border: none; border-radius: 0; color: var(--steel); padding: 4px 12px; font-size: var(--font-sm); }
+.sc-settings .compare-filter-btn + .compare-filter-btn { border-left: 1px solid var(--rule-strong); }
+.sc-settings .compare-filter-btn.active { background: var(--panel-raised); color: var(--ivory); }
+
+/* Storage: share actions and the danger zone as ruled blocks. */
+.sc-settings .storage-share-section,
+.sc-settings .storage-repair-card {
+  background: none;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s4) 0;
+}
+.storage-danger {
+  border-top: 1px solid rgb(var(--fault-rgb) / 0.5);
+  padding: var(--s4) 0;
+  margin-top: var(--s5);
+}
+.storage-danger-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 0 var(--s2);
+  font-family: var(--font-label);
+  font-size: var(--font-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fault);
+}
+.storage-danger-text { color: var(--steel); font-size: var(--font-sm); margin: 0 0 var(--s3); max-width: 72ch; }
