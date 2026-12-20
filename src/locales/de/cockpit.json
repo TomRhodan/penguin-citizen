@@ -95,5 +95,9 @@
   "wizard.pair.paired": "✓ {{name}} gekoppelt",
   "wizard.pair.another": "Weiteres Gerät koppeln",
   "wizard.pair.later": "Später koppeln",
-  "wizard.pair.done": "Fertig"
+  "wizard.pair.done": "Fertig",
+  "wizard.channelError.backup": "Die Sicherung ist fehlgeschlagen, deshalb wurde dieser Kanal nicht geschrieben",
+  "wizard.channelError.userCfg": "USER.cfg konnte nicht geschrieben werden",
+  "wizard.channelError.attributes": "attributes.xml konnte nicht geschrieben werden",
+  "wizard.channelError.other": "Fehler beim Schreiben"
 }

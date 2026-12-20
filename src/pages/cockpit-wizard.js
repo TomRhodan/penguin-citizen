@@ -54,8 +54,8 @@ function h(tag, props = {}, ...children) {
  * Opens the setup wizard.
  *
  * @param {Object} [options]
- * @param {(state: Object|null) => void} [options.onDone] - Called on "Fertig" / "Später koppeln"
- *   with the last CockpitState from the write step (null if the wizard never wrote).
+ * @param {(state: Object|null) => void} [options.onDone] - Called when the wizard closes after a successful write (Fertig, Später,
+ *   Escape, Abbrechen, ✕) with the last CockpitState from the write step (null if the wizard never wrote).
  * @returns {Promise<void>} Resolves when the modal has closed.
  */
 export function openCockpitWizard({ onDone } = {}) {
@@ -91,20 +91,21 @@ export function openCockpitWizard({ onDone } = {}) {
     function close() {
       if (closed) return;
       closed = true;
+      const notify = anyOk();
+      const state = doneState;
       window.removeEventListener('keydown', onKey);
       pairingCtl?.cleanup();
       pairingCtl = null;
       overlay.classList.remove('show');
       setTimeout(() => {
         overlay.remove();
+        if (notify) onDone?.(state);
         resolve();
       }, 200);
     }
 
     function finish() {
-      const state = doneState;
       close();
-      onDone?.(state);
     }
 
     function onKey(e) {
@@ -115,7 +116,9 @@ export function openCockpitWizard({ onDone } = {}) {
       if (e.target === overlay && !busy) close();
     });
 
-    const anyOk = () => Boolean(reports?.some((r) => r.ok));
+    function anyOk() {
+      return Boolean(reports?.some((r) => r.ok));
+    }
     const canLeaveCheck = () =>
       Boolean(check?.install_found && check.channels.length > 0 && !check.game_running);
 
@@ -147,6 +150,22 @@ export function openCockpitWizard({ onDone } = {}) {
       return list;
     }
 
+    /** Localized label for a channel report's raw backend text, with the detail appended. */
+    function channelErrorText(channel, raw) {
+      const known = [['backup failed: ', 'backup'], ['USER.cfg: ', 'userCfg'], ['attributes.xml: ', 'attributes']];
+      let key = 'other';
+      let detail = String(raw);
+      for (const [prefix, name] of known) {
+        if (detail.startsWith(prefix)) {
+          key = name;
+          detail = detail.slice(prefix.length);
+          break;
+        }
+      }
+      const label = t(`cockpit:wizard.channelError.${key}`);
+      return t('cockpit:wizard.write.fail', { channel, error: `${label} (${detail})`, interpolation: { escapeValue: false } });
+    }
+
     function checkRow(ok, text, extra) {
       const row = h('li', { class: `cw-check ${ok ? 'is-ok' : 'is-warn'}` });
       row.append(h('span', { class: 'cw-check__icon', 'aria-hidden': 'true', text: ok ? '✓' : '⚠' }));
@@ -155,11 +174,16 @@ export function openCockpitWizard({ onDone } = {}) {
       return row;
     }
 
+    function recheckButton() {
+      return h('button', { class: 'btn btn-secondary btn-sm', type: 'button', id: 'cw-recheck', text: t('cockpit:wizard.check.recheck'), onclick: onRecheck });
+    }
+
     function bodyCheck() {
       const body = h('div', { class: 'cw-body' });
       body.append(h('p', { class: 'wizard-subtitle', text: t('cockpit:wizard.check.intro') }));
       if (!check) {
         body.append(h('p', { class: 'cw-error', role: 'alert', text: t('cockpit:wizard.checkFailed', { error: checkError }) }));
+        body.append(h('div', {}, recheckButton()));
         return body;
       }
       const list = h('ul', { class: 'cw-checks' });
@@ -185,14 +209,14 @@ export function openCockpitWizard({ onDone } = {}) {
             ? t('cockpit:wizard.check.channels.ok', { channels: check.channels.join(', '), interpolation: { escapeValue: false } })
             : t('cockpit:wizard.check.channels.none'),
         ));
-        const recheck = h('button', { class: 'btn btn-secondary btn-sm', type: 'button', text: t('cockpit:wizard.check.recheck'), onclick: onRecheck });
         list.append(checkRow(
           !check.game_running,
           t(check.game_running ? 'cockpit:wizard.check.game.running' : 'cockpit:wizard.check.game.ok'),
-          check.game_running ? recheck : null,
+          null,
         ));
       }
       body.append(list);
+      if (!canLeaveCheck()) body.append(h('div', {}, recheckButton()));
       const local = h('div', { class: 'cw-note' });
       local.append(h('strong', { text: t('cockpit:wizard.check.localTitle') }));
       local.append(h('p', { class: 'setting-hint', text: t('cockpit:wizard.check.localText') }));
@@ -219,8 +243,10 @@ export function openCockpitWizard({ onDone } = {}) {
         const input = h('input', {
           type: 'radio',
           name: 'cw-rotate',
+          id: `cw-rotate-${key}`,
           value: String(value),
           checked: rotate === value,
+          disabled: anyOk(),
           onchange: () => {
             rotate = value;
             render();
@@ -240,6 +266,7 @@ export function openCockpitWizard({ onDone } = {}) {
         const toggle = h('button', {
           class: 'btn btn-secondary btn-sm',
           type: 'button',
+          id: 'cw-reveal',
           'aria-pressed': String(revealed),
           text: t(revealed ? 'cockpit:wizard.pass.hide' : 'cockpit:wizard.pass.show'),
           onclick: () => {
@@ -303,6 +330,7 @@ export function openCockpitWizard({ onDone } = {}) {
       const doWrite = h('button', {
         class: 'btn btn-primary',
         type: 'button',
+        id: 'cw-write',
         disabled: busy || anyOk(),
         text: t(busy ? 'cockpit:wizard.write.writing' : reports ? 'cockpit:wizard.write.retry' : 'cockpit:wizard.write.button'),
         onclick: onWrite,
@@ -315,7 +343,7 @@ export function openCockpitWizard({ onDone } = {}) {
           const text = r.ok
             ? t('cockpit:wizard.write.ok', { channel: r.channel, interpolation: { escapeValue: false } })
             : r.error
-              ? t('cockpit:wizard.write.fail', { channel: r.channel, error: r.error, interpolation: { escapeValue: false } })
+              ? channelErrorText(r.channel, r.error)
               : t('cockpit:wizard.write.failNoText', { channel: r.channel, interpolation: { escapeValue: false } });
           list.append(checkRow(r.ok, text));
         }
@@ -397,6 +425,7 @@ export function openCockpitWizard({ onDone } = {}) {
       const button = h('button', {
         class: 'btn btn-primary btn-sm',
         type: 'button',
+        id: 'cw-open-port',
         text: t('cockpit:wizard.pair.openPort'),
         onclick: async () => {
           button.disabled = true;
@@ -428,6 +457,7 @@ export function openCockpitWizard({ onDone } = {}) {
       const cancel = h('button', {
         class: 'btn btn-secondary',
         type: 'button',
+        id: 'cw-cancel',
         disabled: busy,
         text: t('cockpit:wizard.cancel'),
         onclick: close,
@@ -436,21 +466,31 @@ export function openCockpitWizard({ onDone } = {}) {
       if (step < 3) {
         footerEl.append(cancel, spacer);
         if (step > 0) {
-          footerEl.append(h('button', { class: 'btn btn-secondary', type: 'button', disabled: busy, text: t('cockpit:wizard.back'), onclick: () => go(step - 1) }));
+          footerEl.append(h('button', { class: 'btn btn-secondary', type: 'button', id: 'cw-back', disabled: busy, text: t('cockpit:wizard.back'), onclick: () => go(step - 1) }));
         }
         const nextOk = step === 0 ? canLeaveCheck() : step === 2 ? anyOk() && !busy : Boolean(check);
-        footerEl.append(h('button', { class: 'btn btn-primary', type: 'button', disabled: !nextOk, text: t('cockpit:wizard.next'), onclick: () => go(step + 1) }));
+        footerEl.append(h('button', { class: 'btn btn-primary', type: 'button', id: 'cw-primary', disabled: !nextOk, text: t('cockpit:wizard.next'), onclick: () => go(step + 1) }));
       } else {
         const pairingOpen = pairingCtl?.isOpen() ?? false;
         footerEl.append(spacer);
         if (pairedName && pairingCtl && !pairingOpen) {
-          footerEl.append(h('button', { class: 'btn btn-secondary', type: 'button', text: t('cockpit:wizard.pair.another'), onclick: () => pairingCtl.open() }));
+          footerEl.append(h('button', { class: 'btn btn-secondary', type: 'button', id: 'cw-another', text: t('cockpit:wizard.pair.another'), onclick: () => pairingCtl.open() }));
         }
         if (!pairedName) {
-          footerEl.append(h('button', { class: 'btn btn-secondary', type: 'button', text: t('cockpit:wizard.pair.later'), onclick: finish }));
+          footerEl.append(h('button', { class: 'btn btn-secondary', type: 'button', id: 'cw-later', text: t('cockpit:wizard.pair.later'), onclick: finish }));
         }
-        footerEl.append(h('button', { class: 'btn btn-primary', type: 'button', text: t('cockpit:wizard.pair.done'), onclick: finish }));
+        footerEl.append(h('button', { class: 'btn btn-primary', type: 'button', id: 'cw-primary', text: t('cockpit:wizard.pair.done'), onclick: finish }));
       }
+    }
+
+    /** Restores focus to the control that had it; else the new step's primary button. */
+    function focusAfterRender(focusId) {
+      const usable = (el) => el && !el.disabled;
+      const same = focusId ? dialog.querySelector(`#${focusId}`) : null;
+      const fallback = ['#cw-write', '#cw-primary', '#cw-recheck', '#cw-cancel']
+        .map((sel) => dialog.querySelector(sel))
+        .find(usable);
+      (usable(same) ? same : fallback)?.focus();
     }
 
     function render() {
@@ -460,7 +500,7 @@ export function openCockpitWizard({ onDone } = {}) {
         pairingCtl.cleanup();
         pairingCtl = null;
       }
-      const focusId = document.activeElement?.id;
+      const focusId = dialog.contains(document.activeElement) ? document.activeElement.id : '';
       dialog.replaceChildren();
       const header = h('div', { class: 'modal-header' });
       const wrap = h('div', { class: 'modal-title-wrap' });
@@ -468,6 +508,7 @@ export function openCockpitWizard({ onDone } = {}) {
       header.append(wrap, h('button', {
         class: 'btn btn-ghost btn-sm modal-close-btn',
         type: 'button',
+        id: 'cw-close',
         'aria-label': t('cockpit:wizard.close'),
         disabled: busy,
         text: '✕',
@@ -483,7 +524,7 @@ export function openCockpitWizard({ onDone } = {}) {
       footerEl = h('div', { class: 'modal-footer' });
       dialog.append(header, bodyWrap, footerEl);
       renderFooter();
-      if (focusId) dialog.querySelector(`#${focusId}`)?.focus();
+      focusAfterRender(focusId);
     }
 
     // ── Actions ──────────────────────────────────────────────────────────

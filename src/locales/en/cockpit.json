@@ -95,5 +95,9 @@
   "wizard.pair.paired": "✓ {{name}} paired",
   "wizard.pair.another": "Pair another device",
   "wizard.pair.later": "Pair later",
-  "wizard.pair.done": "Done"
+  "wizard.pair.done": "Done",
+  "wizard.channelError.backup": "The backup failed, so this channel was not written",
+  "wizard.channelError.userCfg": "USER.cfg could not be written",
+  "wizard.channelError.attributes": "attributes.xml could not be written",
+  "wizard.channelError.other": "Error while writing"
 }
