@@ -112,6 +112,6 @@
   "card.status.devices_one": "{{count}} device online",
   "card.status.displayOnly": "display only",
   "card.status.pendingRestart": "takes effect at next game start",
-  "card.button.manage": "Manage devices →",
+  "card.button.manage": "Manage devices",
   "card.loadFailed": "Could not read the status: {{error}}"
 }
