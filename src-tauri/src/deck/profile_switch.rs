@@ -6,10 +6,19 @@ use crate::deck::settings::DeckSettings;
 
 /// Old `config.json` telemetry fields, passed in so this module stays free of
 /// config loading.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct Legacy {
     pub telemetry_enabled: bool,
     pub passphrase: Option<String>,
+}
+
+impl std::fmt::Debug for Legacy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Legacy")
+            .field("telemetry_enabled", &self.telemetry_enabled)
+            .field("passphrase", &self.passphrase.as_ref().map(|_| "<redacted>"))
+            .finish()
+    }
 }
 
 /// Whether the Cockpit is on for `active_profile_id` (missing id = off).
@@ -19,7 +28,10 @@ pub fn effective(s: &DeckSettings, active_profile_id: &str) -> bool {
 
 /// One-time migration from the old global switch. Returns true if `s` changed.
 pub fn migrate(s: &mut DeckSettings, legacy: &Legacy, active_profile_id: &str) -> bool {
-    let before = s.clone();
+    if s.legacy_migrated {
+        return false;
+    }
+    s.legacy_migrated = true;
     if s.passphrase.is_none() {
         s.passphrase = legacy.passphrase.clone();
     }
@@ -30,7 +42,7 @@ pub fn migrate(s: &mut DeckSettings, legacy: &Legacy, active_profile_id: &str) -
         }
     }
     s.enabled = false;
-    *s != before
+    true
 }
 
 /// Drops entries of deleted profiles. Returns true if anything was removed.
@@ -116,11 +128,28 @@ mod tests {
     }
 
     #[test]
-    fn migrate_without_old_use_changes_nothing() {
+    fn migrate_without_old_use_only_marks_migrated() {
         let mut s = DeckSettings::default();
-        assert!(!migrate(&mut s, &Legacy::default(), "active"));
+        assert!(migrate(&mut s, &Legacy::default(), "active"));
         assert!(!s.setup_done);
-        assert_eq!(s, DeckSettings::default());
+        assert!(s.profiles.is_empty());
+        assert_eq!(s, DeckSettings { legacy_migrated: true, ..DeckSettings::default() });
+    }
+
+    #[test]
+    fn migrate_does_not_refire_after_profiles_emptied() {
+        let mut s = DeckSettings::default();
+        assert!(migrate(&mut s, &legacy(true, Some("abc")), "active"));
+        s.profiles.clear();
+        assert!(!migrate(&mut s, &legacy(true, Some("abc")), "active"));
+        assert!(s.profiles.is_empty());
+    }
+
+    #[test]
+    fn legacy_debug_redacts_passphrase() {
+        let dbg = format!("{:?}", legacy(true, Some("topsecretpass")));
+        assert!(!dbg.contains("topsecretpass"), "{dbg}");
+        assert!(dbg.contains("<redacted>"));
     }
 
     #[test]

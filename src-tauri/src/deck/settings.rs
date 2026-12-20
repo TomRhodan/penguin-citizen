@@ -45,6 +45,9 @@ pub struct DeckSettings {
     /// The setup wizard has been completed once.
     #[serde(default)]
     pub setup_done: bool,
+    /// The one-time migration from the old `config.json` fields has run.
+    #[serde(default)]
+    pub legacy_migrated: bool,
 }
 
 impl std::fmt::Debug for DeckSettings {
@@ -59,6 +62,7 @@ impl std::fmt::Debug for DeckSettings {
             .field("passphrase", &self.passphrase.as_ref().map(|_| "<redacted>"))
             .field("profiles", &self.profiles)
             .field("setup_done", &self.setup_done)
+            .field("legacy_migrated", &self.legacy_migrated)
             .finish()
     }
 }
@@ -75,6 +79,7 @@ impl Default for DeckSettings {
             passphrase: None,
             profiles: BTreeMap::new(),
             setup_done: false,
+            legacy_migrated: false,
         }
     }
 }
@@ -227,6 +232,7 @@ mod tests {
             passphrase: Some("0123456789abcdef0123456789abcdef".into()),
             profiles: BTreeMap::from([("p1".to_string(), true), ("p2".to_string(), false)]),
             setup_done: true,
+            legacy_migrated: true,
         };
         save_to(&path, &s).unwrap();
         assert_eq!(load_from(&path), s);
