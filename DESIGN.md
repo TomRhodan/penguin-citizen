@@ -200,7 +200,7 @@ Every screen reads like a ship manufacturer's data sheet. The game's readiness i
 
 Density is that of a reference sheet: data rows sit at one size and rank by weight and case, not by scale. One element owns each view (the brass button), state is always written into a fixed cell and never hidden, and expert depth lives in dense hairline modules one level down. The theme is dark by binding brand commitment.
 
-The system as described here is built in `src/styles/main.css` (tokens, shell, shared components) and `src/styles/pages/play.css` (the "Spielen" page: Start, Startprofile, Startoptionen). All other pages (Einrichtung, Spielversionen, Wine & DXVK, Hilfe & Diagnose, Einstellungen, Info, Setup) still carry pre-redesign page CSS and are **pending migration**; they reach the new palette only through the legacy alias bridge described under Colors.
+The system as described here is built in `src/styles/main.css` (tokens, shell, shared components) and `src/styles/pages/play.css` (the "Spielen" page: Start, Startprofile, Startoptionen). Hilfe & Diagnose reuses the Spielen components. Wine & DXVK, Einstellungen, Info and the Einrichtung check list use ruled sections (`.card.ruled`, `.runners-block`) and the shared buttons. The inner tools of Spielversionen (binding matrix, USER.cfg editor, storage) and the later Einrichtung steps still carry pre-redesign page CSS and are **pending migration**; they reach the new palette through the legacy alias bridge described under Colors.
 
 **Key Characteristics:**
 - Hull-black ground, one panel layer, hairline rules as the main structuring device.
@@ -361,12 +361,13 @@ Every save button names where the change goes (from the approved concept; produc
 
 | Button word (de / en) | Meaning | Built on |
 |---|---|---|
-| *(no button)*, brief "Gespeichert" | Takes effect at once and is remembered | Tablet & Cockpit switch on Start (built); App settings, runner assignment (pending) |
+| *(no button)*, brief "Gespeichert" | Takes effect at once and is remembered | Tablet & Cockpit switch on Start; App settings (built) |
 | **Im Profil speichern** / Save to profile, with **Verwerfen** | Start options go into the active launch profile | Startoptionen savebar (built) |
+| **In „Profil“ verwenden** / Use in “profile” | Puts a runner straight into the active start profile; asks first if other start options are unsaved, since they get saved too | Wine & DXVK (built) |
 | **Ins Spiel schreiben** / Write to game | Changes Star Citizen's own files (USER.cfg, attributes.xml, actionmaps.xml) | Grafik & Leistung, Tastenbelegung, restore backup (pending migration) |
 | **Sicherung anlegen** / **Sicherung aktualisieren** | Stores the current game files in the app | Sicherungen (pending migration) |
 
-Rules: unsaved changes always show the savebar; leaving with unsaved changes asks first; switching launch profile with unsaved options asks first ("Verwerfen und wechseln"). Terms: Startprofil (not Launch-Profil), Sicherung (not Profil, for snapshots), Spielversionen, Sprache, Speicherplatz, Wine & DXVK; German uses real umlauts.
+Rules: unsaved changes always show the savebar and a dot on the Startoptionen tab; unsaved start options are kept as the working state, so leaving the page loses nothing and does not ask (the savebar is waiting on return); switching launch profile with unsaved options asks first ("Verwerfen und wechseln"). Terms: Startprofil (not Launch-Profil), Sicherung (not Profil, for snapshots), Spielversionen, Sprache, Speicherplatz, Wine & DXVK; German uses real umlauts.
 
 ## Do's and Don'ts
 
@@ -384,4 +385,4 @@ Rules: unsaved changes always show the savebar; leaving with unsaved changes ask
 - **Don't** show a state by colour alone, or hide a state that is not ok.
 - **Don't** enlarge one value in a data row to rank it; use weight, case and colour.
 - **Don't** set headings or labels in JetBrains Mono.
-- **Don't** save silently, or label a button just "Speichern" or "Anwenden" without saying where it goes.
+- **Don't** save silently, or label a button just "Speichern" or "Anwenden" without saying where it goes. The one exception is a single field with its own save, such as the GitHub token, where the field is the destination.

@@ -46,7 +46,7 @@ function tabLabel(id) {
 function tabsHtml() {
   return TABS.map((id) => {
     const dirtyMark = id === 'options' && isDirty()
-      ? `<span class="pc-tab-count" aria-label="${escapeHtml(t('play:start.dirty'))}">●</span>` : '';
+      ? `<span class="pc-tab-count"><span class="pc-tab-dot" aria-hidden="true"></span><span class="visually-hidden">(${escapeHtml(t('play:start.dirty'))})</span></span>` : '';
     return `<button class="pc-tab" role="tab" id="play-tab-${id}" aria-controls="play-panel"
       aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" data-tab="${id}">${escapeHtml(tabLabel(id))}${dirtyMark}</button>`;
   }).join('');

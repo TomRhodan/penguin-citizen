@@ -233,8 +233,19 @@ export function updateStart() {
   if (!root) return;
   const block = root.querySelector('#start-block');
   if (block) {
+    // Rebuilding the block would drop keyboard focus to <body> (e.g. right
+    // after pressing "Star Citizen starten"). Put it back on the same control,
+    // or on the block's main button when that control was replaced.
+    const active = document.activeElement;
+    const hadFocus = active && block.contains(active);
+    const focusId = hadFocus ? active.id : '';
     block.innerHTML = `${profileSelectHtml()}<div class="start-action">${startButtonHtml()}</div>`;
     bindStartBlock(block);
+    if (hadFocus) {
+      const target = (focusId && block.querySelector('#' + CSS.escape(focusId)))
+        || block.querySelector('.start-action button:not([disabled]), .start-action a');
+      target?.focus({ preventScroll: true });
+    }
   }
   const ready = root.querySelector('#start-ready');
   if (ready) {

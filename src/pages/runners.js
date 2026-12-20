@@ -896,7 +896,7 @@ function renderInstalledRunnersContent() {
               ${renderRunnerDetailLine(r.name)}
             </div>
             <div class="installed-runner-actions">
-              <button class="btn btn-secondary btn-sm btn-select-runner" data-name="${escapeHtml(r.name)}" ${isActivatingRunner ? 'disabled' : ''}>${t('runners:button.select')}</button>
+              <button class="btn btn-secondary btn-sm btn-select-runner" data-name="${escapeHtml(r.name)}" ${isActivatingRunner ? 'disabled' : ''}>${activeStartProfileName() ? escapeHtml(t('runners:button.useInProfile', { profile: activeStartProfileName() })) : t('runners:button.select')}</button>
               ${r.system ? '' : `<button class="btn btn-ghost btn-sm btn-delete-runner" data-name="${escapeHtml(r.name)}" ${isActivatingRunner ? 'disabled' : ''}>${t('runners:button.delete')}</button>`}
             </div>
           </div>
@@ -1503,8 +1503,28 @@ function activeStartProfileName() {
   return p?.name || '';
 }
 
+/** Whether the working state already differs from the saved start profile. */
+function startOptionsUnsaved() {
+  const id = config?.active_launch_profile_id;
+  const p = (config?.launch_profiles || []).find((x) => x.id === id);
+  const ws = config?.launch_working_state;
+  if (!p || !ws) return false;
+  return (p.body?.runner_name || '') !== (ws.runner_name || '')
+    || JSON.stringify(p.body?.performance || {}) !== JSON.stringify(ws.performance || {});
+}
+
 async function selectRunner(name, container) {
   if (isActivatingRunner) return;
+  const profileName = activeStartProfileName();
+  // The runner goes straight into the active start profile. That commits the
+  // whole working state, so ask first if other start options are unsaved.
+  if (profileName && startOptionsUnsaved()) {
+    const ok = await confirm(t('runners:confirm.saveOthers', { profile: profileName }), {
+      title: t('runners:confirm.saveOthersTitle'),
+      okLabel: t('runners:confirm.saveOthersOk'),
+    });
+    if (!ok) return;
+  }
   isActivatingRunner = true;
   activatingRunnerName = name;
 
@@ -1521,7 +1541,10 @@ async function selectRunner(name, container) {
     } catch {
       currentDpi = 96;
     }
-    const profileName = activeStartProfileName();
+    if (profileName) {
+      await invoke('update_launch_profile', { id: config.active_launch_profile_id });
+      config = await invoke('load_config');
+    }
     showNotification(
       profileName
         ? t('runners:notification.runnerSetForProfile', { runner: name, profile: profileName })

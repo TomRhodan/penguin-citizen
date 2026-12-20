@@ -43,5 +43,6 @@
   "system.summaryOk": "Alles in Ordnung.",
   "system.summaryWarn": "Keine Probleme, aber Hinweise. Das Spiel läuft trotzdem.",
   "system.summaryFail_one": "Ein Problem gefunden. Behebe es, sonst kann das Spiel abstürzen.",
-  "system.summaryFail_other": "{{count}} Probleme gefunden. Behebe sie, sonst kann das Spiel abstürzen."
+  "system.summaryFail_other": "{{count}} Probleme gefunden. Behebe sie, sonst kann das Spiel abstürzen.",
+  "repair.action": "Installation reparieren"
 }

@@ -5,7 +5,7 @@
   "section.downloadRunners": "Runner herunterladen",
   "section.dxvk": "DXVK",
   "section.prefixTools": "Prefix-Werkzeuge",
-  "label.activeRunner": "In den Startoptionen",
+  "label.activeRunner": "Im Startprofil",
   "label.noRunnerSelected": "Kein Runner ausgewählt",
   "label.installedAt": "Installiert am {{date}}",
   "label.showSystemRunners": "System-Runner",
@@ -115,7 +115,11 @@
   "error.failedLaunchWineShell": "Wine-Shell konnte nicht gestartet werden: {{error}}",
   "error.powershellError": "FEHLER: {{error}}",
   "error.winetricksFailed": "Winetricks fehlgeschlagen: {{error}}",
-  "notification.runnerSetForProfile": "{{runner}} ist jetzt in den Startoptionen. Speichere sie unter „Spielen“, damit das Startprofil „{{profile}}“ ihn behält.",
+  "notification.runnerSetForProfile": "„{{profile}}“ startet jetzt mit {{runner}}.",
   "notification.runnerSet": "{{runner}} ist jetzt in den Startoptionen.",
-  "notification.runnerSetFailed": "Runner konnte nicht übernommen werden: {{error}}"
+  "notification.runnerSetFailed": "Runner konnte nicht übernommen werden: {{error}}",
+  "button.useInProfile": "In „{{profile}}“ verwenden",
+  "confirm.saveOthersTitle": "Startoptionen mitspeichern?",
+  "confirm.saveOthers": "In „{{profile}}“ gibt es noch ungespeicherte Startoptionen. Wenn du den Runner übernimmst, werden sie mitgespeichert.",
+  "confirm.saveOthersOk": "Mitspeichern und übernehmen"
 }

@@ -235,7 +235,7 @@ function envVarsBlock(p) {
         placeholder="${escapeHtml(t('launch:placeholder.envValue'))}" aria-label="${escapeHtml(t('play:options.envValue'))}" ${dis()} />
       <span class="env-flag">${v.key && BUILTIN_ENV_VARS.has(v.key) ? `<span class="badge badge-warn" title="${escapeHtml(t('launch:tooltip.envVarConflict'))}">${escapeHtml(t('launch:badge.override'))}</span>` : ''}</span>
       <button class="btn btn-ghost btn-sm env-delete" data-env-index="${i}" ${dis()}
-        aria-label="${escapeHtml(t('launch:tooltip.removeVariable'))}" title="${escapeHtml(t('launch:tooltip.removeVariable'))}">✕</button>
+        aria-label="${escapeHtml(t('launch:tooltip.removeVariable'))}" title="${escapeHtml(t('launch:tooltip.removeVariable'))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>`).join('');
   return `
     <div class="opt-block">
@@ -308,7 +308,8 @@ function runnerSection() {
 function savebarHtml() {
   const name = getActiveProfile()?.name || '';
   return `
-    <div class="savebar opt-savebar" id="opt-savebar" ${isDirty() ? '' : 'hidden'} role="status">
+    <span class="visually-hidden" id="opt-save-status" role="status">${isDirty() ? escapeHtml(t('play:options.changes', { count: changeCount() })) : ''}</span>
+    <div class="savebar opt-savebar" id="opt-savebar" ${isDirty() ? '' : 'hidden'}>
       <span class="savebar-text"><strong id="opt-change-count">${escapeHtml(t('play:options.changes', { count: changeCount() }))}</strong> · ${t('play:options.unsaved', { name: escapeHtml(name), interpolation: { escapeValue: false } })}</span>
       <button class="btn btn-ghost btn-sm" id="opt-discard">${escapeHtml(t('common:action.discard'))}</button>
       <button class="btn btn-primary btn-sm" id="opt-save">${escapeHtml(t('play:options.saveToProfile'))}</button>
@@ -322,14 +323,18 @@ function updateSavebar() {
   if (bar) bar.hidden = !dirty;
   const count = root?.querySelector('#opt-change-count');
   if (count) count.textContent = t('play:options.changes', { count: changeCount() });
+  const status = root?.querySelector('#opt-save-status');
+  if (status) {
+    const next = dirty ? t('play:options.changes', { count: changeCount() }) : '';
+    if (status.textContent !== next) status.textContent = next;
+  }
   // Keep the tab's "unsaved" mark in step without repainting the tab strip.
   const tabBtn = document.getElementById('play-tab-options');
   const mark = tabBtn?.querySelector('.pc-tab-count');
   if (tabBtn && dirty && !mark) {
     const m = document.createElement('span');
     m.className = 'pc-tab-count';
-    m.setAttribute('aria-label', t('play:start.dirty'));
-    m.textContent = '●';
+    m.innerHTML = `<span class="pc-tab-dot" aria-hidden="true"></span><span class="visually-hidden">(${escapeHtml(t('play:start.dirty'))})</span>`;
     tabBtn.append(m);
   } else if (!dirty && mark) {
     mark.remove();

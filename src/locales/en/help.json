@@ -43,5 +43,6 @@
   "system.summaryOk": "Everything is fine.",
   "system.summaryWarn": "No problems, but some notes. The game runs anyway.",
   "system.summaryFail_one": "One problem found. Fix it, or the game may crash.",
-  "system.summaryFail_other": "{{count}} problems found. Fix them, or the game may crash."
+  "system.summaryFail_other": "{{count}} problems found. Fix them, or the game may crash.",
+  "repair.action": "Repair installation"
 }

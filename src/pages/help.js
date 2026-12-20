@@ -287,7 +287,7 @@ async function loadRepair() {
       <li>${escapeHtml(t('help:repair.point3'))}</li>
     </ul>
     <div class="help-actions">
-      <button class="btn btn-danger" id="help-repair">${escapeHtml(t('dashboard:repair.confirmTitle'))}</button>
+      <button class="btn btn-danger" id="help-repair">${escapeHtml(t('help:repair.action'))}</button>
       <button class="btn btn-ghost" id="help-open-folder">${escapeHtml(t('help:repair.openFolder'))}</button>
     </div>
     ${backupHtml}`;
@@ -298,7 +298,7 @@ async function loadRepair() {
   el.querySelector('#help-repair')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     const ok = await confirm(t('dashboard:repair.confirmMessage'), {
-      title: t('dashboard:repair.confirmTitle'), kind: 'warning', okLabel: t('help:repair.confirmOk'),
+      title: t('help:repair.action'), kind: 'warning', okLabel: t('help:repair.confirmOk'),
     });
     if (!ok) return;
     btn.disabled = true;

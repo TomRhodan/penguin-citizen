@@ -203,9 +203,9 @@ function renderMainContent() {
 
   return `
     <div class="pc-tabs" role="tablist" aria-label="${escapeHtml(t('environments:tabsLabel'))}">
-      ${tabs.map(tb => `<button class="pc-tab profile-tab" role="tab" aria-selected="${activeProfileTab === tb.key}" data-tab="${tb.key}">${tb.label}</button>`).join('')}
+      ${tabs.map(tb => `<button class="pc-tab profile-tab" role="tab" id="ver-tab-${tb.key}" aria-controls="ver-panel" aria-selected="${activeProfileTab === tb.key}" tabindex="${activeProfileTab === tb.key ? 0 : -1}" data-tab="${tb.key}">${tb.label}</button>`).join('')}
     </div>
-    <div class="profile-tab-content" role="tabpanel">
+    <div class="profile-tab-content" role="tabpanel" id="ver-panel" aria-labelledby="ver-tab-${activeProfileTab}">
       ${tabContent}
     </div>
   `;
@@ -353,6 +353,24 @@ function attachProfilesEventListeners() {
     btn.addEventListener('click', () => {
       setState({ activeProfileTab: btn.dataset.envTab });
       rerenderFromState();
+    });
+  });
+
+  // Arrow / Home / End move between tabs (same pattern as the Spielen strip).
+  document.querySelectorAll('.profile-tab[role="tab"]').forEach(tab => {
+    tab.addEventListener('keydown', (e) => {
+      const all = [...document.querySelectorAll('.profile-tab[role="tab"]')];
+      const i = all.indexOf(tab);
+      let j = -1;
+      if (e.key === 'ArrowRight') j = (i + 1) % all.length;
+      else if (e.key === 'ArrowLeft') j = (i - 1 + all.length) % all.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = all.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      const key = all[j].dataset.tab;
+      all[j].click();
+      requestAnimationFrame(() => document.getElementById(`ver-tab-${key}`)?.focus());
     });
   });
 

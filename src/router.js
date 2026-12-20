@@ -113,8 +113,12 @@ async function navigate(page, params = {}) {
   currentPage = page;
 
   // Remove old page content and render the new page
+  const cameFromNav = document.activeElement?.closest?.('.nav-link, [data-go]');
   content.innerHTML = '';
   route.render(content, params);
+  // Keyboard and screen-reader users land at the new page, not on a link that
+  // no longer has anything after it. (main#content no longer is a live region.)
+  if (cameFromNav) content.focus({ preventScroll: true });
 
   // Highlight the active sidebar link and set ARIA current page
   document.querySelectorAll('.nav-link').forEach((link) => {
