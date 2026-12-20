@@ -18,7 +18,6 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { router } from '../router.js';
-import { setActiveProfileTab, renderEnvironments } from '../pages/environments/index.js';
 import { confirm } from './dialogs.js';
 
 /**
@@ -39,7 +38,7 @@ export async function initScreenshotBot() {
   botBtn.id = 'bot-capture-btn';
   botBtn.href = '#';
   botBtn.className = 'nav-link';
-  botBtn.style.color = 'var(--accent-primary)';
+  botBtn.style.color = 'var(--brass)';
   botBtn.style.marginTop = '1rem';
   botBtn.innerHTML = `
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
@@ -72,26 +71,32 @@ async function runCaptureSequence(btn) {
   btn.style.pointerEvents = 'none';
   btn.style.opacity = '0.5';
 
+  // One shot per main area and per important tab, named after what it shows.
+  // Pages and tabs are opened through the router with params, exactly as the
+  // in-app links do (see router.js ALIASES and each page's `params.tab`).
+  const click = (id) => () => document.getElementById(id)?.click();
   const steps = [
-    { id: 'dashboard', file: 'dashboard.png' },
-    { id: 'launch', file: 'launch.png' },
-    { id: 'runners', file: 'wine-runners.png' },
-    { id: 'environments', file: 'environments.png', tab: 'profile' },
-    { id: 'environments', file: 'usercfg-editor.png', tab: 'usercfg' },
-    { id: 'environments', file: 'localization.png', tab: 'localization' },
-    { id: 'installation', file: 'installation.png' },
-    { id: 'installation', file: 'system-check.png', action: () => document.getElementById('install-btn-check')?.click() },
-    // installation-progress.png is deliberately NOT captured here. Clicking
-    // #install-btn-main would have to start a real installation to show any
-    // progress; within the bot's fixed wait the view never leaves the system
-    // check, so the step kept re-capturing that screen and overwriting the
-    // committed progress shot with a duplicate of system-check.png.
-    { id: 'settings', file: 'settings.png' },
-    { id: 'about', file: 'about.png' },
-    // Handbook-specific screenshots (tabs not covered above)
-    { id: 'environments', file: 'handbook/keybindings.png', tab: 'keybinding' },
-    { id: 'environments', file: 'handbook/storage.png', tab: 'storage' },
-    { id: 'environments', file: 'handbook/profiles-detail.png', tab: 'profile' }
+    { page: 'play', params: { tab: 'start' }, file: 'play.png' },
+    { page: 'play', params: { tab: 'profiles' }, file: 'launch-profiles.png' },
+    { page: 'play', params: { tab: 'options' }, file: 'launch-options.png' },
+    { page: 'versions', params: { tab: 'keybinding' }, file: 'game-versions.png' },
+    { page: 'versions', params: { tab: 'usercfg' }, file: 'graphics-settings.png' },
+    { page: 'versions', params: { tab: 'localization' }, file: 'localization.png' },
+    { page: 'wine', file: 'wine-runners.png' },
+    { page: 'help', file: 'help.png' },
+    { page: 'installation', file: 'installation.png' },
+    // The check runs for a few seconds; the extra wait lets the results land.
+    { page: 'installation', file: 'system-check.png', action: click('btn-run-check'), wait: 6000 },
+    // installation-progress.png is deliberately NOT captured: showing progress
+    // would mean starting a real installation.
+    { page: 'settings', params: { tab: 'app' }, file: 'settings.png' },
+    { page: 'settings', params: { tab: 'cockpit' }, file: 'settings-cockpit.png' },
+    { page: 'about', file: 'about.png' },
+    // Handbook: the remaining Spielversionen tabs.
+    { page: 'versions', params: { tab: 'keybinding' }, file: 'handbook/keybindings.png' },
+    { page: 'versions', params: { tab: 'backups' }, file: 'handbook/backups.png' },
+    { page: 'versions', params: { tab: 'storage' }, file: 'handbook/storage.png' },
+    { page: 'versions', params: { tab: 'compare' }, file: 'handbook/compare.png' },
   ];
 
   // Initial wait to ensure the confirm dialog is completely gone and UI settled
@@ -100,15 +105,8 @@ async function runCaptureSequence(btn) {
   for (const step of steps) {
     btn.querySelector('span').textContent = `Capturing ${step.file}...`;
 
-    // Navigate
-    await router.navigate(step.id);
-    
-    // Handle specific tabs
-    if (step.tab) {
-      setActiveProfileTab(step.tab);
-      const content = document.getElementById('content');
-      await renderEnvironments(content);
-    }
+    // Navigate (pages read their tab from params)
+    await router.navigate(step.page, step.params || {});
 
     // Handle extra actions (like opening modals)
     if (step.action) {
@@ -117,7 +115,7 @@ async function runCaptureSequence(btn) {
     }
 
     // Wait for UI to stabilize and data to load
-    await new Promise(r => setTimeout(r, 2500));
+    await new Promise(r => setTimeout(r, step.wait || 2500));
 
     // HIDE INDICATOR before capture
     btn.style.visibility = 'hidden';
