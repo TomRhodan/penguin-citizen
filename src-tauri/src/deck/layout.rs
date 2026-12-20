@@ -200,11 +200,12 @@ pub fn validate(layout: &Layout) -> Result<(), String> {
     Ok(())
 }
 
-/// Groups lie inside the grid, do not overlap, and every block is wholly inside
-/// one group or outside all of them.
+/// A grid rectangle as `(left, top, right, bottom)`, right/bottom exclusive.
 #[cfg(test)]
 type Rect = (u16, u16, u16, u16);
 
+/// Groups lie inside the grid, do not overlap, and every block is wholly inside
+/// one group or outside all of them.
 #[cfg(test)]
 fn validate_groups(page: &Page, cols: u8, rows: u8) -> Result<(), String> {
     let rect = |x: u8, y: u8, w: u8, h: u8| {
