@@ -1,7 +1,7 @@
 {
-  "deck.ui.title": "Penguin Citizen – Tablet control",
+  "deck.ui.title": "Penguin Citizen – Tablet & Cockpit",
   "deck.ui.cockpitTitle": "Penguin Citizen – Cockpit",
-  "deck.ui.brand": "Tablet control",
+  "deck.ui.brand": "Tablet & Cockpit",
   "deck.ui.fullscreen": "Fullscreen",
   "deck.ui.pages": "Pages",
   "deck.ui.autoPage": "Automatically chosen page",
@@ -47,7 +47,7 @@
   "deck.wake.dismiss": "Dismiss hint",
 
   "deck.pair.title": "Pair this device",
-  "deck.pair.hint": "In Penguin Citizen open Settings → Tablet & phone, press “Pair” and enter the 6-character code – or scan the QR code.",
+  "deck.pair.hint": "In Penguin Citizen open Settings → Cockpit, press “Pair device” and enter the 6-character code – or scan the QR code.",
   "deck.pair.code": "Code",
   "deck.pair.name": "Device name",
   "deck.pair.submit": "Pair",

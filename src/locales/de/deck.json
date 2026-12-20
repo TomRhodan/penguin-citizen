@@ -1,7 +1,7 @@
 {
-  "deck.ui.title": "Penguin Citizen – Tablet-Steuerung",
+  "deck.ui.title": "Penguin Citizen – Tablet & Cockpit",
   "deck.ui.cockpitTitle": "Penguin Citizen – Cockpit",
-  "deck.ui.brand": "Tablet-Steuerung",
+  "deck.ui.brand": "Tablet & Cockpit",
   "deck.ui.fullscreen": "Vollbild",
   "deck.ui.pages": "Seiten",
   "deck.ui.autoPage": "Automatisch gewählte Seite",
@@ -21,7 +21,7 @@
   "deck.status.waiting": "Warte auf Spiel",
   "deck.status.connected": "Spiel verbunden",
   "deck.status.stale": "Keine Daten",
-  "deck.status.wrong_passphrase": "Falsches Passwort",
+  "deck.status.wrong_passphrase": "Falsche Passphrase",
 
   "deck.press.ok": "OK",
   "deck.press.not_available": "Gerade nicht verfügbar",
@@ -46,8 +46,8 @@
   "deck.wake.hint_failed": "Der Bildschirm kann nicht wach gehalten werden – bitte die automatische Bildschirmsperre des Geräts ausschalten.",
   "deck.wake.dismiss": "Hinweis schließen",
 
-  "deck.pair.title": "Tablet koppeln",
-  "deck.pair.hint": "Öffne in Penguin Citizen unter Einstellungen → Tablet & Handy „Koppeln“ und gib den 6-stelligen Code ein – oder scanne den QR-Code.",
+  "deck.pair.title": "Dieses Gerät koppeln",
+  "deck.pair.hint": "Öffne in Penguin Citizen unter Einstellungen → Cockpit „Gerät koppeln“ und gib den 6-stelligen Code ein – oder scanne den QR-Code.",
   "deck.pair.code": "Code",
   "deck.pair.name": "Gerätename",
   "deck.pair.submit": "Koppeln",
