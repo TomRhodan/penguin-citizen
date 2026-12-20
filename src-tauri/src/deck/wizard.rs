@@ -113,9 +113,16 @@ fn backup_user_cfg(src: &Path, backup_dir: &Path) -> Result<(), String> {
         .map_err(|e| format!("USER.cfg not copied into the backup: {e}"))
 }
 
+/// A channel is backed up before the wizard writes it when it has either game
+/// file the wizard changes; a channel with neither has nothing to back up.
+fn backup_needed(has_attributes: bool, has_user_cfg: bool) -> bool {
+    has_attributes || has_user_cfg
+}
+
 /// Backup of one channel before the wizard writes it: the profile backup
-/// (`attributes.xml` must be in it) plus `USER.cfg`. Returns the backup id.
-async fn backup_channel(install: &str, channel: &str) -> Result<String, String> {
+/// (`attributes.xml` must be in it when the channel has one) plus `USER.cfg`.
+/// Returns the backup id.
+async fn backup_channel(install: &str, channel: &str, has_attributes: bool) -> Result<String, String> {
     let info = backup_profile(
         install.to_string(),
         channel.to_string(),
@@ -123,14 +130,14 @@ async fn backup_channel(install: &str, channel: &str) -> Result<String, String> 
         Some("Vor Tablet-Einrichtung".into()),
     )
     .await?;
-    backup_complete(&info.files, true)?;
+    backup_complete(&info.files, has_attributes)?;
     let dir = backup_version_dir(channel)?.join(&info.id);
     backup_user_cfg(&sc_base_dir(install, channel)?.join("USER.cfg"), &dir)?;
     Ok(info.id)
 }
 
 /// One channel's report. `backup` is `Ok(None)` for a channel without
-/// `attributes.xml` (nothing to back up). A failed backup skips the write:
+/// `attributes.xml` and `USER.cfg` (nothing to back up). A failed backup skips the write:
 /// `write` is only called when the backup did not fail.
 fn report_for(channel: &str, backup: Result<Option<String>, String>, write: impl FnOnce() -> ChannelWrite) -> ChannelReport {
     let backup_id = match backup {
@@ -233,8 +240,9 @@ pub async fn cockpit_wizard_apply(app: AppHandle, rotate: bool, actions: bool) -
     let mut reports = Vec::with_capacity(channels.len());
     for channel in &channels {
         let has_attributes = attributes_path(&install, channel).map(|p| p.is_file()).unwrap_or(false);
-        let backup = if has_attributes {
-            backup_channel(&install, channel).await.map(Some)
+        let has_user_cfg = sc_base_dir(&install, channel).map(|d| d.join("USER.cfg").is_file()).unwrap_or(false);
+        let backup = if backup_needed(has_attributes, has_user_cfg) {
+            backup_channel(&install, channel, has_attributes).await.map(Some)
         } else {
             Ok(None)
         };
@@ -371,6 +379,14 @@ mod tests {
         assert_eq!(backup_complete(&files(&["actionmaps.xml", "attributes.xml"]), true), Ok(()));
         // nothing to copy: nothing missing
         assert_eq!(backup_complete(&[], false), Ok(()));
+    }
+
+    #[test]
+    fn backup_when_either_game_file_exists() {
+        assert!(backup_needed(true, false));
+        assert!(backup_needed(false, true));
+        assert!(backup_needed(true, true));
+        assert!(!backup_needed(false, false));
     }
 
     #[test]

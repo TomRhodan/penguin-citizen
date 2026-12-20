@@ -137,7 +137,9 @@ fn launch_note_lines(on: bool, writes: &[ChannelWrite]) -> Vec<String> {
 pub fn write_game_settings_for_launch(install_path: &str, cfg: &config::AppConfig) -> Vec<String> {
     let settings = crate::deck::settings::load();
     let active = cfg.active_launch_profile_id.as_str();
-    let demo = demo_active();
+    // Demo mode may test the switch without setup, but never writes real game
+    // files on its behalf (like the wizard, which refuses in demo mode).
+    let demo = false;
     let Some(action) = launch_action(&settings, active, demo) else {
         return if profile_switch::effective(&settings, active, demo) {
             vec!["Telemetry:  skipped (no passphrase set)".to_string()]
