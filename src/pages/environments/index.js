@@ -1470,6 +1470,13 @@ export async function renderEnvironments(container, params = {}) {
 
   attachProfilesEventListeners();
 
+  // A link straight to the Compare tab skips the tab click that loads the
+  // live SC state, so load it here as the click would.
+  if (getState().activeProfileTab === 'compare' && !getState().liveSettings) {
+    await loadLiveSettings();
+    if (thisGeneration === getState().renderGeneration) rerenderFromState();
+  }
+
   // Restore scroll position
   if (scrollPos > 0) {
     requestAnimationFrame(() => {
