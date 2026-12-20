@@ -44,7 +44,22 @@ pub struct Page {
     /// Restricts the page to one vehicle (`class_name`, e.g. `RSI_Aurora_MR`).
     #[serde(default)]
     pub vehicle: Option<String>,
+    /// Framed regions of the grid. Decoration only: presses address blocks.
+    #[serde(default)]
+    pub groups: Vec<Group>,
     pub blocks: Vec<Block>,
+}
+
+/// A titled frame around a rectangle of cells.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Group {
+    /// i18n key of the frame title (`deck.group.*`).
+    pub title_key: String,
+    pub x: u8,
+    pub y: u8,
+    pub w: u8,
+    pub h: u8,
 }
 
 /// A set of facts a context must have; `None` accepts any value.
@@ -97,8 +112,41 @@ pub struct BlockProps {
     pub hold: bool,
     /// i18n key of the block label (`deck.block.*`).
     pub label_key: Option<String>,
-    /// Free-form rendering hint for the UI.
-    pub style: Option<String>,
+    /// How the client draws the block; `None` means the default of its kind.
+    pub style: Option<BlockStyle>,
+    /// Extra catalog fields a composite instrument reads (value blocks only).
+    pub fields: Vec<String>,
+}
+
+/// How a block is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BlockStyle {
+    Readout,
+    Ring,
+    Tanks,
+    Shield,
+    Lamps,
+    Quantum,
+    Text,
+    Switch,
+    Segmented,
+    Key,
+    Guarded,
+    Lamp,
+}
+
+/// The style a block is drawn in: its own, else the default of its kind.
+/// (The client applies the same defaults; the server only validates with it.)
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn effective_style(block: &Block) -> BlockStyle {
+    block.props.style.unwrap_or(match block.kind {
+        BlockKind::Value => BlockStyle::Readout,
+        BlockKind::Toggle => BlockStyle::Switch,
+        BlockKind::Cycle => BlockStyle::Segmented,
+        BlockKind::Trigger => BlockStyle::Key,
+        BlockKind::Annunciator => BlockStyle::Lamp,
+    })
 }
 
 /// The layout shipped with the app.
@@ -122,6 +170,7 @@ pub fn validate(layout: &Layout) -> Result<(), String> {
         if !page_names.insert(page.name.as_str()) {
             return Err(format!("duplicate page name `{}`", page.name));
         }
+        validate_groups(page, cols, rows).map_err(|e| format!("page `{}`: {e}", page.name))?;
         let mut taken = vec![false; usize::from(cols) * usize::from(rows)];
         for block in &page.blocks {
             let at = format!("page `{}`, block `{}`", page.name, block.id);
@@ -151,6 +200,56 @@ pub fn validate(layout: &Layout) -> Result<(), String> {
     Ok(())
 }
 
+/// Groups lie inside the grid, do not overlap, and every block is wholly inside
+/// one group or outside all of them.
+#[cfg(test)]
+type Rect = (u16, u16, u16, u16);
+
+#[cfg(test)]
+fn validate_groups(page: &Page, cols: u8, rows: u8) -> Result<(), String> {
+    let rect = |x: u8, y: u8, w: u8, h: u8| {
+        (u16::from(x), u16::from(y), u16::from(x) + u16::from(w), u16::from(y) + u16::from(h))
+    };
+    let meets = |a: Rect, b: Rect| {
+        a.0 < b.2 && b.0 < a.2 && a.1 < b.3 && b.1 < a.3
+    };
+    let inside = |a: Rect, b: Rect| {
+        a.0 >= b.0 && a.1 >= b.1 && a.2 <= b.2 && a.3 <= b.3
+    };
+    let mut seen: Vec<(&Group, Rect)> = Vec::new();
+    for g in &page.groups {
+        if g.title_key.is_empty() {
+            return Err("a group needs a title_key".into());
+        }
+        let r = rect(g.x, g.y, g.w, g.h);
+        if g.w == 0 || g.h == 0 || r.2 > u16::from(cols) || r.3 > u16::from(rows) {
+            return Err(format!("group `{}`: outside the {cols}x{rows} grid", g.title_key));
+        }
+        if let Some((other, _)) = seen.iter().find(|(_, o)| meets(r, *o)) {
+            return Err(format!(
+                "group `{}`: overlaps group `{}`",
+                g.title_key, other.title_key
+            ));
+        }
+        seen.push((g, r));
+    }
+    for block in &page.blocks {
+        let b = rect(block.x, block.y, block.w, block.h);
+        let touched: Vec<_> = seen.iter().filter(|(_, r)| meets(b, *r)).collect();
+        match touched.as_slice() {
+            [] => {}
+            [(_, r)] if inside(b, *r) => {}
+            _ => {
+                return Err(format!(
+                    "block `{}`: straddles a group border",
+                    block.id
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 fn validate_props(block: &Block) -> Result<(), String> {
     let field = match &block.props.field {
@@ -160,6 +259,45 @@ fn validate_props(block: &Block) -> Result<(), String> {
         None => None,
     };
     let needs_field = || format!("a {:?} block needs a field", block.kind);
+    let style = effective_style(block);
+    let allowed = match block.kind {
+        BlockKind::Value => matches!(
+            style,
+            BlockStyle::Readout
+                | BlockStyle::Ring
+                | BlockStyle::Tanks
+                | BlockStyle::Shield
+                | BlockStyle::Lamps
+                | BlockStyle::Quantum
+                | BlockStyle::Text
+        ),
+        BlockKind::Toggle => style == BlockStyle::Switch,
+        BlockKind::Cycle => style == BlockStyle::Segmented,
+        BlockKind::Trigger => {
+            matches!(style, BlockStyle::Key | BlockStyle::Guarded)
+                || (style == BlockStyle::Segmented
+                    && field.is_some_and(|d| d.kind == sc_field_catalog::Kind::Enum))
+        }
+        BlockKind::Annunciator => style == BlockStyle::Lamp,
+    };
+    if !allowed {
+        return Err(format!("style {style:?} is not allowed for a {:?} block", block.kind));
+    }
+    if !block.props.fields.is_empty() && block.kind != BlockKind::Value {
+        return Err("`fields` is only allowed on value blocks".into());
+    }
+    for id in &block.props.fields {
+        if sc_field_catalog::field(id).is_none() {
+            return Err(format!("unknown field `{id}`"));
+        }
+    }
+    if matches!(
+        style,
+        BlockStyle::Tanks | BlockStyle::Shield | BlockStyle::Lamps | BlockStyle::Quantum
+    ) && block.props.fields.is_empty()
+    {
+        return Err(format!("style {style:?} needs `fields`"));
+    }
     match block.kind {
         BlockKind::Toggle => {
             let def = field.ok_or_else(needs_field)?;
@@ -188,7 +326,13 @@ fn validate_props(block: &Block) -> Result<(), String> {
 /// Every catalog field the layout shows, deduplicated.
 pub fn field_ids(layout: &Layout) -> Vec<&str> {
     let ids: BTreeSet<&str> = blocks(layout)
-        .filter_map(|b| b.props.field.as_deref())
+        .flat_map(|b| {
+            b.props
+                .field
+                .iter()
+                .chain(&b.props.fields)
+                .map(String::as_str)
+        })
         .collect();
     ids.into_iter().collect()
 }
@@ -259,6 +403,7 @@ mod tests {
                 title_key: "deck.page.p".into(),
                 contexts: vec![],
                 vehicle: None,
+                groups: vec![],
                 blocks,
             }],
         }
@@ -465,5 +610,100 @@ mod tests {
         layout.pages[1].name = "Q".into();
         let err = validate(&layout).unwrap_err();
         assert!(err.contains("duplicate block id"), "{err}");
+    }
+
+    fn styled(mut b: Block, style: BlockStyle) -> Block {
+        b.props.style = Some(style);
+        b
+    }
+
+    fn group(x: u8, y: u8, w: u8, h: u8) -> Group {
+        Group { title_key: "deck.group.t".into(), x, y, w, h }
+    }
+
+    #[test]
+    fn validate_rejects_style_not_allowed_for_kind() {
+        let b = styled(block("a", BlockKind::Toggle, 0, 0, Some("gear")), BlockStyle::Ring);
+        let err = validate(&one_page(vec![b])).unwrap_err();
+        assert!(err.contains("style"), "{err}");
+    }
+
+    #[test]
+    fn validate_rejects_fields_on_non_value() {
+        let mut b = block("a", BlockKind::Trigger, 0, 0, None);
+        b.props.action = Some("v_invoke_ping".into());
+        b.props.fields = vec!["hull".into()];
+        assert!(validate(&one_page(vec![b])).is_err());
+    }
+
+    #[test]
+    fn validate_rejects_unknown_extra_field() {
+        let mut b = block("a", BlockKind::Value, 0, 0, Some("shields"));
+        b.props.fields = vec!["nope".into()];
+        let err = validate(&one_page(vec![b])).unwrap_err();
+        assert!(err.contains("unknown field"), "{err}");
+    }
+
+    #[test]
+    fn validate_requires_fields_for_composite_styles() {
+        let b = styled(block("a", BlockKind::Value, 0, 0, Some("shields")), BlockStyle::Shield);
+        assert!(validate(&one_page(vec![b])).unwrap_err().contains("needs `fields`"));
+    }
+
+    #[test]
+    fn validate_allows_segmented_trigger_only_on_enum_field() {
+        let mut ok = block("a", BlockKind::Trigger, 0, 0, Some("operator_mode"));
+        ok.props.action = Some("v_operator_mode_cycle_forward".into());
+        assert_eq!(validate(&one_page(vec![styled(ok, BlockStyle::Segmented)])), Ok(()));
+        let mut bad = block("b", BlockKind::Trigger, 0, 0, Some("speed"));
+        bad.props.action = Some("v_invoke_ping".into());
+        assert!(validate(&one_page(vec![styled(bad, BlockStyle::Segmented)])).is_err());
+    }
+
+    #[test]
+    fn validate_rejects_group_overlap() {
+        let mut layout = one_page(vec![]);
+        layout.pages[0].groups = vec![group(0, 0, 2, 2), group(1, 1, 2, 2)];
+        assert!(validate(&layout).unwrap_err().contains("overlaps"));
+    }
+
+    #[test]
+    fn validate_rejects_group_outside_grid() {
+        let mut layout = one_page(vec![]);
+        layout.pages[0].groups = vec![group(5, 0, 2, 1)];
+        assert!(validate(&layout).unwrap_err().contains("outside"));
+    }
+
+    #[test]
+    fn validate_rejects_block_straddling_group() {
+        let mut wide = block("a", BlockKind::Value, 1, 1, Some("speed"));
+        wide.w = 2;
+        let mut layout = one_page(vec![wide]);
+        layout.pages[0].groups = vec![group(0, 0, 2, 2)];
+        let err = validate(&layout).unwrap_err();
+        assert!(err.contains("straddles"), "{err}");
+        // Wholly inside, or wholly outside, is fine.
+        layout.pages[0].blocks = vec![
+            block("a", BlockKind::Value, 1, 1, Some("speed")),
+            block("b", BlockKind::Value, 3, 0, Some("hull")),
+        ];
+        assert_eq!(validate(&layout), Ok(()));
+    }
+
+    #[test]
+    fn field_ids_include_extra_fields() {
+        let mut b = block("a", BlockKind::Value, 0, 0, Some("shields"));
+        b.props.fields = vec!["shield_front".into(), "hull".into()];
+        assert_eq!(field_ids(&one_page(vec![b])), ["hull", "shield_front", "shields"]);
+    }
+
+    #[test]
+    fn effective_style_defaults() {
+        let of = |k| effective_style(&block("a", k, 0, 0, None));
+        assert_eq!(of(BlockKind::Value), BlockStyle::Readout);
+        assert_eq!(of(BlockKind::Toggle), BlockStyle::Switch);
+        assert_eq!(of(BlockKind::Cycle), BlockStyle::Segmented);
+        assert_eq!(of(BlockKind::Trigger), BlockStyle::Key);
+        assert_eq!(of(BlockKind::Annunciator), BlockStyle::Lamp);
     }
 }
