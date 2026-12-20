@@ -269,6 +269,50 @@ fn annunciators(phase: Phase, i: usize, shields: f32) -> VehicleAnnunciator {
     a
 }
 
+/// Per-face shield health in face order Front, Back, Left, Right. In combat
+/// the left face is shot down while the overall level stays healthy; the crew
+/// ship has a front/back layout (two faces).
+fn shield_faces(phase: Phase, i: usize, level: f32) -> Vec<f32> {
+    match phase {
+        Phase::PilotCombat => vec![
+            1.0 - wave(i, 110, 0.0, 0.5),
+            0.95,
+            1.0 - wave(i, 70, 0.0, 0.92),
+            0.9 - wave(i, 130, 0.0, 0.3),
+        ],
+        Phase::CrewSeat => vec![level, (level - 0.05).max(0.0)],
+        _ => vec![level; 4],
+    }
+}
+
+/// The quantum drive: idle, aligning (spool rises), traveling (eta and
+/// distance fall), cooldown. The state itself comes from `vehicle`.
+fn quantum_travel(phase: Phase, i: usize, state: QuantumTravelState) -> VehicleQuantumTravel {
+    let mut q = VehicleQuantumTravel {
+        state: state as i32,
+        ..VehicleQuantumTravel::default()
+    };
+    if phase != Phase::PilotQuantum {
+        return q;
+    }
+    match state {
+        QuantumTravelState::Aligning => {
+            q.spool_ratio = ramp(i - 40, 49, 0.0, 1.0);
+            q.calibration_ratio = ramp(i - 40, 49, 0.0, 1.0);
+            q.destination = Some(name("Daymar"));
+        }
+        QuantumTravelState::Traveling => {
+            q.spool_ratio = 1.0;
+            q.calibration_ratio = 1.0;
+            q.destination = Some(name("Daymar"));
+            q.eta_seconds = Some(ramp(i - 90, 60, 48.0, 2.0));
+            q.remaining_distance_m = Some(f64::from(ramp(i - 90, 60, 9.6e9, 3.0e8)));
+        }
+        _ => {}
+    }
+    q
+}
+
 fn vehicle(phase: Phase, i: usize, n: usize) -> VehicleFrame {
     let (name, class_name, manufacturer) = ship(phase);
     let atmo = phase == Phase::PilotAtmo;
@@ -367,7 +411,7 @@ fn vehicle(phase: Phase, i: usize, n: usize) -> VehicleFrame {
             }),
             shields: Some(VehicleShields {
                 level: shields,
-                faces: Vec::new(),
+                faces: shield_faces(phase, i, shields),
             }),
             health: Some(match phase {
                 Phase::PilotCombat => ramp(i, 170, 1.0, 0.82),
@@ -378,10 +422,7 @@ fn vehicle(phase: Phase, i: usize, n: usize) -> VehicleFrame {
                 mode: master as i32,
                 spooled: true,
             }),
-            quantum_travel: Some(VehicleQuantumTravel {
-                state: qt_state as i32,
-                ..VehicleQuantumTravel::default()
-            }),
+            quantum_travel: Some(quantum_travel(phase, i, qt_state)),
         }),
     }
 }
@@ -402,7 +443,7 @@ mod tests {
     use super::*;
     use crate::deck::context::{context_from_frame, resolve_page};
     use crate::deck::fields::read_fields;
-    use crate::deck::layout::default_layout;
+    use crate::deck::layout::{default_layout, effective_style, BlockStyle};
     use sc_field_catalog::NO_DATA;
 
     fn expected_page(phase: Phase) -> Option<&'static str> {
@@ -441,8 +482,14 @@ mod tests {
         for (phase, len) in SCRIPT {
             let Some(page) = expected_page(phase) else { continue };
             let page = layout.pages.iter().find(|p| p.name == page).unwrap();
-            let ids: Vec<&str> =
+            let mut ids: Vec<&str> =
                 page.blocks.iter().filter_map(|b| b.props.field.as_deref()).collect();
+            // composites without an own `field`: their member fields count too
+            for b in &page.blocks {
+                if matches!(effective_style(b), BlockStyle::Tanks | BlockStyle::Lamps) {
+                    ids.extend(b.props.fields.iter().map(String::as_str));
+                }
+            }
             let values = read_fields(&frame(phase, len / 2, 0), &ids);
             let empty: Vec<&str> = values
                 .iter()
@@ -451,6 +498,75 @@ mod tests {
                 .collect();
             assert!(empty.len() * 10 <= ids.len(), "{phase:?} on {}: empty {empty:?}", page.name);
         }
+    }
+
+    fn phase_vehicles(phase: Phase) -> Vec<VehicleState> {
+        let len = SCRIPT.iter().find(|(p, _)| *p == phase).unwrap().1;
+        (0..len)
+            .filter_map(|i| frame(phase, i, 0).vehicle.and_then(|v| v.state))
+            .collect()
+    }
+
+    #[test]
+    fn combat_has_four_faces_one_weak() {
+        let mut weak = false;
+        for v in phase_vehicles(Phase::PilotCombat) {
+            let sh = v.shields.unwrap();
+            assert_eq!(sh.faces.len(), 4);
+            assert!(sh.faces.iter().all(|f| (0.0..=1.0).contains(f)));
+            if sh.level >= 0.25 && sh.faces.iter().any(|f| *f < 0.25) {
+                weak = true;
+            }
+        }
+        assert!(weak, "no frame with a weak face and a healthy overall level");
+    }
+
+    #[test]
+    fn quantum_phase_runs_aligning_then_traveling() {
+        let qts: Vec<VehicleQuantumTravel> = phase_vehicles(Phase::PilotQuantum)
+            .into_iter()
+            .map(|v| v.quantum_travel.unwrap())
+            .collect();
+        let states: Vec<i32> = qts.iter().map(|q| q.state).collect();
+        let mut order = states.clone();
+        order.dedup();
+        assert_eq!(
+            order,
+            [
+                QuantumTravelState::Idle as i32,
+                QuantumTravelState::Aligning as i32,
+                QuantumTravelState::Traveling as i32,
+                QuantumTravelState::Cooldown as i32,
+            ]
+        );
+        let of = |s: QuantumTravelState| -> Vec<&VehicleQuantumTravel> {
+            qts.iter().filter(|q| q.state == s as i32).collect()
+        };
+        let aligning = of(QuantumTravelState::Aligning);
+        assert!(aligning.first().unwrap().spool_ratio < 0.1);
+        assert!(aligning.last().unwrap().spool_ratio > 0.9);
+        assert!(aligning.windows(2).all(|w| w[0].spool_ratio <= w[1].spool_ratio));
+        assert!(aligning.iter().all(|q| q.destination.is_some()));
+        let traveling = of(QuantumTravelState::Traveling);
+        assert!(traveling.iter().all(|q| q.destination.is_some()));
+        let eta: Vec<f32> = traveling.iter().map(|q| q.eta_seconds.unwrap()).collect();
+        let dist: Vec<f64> = traveling.iter().map(|q| q.remaining_distance_m.unwrap()).collect();
+        assert!(eta.windows(2).all(|w| w[0] > w[1]), "eta must fall");
+        assert!(dist.windows(2).all(|w| w[0] > w[1]), "distance must fall");
+        assert!(eta.last().unwrap() >= &0.0 && *dist.last().unwrap() >= 0.0);
+    }
+
+    #[test]
+    fn an_annunciator_reaches_fault() {
+        // `blocks.js` LAMPS: MAJOR_ON / MAJOR_FLASHING are the fault states.
+        let ids = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"];
+        let hit = demo_frames().iter().any(|f| {
+            let v = read_fields(f, &ids);
+            ids.iter().any(|id| {
+                v[*id].state.as_deref().is_some_and(|s| s == "MAJOR_ON" || s == "MAJOR_FLASHING")
+            })
+        });
+        assert!(hit, "no annunciator ever reaches a major state");
     }
 
     #[test]
