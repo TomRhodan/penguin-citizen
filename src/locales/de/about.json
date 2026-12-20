@@ -1,13 +1,11 @@
 {
   "title": "Penguin Citizen",
   "tagline": "Star Citizen Linux Manager",
-
   "section.appInfo": "App-Info",
   "section.impressum": "Impressum",
   "section.credits": "Credits & Inspirationen",
   "section.license": "Lizenz",
   "section.diagnostics": "System-Diagnose",
-
   "label.name": "Name",
   "label.version": "Version",
   "label.description": "Beschreibung",
@@ -17,7 +15,6 @@
   "label.license": "Lizenz",
   "label.copyright": "Copyright",
   "label.details": "Details",
-
   "desc.app": "Ein Linux-Verwaltungswerkzeug fuer Star Citizen. Star Citizen mit Wine/Proton unter Linux installieren, konfigurieren und starten.",
   "desc.lugHelper": "Star Citizen LUG Helper Skript",
   "desc.luftwerft": "SC Launcher Konfigurator",
@@ -27,7 +24,6 @@
   "desc.tablerIcons": "Icons der Tablet-Steuerung, MIT-Lizenz, © Paweł Kuna (Lizenztext mitgeliefert als Tabler-Icons-LICENSE.txt).",
   "desc.disclaimer": "Star Citizen ist eine eingetragene Marke der Cloud Imperium Games Corporation. Penguin Citizen ist nicht mit Cloud Imperium Games verbunden oder von ihnen unterstuetzt.",
   "desc.gpl": "GNU General Public License v3.0",
-
   "webkit.label": "WebKit DMABUF Workaround",
   "webkit.reasonLabel": "Grund",
   "webkit.gpuVendor": "Grafikkarten-Hersteller",
@@ -40,5 +36,8 @@
   "webkit.reason.nvidiaWayland": "NVIDIA + Wayland erkannt - tauri#10702 Workaround angewendet",
   "webkit.reason.notNeeded": "Auf dieser GPU/Display-Kombination nicht noetig",
   "webkit.reason.forceOff": "Per PENGUIN_FORCE_DMABUF=1 deaktiviert",
-  "webkit.reason.forceOn": "Per PENGUIN_DISABLE_DMABUF=1 erzwungen"
+  "webkit.reason.forceOn": "Per PENGUIN_DISABLE_DMABUF=1 erzwungen",
+  "diagnosticsMoved": "Grafikkarte, Wayland und Darstellungs-Workaround findest du jetzt unter „Hilfe & Diagnose“.",
+  "toHelp": "Zu Hilfe & Diagnose",
+  "desc.fonts": "Schriften unter der SIL Open Font License 1.1"
 }
