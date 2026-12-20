@@ -65,7 +65,7 @@
   "profile.revertMessage": "Alle ungespeicherten Startoptionen verwerfen und zum gespeicherten Stand von „{{name}}“ zurückkehren?",
   "profile.errorRevert": "Verwerfen fehlgeschlagen: {{error}}",
   "options.lead": "Diese Optionen gelten für das Startprofil <strong>{{name}}</strong>. Jede Änderung wirkt beim nächsten Start; dauerhaft im Profil steht sie erst nach „Im Profil speichern“.",
-  "options.unsaved": "Ungespeicherte Änderungen am Startprofil <strong>{{name}}</strong>",
+  "options.unsaved": "nicht im Startprofil <strong>{{name}}</strong> gespeichert",
   "options.saveToProfile": "Im Profil speichern",
   "options.lockedRunning": "Das Spiel läuft. Startoptionen lassen sich nach dem Beenden wieder ändern.",
   "options.indexTitle": "Abschnitte",
@@ -137,5 +137,7 @@
   "profiles.errorDescribe": "Beschreibung konnte nicht gespeichert werden: {{error}}",
   "profiles.errorDuplicate": "Duplizieren fehlgeschlagen: {{error}}",
   "profiles.errorDelete": "Löschen fehlgeschlagen: {{error}}",
-  "profiles.errorFallback": "Ersatz-Runner konnte nicht gesetzt werden: {{error}}"
+  "profiles.errorFallback": "Ersatz-Runner konnte nicht gesetzt werden: {{error}}",
+  "options.changes_one": "1 Änderung",
+  "options.changes_other": "{{count}} Änderungen"
 }

@@ -96,6 +96,19 @@ export function isDirty() {
   return JSON.stringify(active.body) !== JSON.stringify(S.config.launch_working_state);
 }
 
+/** Number of start options (plus the runner) that differ from the saved profile. */
+export function changeCount() {
+  const active = getActiveProfile();
+  const ws = S.config?.launch_working_state;
+  if (!active || !ws) return 0;
+  const a = active.body?.performance || {};
+  const b = ws.performance || {};
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  let n = (active.body?.runner_name || '') !== (ws.runner_name || '') ? 1 : 0;
+  for (const k of keys) if (JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)) n += 1;
+  return n;
+}
+
 export function isBusy() {
   return ['launching', 'running', 'checking', 'not_installed'].includes(S.status);
 }

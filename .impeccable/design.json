@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T00:00:00Z",
+  "title": "Design System: Penguin Citizen",
+  "extensions": {
+    "colorMeta": {
+      "ink-0": { "role": "neutral", "displayName": "Ink Well" },
+      "hull": { "role": "neutral", "displayName": "Hull", "tonalRamp": ["#040506", "#08090b", "#0b0d10", "#0d1014", "#111419", "#171b22", "#1d222a", "#2a313b"] },
+      "panel": { "role": "neutral", "displayName": "Panel" },
+      "panel-raised": { "role": "neutral", "displayName": "Raised Panel" },
+      "rule": { "role": "neutral", "displayName": "Hairline" },
+      "rule-strong": { "role": "neutral", "displayName": "Control Edge" },
+      "ivory": { "role": "neutral", "displayName": "Ivory" },
+      "steel": { "role": "neutral", "displayName": "Steel", "tonalRamp": ["#2a2c2e", "#4b4f53", "#6d7278", "#7f8893", "#a7afb9", "#c1c7ce", "#d7dbe0", "#ebe7df"] },
+      "steel-dim": { "role": "neutral", "displayName": "Dim Steel" },
+      "brass": { "role": "primary", "displayName": "Brass", "tonalRamp": ["#362910", "#624a1d", "#8d6b2a", "#c8933a", "#d9a441", "#e8b85a", "#eed6aa", "#f7edd9"] },
+      "brass-hover": { "role": "primary", "displayName": "Bright Brass" },
+      "brass-ink": { "role": "primary", "displayName": "Brass Ink" },
+      "ok": { "role": "state", "displayName": "Signal Green", "tonalRamp": ["#112e24", "#1f5340", "#2d785d", "#3b9d7a", "#45b98f", "#7dceb1", "#abe0cd", "#daf1e9"] },
+      "attention": { "role": "state", "displayName": "Signal Orange", "tonalRamp": ["#3a2210", "#683d1c", "#975828", "#c57335", "#e8873e", "#efab78", "#f5c9a8", "#fae7d8"] },
+      "fault": { "role": "state", "displayName": "Signal Red", "tonalRamp": ["#3b1618", "#6a282b", "#993a3e", "#c94c51", "#ec5a5f", "#f28c8f", "#f6b5b7", "#fbdedf"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page title only." },
+      "headline": { "displayName": "Headline", "purpose": "Modal titles." },
+      "title": { "displayName": "Title", "purpose": "Profile names, panel headings, start button, launch-profile select." },
+      "body": { "displayName": "Body", "purpose": "Values, tabs, nav, buttons, option names." },
+      "body-sm": { "displayName": "Body small", "purpose": "Details, hints, help, pins, link-go." },
+      "label": { "displayName": "Label caps", "purpose": "Section titles and spec labels: Archivo Narrow, uppercase, 0.1em." },
+      "label-xs": { "displayName": "Label caps small", "purpose": "Badges, segmented control, compact spec labels, definition terms." },
+      "mono": { "displayName": "Mono", "purpose": "Paths, versions, runner names, env vars, logs only." }
+    },
+    "shadows": [
+      { "name": "menu", "value": "0 8px 24px rgb(0 0 0 / 0.45)", "purpose": "Menus and popovers." },
+      { "name": "modal", "value": "0 24px 64px rgb(0 0 0 / 0.55)", "purpose": "Modal containers over a rgb(5 7 10 / 0.72) scrim." },
+      { "name": "input-focus-ring", "value": "0 0 0 3px rgb(217 164 65 / 0.28)", "purpose": "Focused inputs, with a brass border." },
+      { "name": "focus-outline", "value": "outline: 2px solid #d9a441; outline-offset: 2px", "purpose": "Keyboard focus on every other control." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Default easing." },
+      { "name": "transition-fast", "value": "140ms", "purpose": "Hover and colour changes, link-go nudge, switch slide." },
+      { "name": "transition-normal", "value": "200ms", "purpose": "Modal fade and lift, saved flash." },
+      { "name": "pin-pulse", "value": "1.2s opacity 1 to 0.35", "purpose": "Busy state pin." },
+      { "name": "reduced-motion", "value": "all transitions and animations 0ms", "purpose": "prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "start-single-column", "value": "1080px" },
+      { "name": "options-hide-index", "value": "960px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (brass)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one brass-filled target per view.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Star Citizen starten</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:34px; padding:7px 14px; border-radius:4px; border:1px solid transparent; font-family:'Archivo',sans-serif; font-size:14px; font-weight:600; line-height:1.2; cursor:pointer; transition:background-color 140ms cubic-bezier(0.16,1,0.3,1), border-color 140ms, color 140ms; } .ds-btn-primary { background:var(--brass,#d9a441); color:var(--brass-ink,#15120b); } .ds-btn-primary:hover { background:var(--brass-hover,#e8b85a); } .ds-btn-primary:active { background:#c8933a; } .ds-btn-primary:focus-visible { outline:2px solid var(--brass,#d9a441); outline-offset:2px; }"
+    },
+    {
+      "name": "Secondary and Ghost Buttons",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Everything that is not the one primary action.",
+      "html": "<button class=\"ds-btn2 ds-btn-secondary\">Startprofil-Assistent</button> <button class=\"ds-btn2 ds-btn-ghost\">Verwerfen</button>",
+      "css": ".ds-btn2 { display:inline-flex; align-items:center; min-height:34px; padding:7px 14px; border-radius:4px; border:1px solid transparent; background:transparent; font-family:'Archivo',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:background-color 140ms, border-color 140ms, color 140ms; } .ds-btn-secondary { border-color:var(--rule-strong,#4a5462); color:var(--ivory,#ebe7df); } .ds-btn-secondary:hover { background:var(--panel-raised,#1d222a); border-color:var(--steel-dim,#7f8893); } .ds-btn-ghost { color:var(--steel,#a7afb9); } .ds-btn-ghost:hover { background:var(--panel-raised,#1d222a); color:var(--ivory,#ebe7df); } .ds-btn2:focus-visible { outline:2px solid var(--brass,#d9a441); outline-offset:2px; }"
+    },
+    {
+      "name": "Spec Table",
+      "kind": "custom",
+      "refersTo": "spec-row",
+      "description": "Signature readiness table: caps label, value with state pin, action link.",
+      "html": "<div class=\"ds-spec\"><div class=\"ds-spec-row\"><span class=\"ds-spec-label\">Runner</span><span class=\"ds-spec-value\"><span class=\"ds-pin ds-pin-ok\">GE-Proton 10-4</span></span><button class=\"ds-link-go\">Ändern</button></div><div class=\"ds-spec-row\"><span class=\"ds-spec-label\">Shader-Cache</span><span class=\"ds-spec-value\"><span class=\"ds-pin ds-pin-attention\">Fehlt</span><span class=\"ds-detail\">Erster Start dauert länger</span></span><button class=\"ds-link-go\">Mehr</button></div></div>",
+      "css": ".ds-spec { border-top:1px solid var(--rule,#2a313b); background:var(--hull,#111419); color:var(--ivory,#ebe7df); font-family:'Archivo',sans-serif; font-size:14px; } .ds-spec-row { display:grid; grid-template-columns:minmax(120px,160px) minmax(0,1fr) auto; align-items:center; column-gap:16px; min-height:44px; padding:8px 0; border-bottom:1px solid var(--rule,#2a313b); } .ds-spec-label { font-family:'Archivo Narrow','Archivo',sans-serif; font-size:12px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--steel,#a7afb9); } .ds-spec-value { display:flex; align-items:center; gap:8px; min-width:0; } .ds-detail { color:var(--steel-dim,#7f8893); font-size:12px; } .ds-pin { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; } .ds-pin::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; } .ds-pin-ok { color:var(--ok,#45b98f); } .ds-pin-attention { color:var(--attention,#e8873e); } .ds-link-go { background:none; border:none; padding:2px 0; color:var(--brass,#d9a441); font:inherit; font-size:12px; font-weight:600; cursor:pointer; } .ds-link-go:hover { color:var(--brass-hover,#e8b85a); } .ds-link-go:focus-visible { outline:2px solid var(--brass,#d9a441); outline-offset:2px; }"
+    },
+    {
+      "name": "Page Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Ruled tab strip under the page title; brass underline marks the selected tab.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Start</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Startprofile</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Startoptionen</button></div>",
+      "css": ".ds-tabs { display:flex; gap:24px; border-bottom:1px solid var(--rule,#2a313b); } .ds-tab { position:relative; background:none; border:none; padding:8px 0 12px; color:var(--steel,#a7afb9); font-family:'Archivo',sans-serif; font-size:14px; font-weight:550; cursor:pointer; transition:color 140ms; } .ds-tab:hover, .ds-tab[aria-selected='true'] { color:var(--ivory,#ebe7df); } .ds-tab[aria-selected='true']::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--brass,#d9a441); } .ds-tab:focus-visible { outline:2px solid var(--brass,#d9a441); outline-offset:2px; }"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "refersTo": "switch-track",
+      "description": "Checkbox drawn as a toggle; brass when on.",
+      "html": "<label class=\"ds-switch\"><input type=\"checkbox\" checked><span class=\"ds-switch-track\"></span>Für dieses Profil an</label>",
+      "css": ".ds-switch { position:relative; display:inline-flex; align-items:center; gap:12px; cursor:pointer; color:var(--steel,#a7afb9); font-family:'Archivo',sans-serif; font-size:12px; } .ds-switch input { position:absolute; opacity:0; width:1px; height:1px; } .ds-switch-track { position:relative; width:36px; height:20px; border-radius:10px; background:var(--ink-0,#0d1014); border:1px solid var(--rule-strong,#4a5462); transition:background-color 140ms, border-color 140ms; } .ds-switch-track::after { content:''; position:absolute; top:3px; left:3px; width:12px; height:12px; border-radius:50%; background:var(--steel,#a7afb9); transition:transform 140ms, background-color 140ms; } .ds-switch input:checked + .ds-switch-track { background:var(--brass,#d9a441); border-color:var(--brass,#d9a441); } .ds-switch input:checked + .ds-switch-track::after { transform:translateX(16px); background:var(--brass-ink,#15120b); } .ds-switch input:focus-visible + .ds-switch-track { outline:2px solid var(--brass,#d9a441); outline-offset:2px; }"
+    },
+    {
+      "name": "Savebar",
+      "kind": "custom",
+      "refersTo": "savebar",
+      "description": "The one pattern for unsaved changes; the save verb names the destination.",
+      "html": "<div class=\"ds-savebar\"><span class=\"ds-savebar-text\">Ungespeicherte Änderungen am Startprofil <strong>Default Wayland</strong></span><button class=\"ds-sb-ghost\">Verwerfen</button><button class=\"ds-sb-primary\">Im Profil speichern</button></div>",
+      "css": ".ds-savebar { display:flex; align-items:center; gap:12px; padding:8px 12px 8px 16px; border:1px solid rgb(232 135 62 / 0.45); background:rgb(232 135 62 / 0.07); border-radius:4px; font-family:'Archivo',sans-serif; } .ds-savebar-text { flex:1; font-size:14px; color:var(--ivory,#ebe7df); } .ds-savebar-text strong { color:var(--attention,#e8873e); } .ds-sb-ghost, .ds-sb-primary { min-height:28px; padding:4px 10px; border-radius:4px; border:none; font-size:12px; font-weight:600; cursor:pointer; } .ds-sb-ghost { background:transparent; color:var(--steel,#a7afb9); } .ds-sb-ghost:hover { background:var(--panel-raised,#1d222a); color:var(--ivory,#ebe7df); } .ds-sb-primary { background:var(--brass,#d9a441); color:var(--brass-ink,#15120b); } .ds-sb-primary:hover { background:var(--brass-hover,#e8b85a); } .ds-sb-ghost:focus-visible, .ds-sb-primary:focus-visible { outline:2px solid var(--brass,#d9a441); outline-offset:2px; }"
+    },
+    {
+      "name": "Input / Select",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Ink-well field with brass focus border and ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"/home/player/Games/star-citizen\">",
+      "css": ".ds-input { background:var(--ink-0,#0d1014); border:1px solid var(--rule-strong,#4a5462); border-radius:4px; color:var(--ivory,#ebe7df); padding:8px 12px; min-height:36px; font-family:'Archivo',sans-serif; font-size:14px; width:100%; transition:border-color 140ms, box-shadow 140ms; } .ds-input::placeholder { color:var(--steel-dim,#7f8893); } .ds-input:hover:not(:focus) { border-color:var(--steel-dim,#7f8893); } .ds-input:focus { outline:none; border-color:var(--brass,#d9a441); box-shadow:0 0 0 3px rgb(217 164 65 / 0.28); }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "seg-button",
+      "description": "Two-way switch for RSI | LUG and 7d | 30d.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button class=\"ds-seg-btn\" role=\"tab\" aria-selected=\"true\">RSI</button><button class=\"ds-seg-btn\" role=\"tab\" aria-selected=\"false\">LUG</button></div>",
+      "css": ".ds-seg { display:inline-flex; border:1px solid var(--rule-strong,#4a5462); border-radius:3px; overflow:hidden; } .ds-seg-btn { background:none; border:none; padding:3px 10px; font-family:'Archivo Narrow','Archivo',sans-serif; font-size:11px; font-weight:600; letter-spacing:0.08em; color:var(--steel,#a7afb9); cursor:pointer; } .ds-seg-btn + .ds-seg-btn { border-left:1px solid var(--rule-strong,#4a5462); } .ds-seg-btn:hover { color:var(--ivory,#ebe7df); } .ds-seg-btn[aria-selected='true'] { background:var(--panel-raised,#1d222a); color:var(--ivory,#ebe7df); } .ds-seg-btn:focus-visible { outline:2px solid var(--brass,#d9a441); outline-offset:-2px; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Panel-layer sidebar links; active link fills raised panel and its icon turns brass.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-link is-active\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M10 8.5v7l5.5-3.5z\"/></svg>Spielen</a><a href=\"#\" class=\"ds-nav-link\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12 3 9 5-9 5-9-5z\"/><path d=\"m3 13 9 5 9-5\"/></svg>Spielversionen</a></nav>",
+      "css": ".ds-nav { display:flex; flex-direction:column; gap:2px; width:224px; padding:8px; background:var(--panel,#171b22); font-family:'Archivo',sans-serif; } .ds-nav-link { display:flex; align-items:center; gap:12px; padding:9px 12px; color:var(--steel,#a7afb9); text-decoration:none; border-radius:4px; font-size:14px; font-weight:500; transition:background-color 140ms, color 140ms; } .ds-nav-link svg { width:18px; height:18px; } .ds-nav-link:hover, .ds-nav-link.is-active { color:var(--ivory,#ebe7df); background:var(--panel-raised,#1d222a); } .ds-nav-link.is-active svg { color:var(--brass,#d9a441); } .ds-nav-link:focus-visible { outline:2px solid var(--brass,#d9a441); outline-offset:2px; }"
+    },
+    {
+      "name": "Note",
+      "kind": "card",
+      "refersTo": "note",
+      "description": "Bordered notice with a leading pin; variant changes only the border colour.",
+      "html": "<div class=\"ds-note ds-note-attention\"><span class=\"ds-note-pin\"></span><span>Optionen sind gesperrt, solange das Spiel läuft.</span></div>",
+      "css": ".ds-note { display:flex; gap:12px; align-items:flex-start; padding:12px 16px; border:1px solid var(--rule,#2a313b); border-radius:4px; background:var(--panel,#171b22); color:var(--steel,#a7afb9); font-family:'Archivo',sans-serif; font-size:14px; } .ds-note-attention { border-color:rgb(232 135 62 / 0.45); } .ds-note-pin { width:7px; height:7px; margin-top:7px; border-radius:50%; background:var(--attention,#e8873e); flex-shrink:0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Schiffsprospekt",
+    "overview": "Every screen reads like a ship manufacturer's data sheet. The game's readiness is a specification table you can act on, row by row: a narrow-caps label, a value in ivory, a state pin with its word, and a brass link to the place that fixes it. Structure comes from hairline rules on a hull-black ground, not from boxes, glow or decoration. The system deliberately refuses the launcher default of equal glowing cards on navy with a cyan accent.\n\nDensity is that of a reference sheet: data rows sit at one size and rank by weight and case, not by scale. One element owns each view (the brass button), state is always written into a fixed cell and never hidden, and expert depth lives in dense hairline modules one level down. The theme is dark by binding brand commitment.",
+    "keyCharacteristics": [
+      "Hull-black ground, one panel layer, hairline rules as the main structuring device.",
+      "Ivory ink, steel secondary, brass as the only accent.",
+      "Narrow tracked caps for labels; Archivo for everything else; JetBrains Mono only for paths, versions, env vars and logs.",
+      "Tabular numerals everywhere.",
+      "State colours only where they mean something, always paired with a word.",
+      "Flat: no shadows on page surfaces, no glow."
+    ],
+    "rules": [
+      { "name": "The One Brass Button Rule", "body": "Each view has exactly one brass-filled button (`button-primary`): the start button on Start, \"Im Profil speichern\" in the savebar on Startoptionen. Everything else is secondary, ghost or danger.", "section": "colors" },
+      { "name": "The Brass Means Act-or-Selected Rule", "body": "Outside that button, brass appears only for selection, focus and in-app links. It is never a background tint for a block, a heading colour, or decoration.", "section": "colors" },
+      { "name": "The Word-With-Colour Rule", "body": "A state colour never stands alone: every pin, badge and note carries its word. Colour without a label is a defect.", "section": "colors" },
+      { "name": "The One Size Per Row Rule", "body": "Data rows sit at one size; rank inside a row comes from weight, case and colour (label caps steel, value ivory, detail dim), never from a bigger font.", "section": "typography" },
+      { "name": "The Mono Is For Machines Rule", "body": "JetBrains Mono only for things a machine reads back: paths, versions, runner names, environment variables, logs. Never for headings or labels.", "section": "typography" },
+      { "name": "The No Glow Rule", "body": "No coloured shadows, no glows, no gradients on surfaces. Floating layers get a neutral black shadow; everything else is flat.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** build status as spec rows: narrow-caps label, ivory value with a pin and its word, `link-go` to the fix.",
+      "**Do** keep exactly one brass-filled button per view, and use brass otherwise only for selection, focus and in-app links.",
+      "**Do** separate with 1px hairlines (`rule`) on hull; reach for a framed panel only for a self-contained interactive module.",
+      "**Do** write the destination into every save button: \"Im Profil speichern\", \"Ins Spiel schreiben\", \"Sicherung anlegen\"; immediate settings show \"Gespeichert\" instead of a button.",
+      "**Do** use the new token names (`hull`, `panel`, `ivory`, `steel`, `brass`, `ok`, `attention`, `fault`) in new and migrated CSS, and drop the legacy aliases from each page as it is rebuilt.",
+      "**Do** keep spacing on the 4px steps and text at the 1.2 scale."
+    ],
+    "donts": [
+      "**Don't** use equal glowing cards on navy with a cyan accent, or any glow, gradient or coloured shadow.",
+      "**Don't** put a second brass button in a view, or use brass as a block tint or heading colour.",
+      "**Don't** show a state by colour alone, or hide a state that is not ok.",
+      "**Don't** enlarge one value in a data row to rank it; use weight, case and colour.",
+      "**Don't** set headings or labels in JetBrains Mono.",
+      "**Don't** save silently, or label a button just \"Speichern\" or \"Anwenden\" without saying where it goes."
+    ]
+  }
+}

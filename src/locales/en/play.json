@@ -65,7 +65,7 @@
   "profile.revertMessage": "Discard all unsaved start options and return to the saved state of “{{name}}”?",
   "profile.errorRevert": "Discarding failed: {{error}}",
   "options.lead": "These options belong to the start profile <strong>{{name}}</strong>. Every change applies to the next start; it stays in the profile only after “Save to profile”.",
-  "options.unsaved": "Unsaved changes to start profile <strong>{{name}}</strong>",
+  "options.unsaved": "not saved in start profile <strong>{{name}}</strong>",
   "options.saveToProfile": "Save to profile",
   "options.lockedRunning": "The game is running. Start options can be changed again once it has quit.",
   "options.indexTitle": "Sections",
@@ -137,5 +137,7 @@
   "profiles.errorDescribe": "Could not save the description: {{error}}",
   "profiles.errorDuplicate": "Duplicating failed: {{error}}",
   "profiles.errorDelete": "Deleting failed: {{error}}",
-  "profiles.errorFallback": "Could not set the fallback runner: {{error}}"
+  "profiles.errorFallback": "Could not set the fallback runner: {{error}}",
+  "options.changes_one": "1 change",
+  "options.changes_other": "{{count}} changes"
 }

@@ -30,7 +30,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { escapeHtml, runnerOptionLabel } from '../../utils.js';
 import { t } from '../../i18n.js';
 import {
-  S, perf, getActiveProfile, isDirty, saveSoon, saveNow, saveToProfile, discardChanges,
+  S, perf, getActiveProfile, isDirty, changeCount, saveSoon, saveNow, saveToProfile, discardChanges,
 } from './state.js';
 import { detectMonitors, hasFractionalScaling } from './monitors.js';
 import { getSections, OPTION_CONFLICTS, VRAM_LIMIT_STEPS, BUILTIN_ENV_VARS } from './options-data.js';
@@ -309,7 +309,7 @@ function savebarHtml() {
   const name = getActiveProfile()?.name || '';
   return `
     <div class="savebar opt-savebar" id="opt-savebar" ${isDirty() ? '' : 'hidden'} role="status">
-      <span class="savebar-text">${t('play:options.unsaved', { name: escapeHtml(name), interpolation: { escapeValue: false } })}</span>
+      <span class="savebar-text"><strong id="opt-change-count">${escapeHtml(t('play:options.changes', { count: changeCount() }))}</strong> · ${t('play:options.unsaved', { name: escapeHtml(name), interpolation: { escapeValue: false } })}</span>
       <button class="btn btn-ghost btn-sm" id="opt-discard">${escapeHtml(t('common:action.discard'))}</button>
       <button class="btn btn-primary btn-sm" id="opt-save">${escapeHtml(t('play:options.saveToProfile'))}</button>
     </div>`;
@@ -320,6 +320,8 @@ function updateSavebar() {
   const dirty = isDirty();
   const bar = root?.querySelector('#opt-savebar');
   if (bar) bar.hidden = !dirty;
+  const count = root?.querySelector('#opt-change-count');
+  if (count) count.textContent = t('play:options.changes', { count: changeCount() });
   // Keep the tab's "unsaved" mark in step without repainting the tab strip.
   const tabBtn = document.getElementById('play-tab-options');
   const mark = tabBtn?.querySelector('.pc-tab-count');
