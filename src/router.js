@@ -30,14 +30,9 @@
 import { invoke } from '@tauri-apps/api/core';
 
 // Import all page render functions and cleanup handlers
-import { renderDashboard, cleanupDashboard } from './pages/dashboard.js';
+import { renderPlay, cleanupPlay, flushPendingSave } from './pages/play/index.js';
 import { renderInstallation, cleanupInstallation } from './pages/installation.js';
 import { renderRunners, cleanupRunners } from './pages/runners.js';
-import { renderLaunch, flushPendingSave, cleanupLaunch } from './pages/launch.js';
-import {
-  renderLaunchProfiles,
-  cleanupLaunchProfiles,
-} from './pages/launch-profiles.js';
 import { renderEnvironments, cleanupEnvironments } from './pages/environments/index.js';
 import { renderSettings, cleanupSettings } from './pages/settings.js';
 import { renderAbout } from './pages/about.js';
@@ -50,24 +45,31 @@ import { renderSetup } from './pages/setup.js';
  * @constant {Object<string, {render: function, cleanup?: function}>}
  */
 const routes = {
-  dashboard: { render: renderDashboard, cleanup: cleanupDashboard },
+  play: { render: renderPlay, cleanup: cleanupPlay },
   installation: { render: renderInstallation, cleanup: cleanupInstallation },
-  runners: { render: renderRunners, cleanup: cleanupRunners },
-  launch: { render: renderLaunch, cleanup: cleanupLaunch },
-  'launch-profiles': {
-    render: renderLaunchProfiles,
-    cleanup: cleanupLaunchProfiles,
-  },
-  environments: { render: renderEnvironments, cleanup: cleanupEnvironments },
+  versions: { render: renderEnvironments, cleanup: cleanupEnvironments },
+  wine: { render: renderRunners, cleanup: cleanupRunners },
   settings: { render: renderSettings, cleanup: cleanupSettings },
   about: { render: renderAbout },
 };
 
+/**
+ * Former page ids, kept so links from older code paths (and muscle memory
+ * in the screenshot bot) still land in the right place.
+ */
+const ALIASES = {
+  dashboard: { page: 'play' },
+  launch: { page: 'play' },
+  'launch-profiles': { page: 'play', params: { tab: 'profiles' } },
+  environments: { page: 'versions' },
+  runners: { page: 'wine' },
+};
+
 // Pages visible when NO Star Citizen instance is installed
-const PRE_INSTALL_PAGES = ['dashboard', 'installation', 'settings'];
+const PRE_INSTALL_PAGES = ['installation', 'help', 'settings'];
 
 // Pages visible when an instance IS installed
-const POST_INSTALL_PAGES = ['dashboard', 'launch', 'launch-profiles', 'runners', 'environments', 'settings'];
+const POST_INSTALL_PAGES = ['play', 'versions', 'wine', 'help', 'settings'];
 
 // State variables: Is the setup wizard active? Is SC installed? Which page is active?
 let setupActive = false;
@@ -89,7 +91,13 @@ async function navigate(page, params = {}) {
   // Navigation is not allowed while the setup wizard is active
   if (setupActive) return;
 
-  // Flush any pending debounced saves from the launch page
+  const alias = ALIASES[page];
+  if (alias) {
+    params = { ...(alias.params || {}), ...params };
+    page = alias.page;
+  }
+
+  // Flush any pending debounced saves from the Spielen page
   flushPendingSave();
 
   const content = document.getElementById('content');
@@ -225,9 +233,8 @@ async function init() {
   const isInstalled = await checkInstallationState();
   updateSidebar(isInstalled);
 
-  // Load dashboard as the start page
-  currentPage = 'dashboard';
-  navigate('dashboard');
+  // Home: "Spielen" once the game is installed, otherwise the setup page
+  navigate(isInstalled ? 'play' : 'installation');
 }
 
 // Public router API: init to start, navigate for page transitions,

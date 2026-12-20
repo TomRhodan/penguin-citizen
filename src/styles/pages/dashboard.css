@@ -10,8 +10,8 @@
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  background: rgba(234, 179, 8, 0.1);
-  border: 1px solid rgba(234, 179, 8, 0.3);
+  background: rgb(var(--attention-rgb) / 0.1);
+  border: 1px solid rgb(var(--attention-rgb) / 0.3);
   border-radius: var(--radius-sm);
   color: var(--warning);
   font-size: var(--font-sm);
@@ -125,12 +125,12 @@
 
 .dash-card-dot.dot-ok {
   background: var(--success);
-  box-shadow: 0 0 5px rgba(34, 197, 94, 0.4);
+  box-shadow: 0 0 5px rgb(var(--ok-rgb) / 0.4);
 }
 
 .dash-card-dot.dot-warn {
   background: var(--warning);
-  box-shadow: 0 0 5px rgba(234, 179, 8, 0.4);
+  box-shadow: 0 0 5px rgb(var(--attention-rgb) / 0.4);
 }
 
 .dash-btn-update {
@@ -139,7 +139,7 @@
 }
 
 .dash-btn-update:hover {
-  background: rgba(234, 179, 8, 0.1);
+  background: rgb(var(--attention-rgb) / 0.1);
   color: var(--warning);
 }
 
@@ -346,17 +346,17 @@
 
 .dash-status-dot.operational {
   background: var(--success);
-  box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+  box-shadow: 0 0 6px rgb(var(--ok-rgb) / 0.5);
 }
 
 .dash-status-dot.degraded {
   background: var(--warning);
-  box-shadow: 0 0 6px rgba(234, 179, 8, 0.5);
+  box-shadow: 0 0 6px rgb(var(--attention-rgb) / 0.5);
 }
 
 .dash-status-dot.major_outage {
   background: var(--danger);
-  box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
+  box-shadow: 0 0 6px rgb(var(--fault-rgb) / 0.5);
 }
 
 .dash-status-dot.maintenance {
@@ -745,7 +745,7 @@
 
 .wizard-runner-option:has(input:checked) {
   border-color: var(--accent);
-  background: rgba(6, 182, 212, 0.06);
+  background: rgb(var(--brass-rgb) / 0.06);
 }
 
 .wizard-runner-option input[type="radio"] {
@@ -755,7 +755,7 @@
 
 .wizard-runner-recommended {
   border-color: var(--accent);
-  background: rgba(6, 182, 212, 0.04);
+  background: rgb(var(--brass-rgb) / 0.04);
 }
 
 .wizard-runner-body {
@@ -797,7 +797,7 @@
 .input.input-invalid,
 .input.input-invalid:focus {
   border-color: rgb(239, 68, 68);
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 0 2px rgb(var(--fault-rgb) / 0.15);
 }
 
 /* ── Launch card running / launching states ────────────────────────── */
@@ -805,11 +805,11 @@
 /* Running state: switch the card's accent stripe to a calm "live" green
    so the dashboard at-a-glance signals "game is up" without being loud. */
 .dash-card--launch-running {
-  border-left-color: var(--success, #4ade80);
+  border-left-color: var(--success, var(--ok));
 }
 
 .dash-launch-running-label {
-  color: var(--success, #4ade80);
+  color: var(--success, var(--ok));
   font-weight: 600;
   letter-spacing: 0.3px;
 }

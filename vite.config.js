@@ -3,8 +3,23 @@ import { resolve } from 'node:path';
 
 const host = process.env.TAURI_DEV_HOST;
 
-export default defineConfig({
+// `vite --mode mock` (npm run dev:mock) swaps the Tauri APIs for the dev-only
+// fakes in dev/tauri-mock so pages render in a plain browser with synthetic
+// data. `vite build` never uses this mode, so the mock never ships.
+const mockAliases = (mode) => mode === 'mock'
+  ? {
+      '@tauri-apps/api/core': resolve(__dirname, 'dev/tauri-mock/core.js'),
+      '@tauri-apps/api/event': resolve(__dirname, 'dev/tauri-mock/event.js'),
+      '@tauri-apps/api/window': resolve(__dirname, 'dev/tauri-mock/window.js'),
+      '@tauri-apps/api/app': resolve(__dirname, 'dev/tauri-mock/app.js'),
+      '@tauri-apps/plugin-dialog': resolve(__dirname, 'dev/tauri-mock/dialog.js'),
+      '@tauri-apps/plugin-opener': resolve(__dirname, 'dev/tauri-mock/opener.js'),
+    }
+  : {};
+
+export default defineConfig(({ mode }) => ({
   root: 'src',
+  resolve: { alias: mockAliases(mode) },
   clearScreen: false,
   server: {
     port: 5173,
@@ -60,4 +75,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

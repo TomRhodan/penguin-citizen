@@ -203,8 +203,8 @@
 }
 
 .deck-settings-firewall[data-kind="blocked"] {
-  border-color: rgba(234, 179, 8, 0.6);
-  background: rgba(234, 179, 8, 0.08);
+  border-color: rgb(var(--attention-rgb) / 0.6);
+  background: rgb(var(--attention-rgb) / 0.08);
   color: var(--warning);
 }
 
@@ -387,8 +387,8 @@
 .deck-settings-proxy__warning {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(234, 179, 8, 0.6);
-  background: rgba(234, 179, 8, 0.08);
+  border: 1px solid rgb(var(--attention-rgb) / 0.6);
+  background: rgb(var(--attention-rgb) / 0.08);
   color: var(--warning);
   font-size: var(--font-xs);
 }

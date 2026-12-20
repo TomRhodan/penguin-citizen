@@ -1,0 +1,198 @@
+/*
+ * Synthetic data for the dev-only Tauri mock (see core.js). Every name,
+ * path and number here is invented; none of it comes from a real machine.
+ * Shapes follow the Rust structs the commands serialize (src-tauri/src).
+ */
+
+const perf = {
+  esync: true, fsync: true, dxvk_async: true, mangohud: false, dxvk_hud: false,
+  wayland: true, hdr: false, fsr: true, primary_monitor: 'DP-1', custom_env_vars: [
+    { key: 'DXVK_FRAME_RATE', value: '144', enabled: true },
+  ],
+  gpu_device_filter: null, nvidia_dlss: false, nvidia_smooth_motion: false, nvidia_gsync: false,
+  amd_radv_zero_vram: true, amd_nogttspill: false, in_process_gpu: false, vulkan_mailbox: false,
+  enable_hdr_wsi: false, wine_cpu_topology: null, force_locale: false, input_method_xim: false,
+  wine_lang: null, gl_threaded_off: false, vram_limit_mb: null, vram_report_limit: false,
+  gamemode: true,
+  gamescope: { enabled: false, width: null, height: null, hdr: false, force_grab_cursor: false, keyboard_grab: false, wsi_force_bypass: false },
+};
+
+const RUNNER = 'lug-wine-tkg-staging-wayland-11.16-1';
+
+const profiles = [
+  { id: 'p-default', name: 'Default Wayland', description: 'Alltag, Wayland nativ', created_at: '2026-05-02T10:13:13Z', updated_at: '2026-12-18T20:01:00Z', body: { runner_name: RUNNER, performance: perf } },
+  { id: 'p-hdr', name: 'HDR Gamescope', description: 'Abends am OLED', created_at: '2026-09-11T18:40:00Z', updated_at: '2026-12-01T19:22:00Z', body: { runner_name: 'GE-Proton10-34', performance: { ...perf, hdr: true, gamescope: { ...perf.gamescope, enabled: true, hdr: true, width: 3840, height: 2160 } } } },
+  { id: 'p-safe', name: 'Abgesicherter Start', description: null, created_at: '2026-10-03T09:00:00Z', updated_at: '2026-10-03T09:00:00Z', body: { runner_name: RUNNER, performance: { ...perf, wayland: false, fsr: false, dxvk_async: false } } },
+];
+
+const config = (scenario) => ({
+  schema_version: 2,
+  install_path: scenario === 'fresh' ? '' : '/home/pilot/Games/star-citizen',
+  launch_profiles: profiles,
+  active_launch_profile_id: 'p-default',
+  launch_working_state: { runner_name: RUNNER, performance: perf },
+  fallback_runner: 'GE-Proton10-34',
+  has_seen_profile_intro: true,
+  github_token: null,
+  log_level: 'info',
+  auto_backup_on_launch: true,
+  runner_sources: [
+    { name: 'LUG', api_url: 'https://api.github.com/repos/starcitizen-lug/lug-wine/releases', filter: null, enabled: true },
+    { name: 'GloriousEggroll', api_url: 'https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases', filter: null, enabled: true },
+  ],
+  show_system_runners: true,
+  install_mode: 'standard',
+  ui_scale: 1.0,
+  language: 'de',
+  telemetry_enabled: true,
+  telemetry_passphrase: null,
+});
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+/** Session-long config so profile actions are visible across reloads of the page state. */
+let stored = null;
+function store(scenario) {
+  if (!stored) stored = clone(config(scenario));
+  return stored;
+}
+function dirty(c) {
+  const p = c.launch_profiles.find((x) => x.id === c.active_launch_profile_id);
+  return !!p && JSON.stringify(p.body) !== JSON.stringify(c.launch_working_state);
+}
+
+const versions = [
+  { version: 'LIVE', path: '/home/pilot/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE', has_usercfg: true, has_attributes: true, has_actionmaps: true, has_exported_layouts: true, has_custom_characters: false },
+  { version: 'PTU', path: '/home/pilot/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/PTU', has_usercfg: true, has_attributes: true, has_actionmaps: false, has_exported_layouts: false, has_custom_characters: false },
+];
+
+const deck = {
+  actions_enabled: true,
+  running: { ok: true, error: null },
+  url: 'http://127.0.0.1:47800/',
+  lan_url: 'http://192.168.1.40:47800/',
+  addresses: [{ ip: '192.168.1.40', iface: 'enp5s0', default_route: true }],
+  bind_addr: null,
+  advertised_ip: '192.168.1.40',
+  port: 47800,
+  public_host: null,
+  devices: [
+    { id: 'd1', name: 'Tablet Wohnzimmer', paired_at: '2026-12-19T19:00:00Z', last_seen: '2026-12-20T11:58:00Z', online: true },
+    { id: 'd2', name: 'Handy', paired_at: '2026-12-19T19:10:00Z', last_seen: '2026-12-19T23:40:00Z', online: false },
+  ],
+  pairing: null,
+};
+
+const news = [
+  { title: 'This Week in Star Citizen', summary: 'Ein Blick auf die Woche im Verse.', link: 'https://robertsspaceindustries.com/', category: 'Post', published: '2026-12-15', relative_time: '5d ago' },
+  { title: 'Roadmap Roundup', summary: 'Die Roadmap wurde aktualisiert.', link: 'https://robertsspaceindustries.com/', category: 'Post', published: '2026-12-10', relative_time: '10d ago' },
+  { title: 'Star Citizen Live: Gamedev', summary: 'Die Entwickler spielen und erklären.', link: 'https://robertsspaceindustries.com/', category: 'Video', published: '2026-12-08', relative_time: '12d ago' },
+];
+const lugNews = [
+  { title: 'Neuer LUG-Runner 11.16', summary: 'Behebt Audio-Aussetzer unter PipeWire.', link: 'https://wiki.starcitizen-lug.org/', category: 'Game-News', published: '2026-12-12', relative_time: '8d ago' },
+  { title: 'Shader-Cache nach 4.5 löschen', summary: 'Nach dem Patch hilft ein frischer Cache gegen Ruckler.', link: 'https://wiki.starcitizen-lug.org/', category: 'Game-News', published: '2026-11-30', relative_time: '20d ago' },
+];
+
+const installedRunners = [
+  { name: RUNNER, bin_path: '/home/pilot/.local/share/penguin-citizen/runners/' + RUNNER + '/bin', wine_executable: 'wine', system: false, origin: 'LUG' },
+  { name: 'lug-wine-tkg-staging-wayland-11.13-1', bin_path: '/runners/11.13/bin', wine_executable: 'wine', system: false, origin: 'LUG' },
+  { name: 'GE-Proton10-34', bin_path: '/steam/compatibilitytools.d/GE-Proton10-34/files/bin', wine_executable: 'wine', system: true, origin: 'Steam' },
+  { name: 'Proton-CachyOS Latest', bin_path: '/usr/share/steam/compatibilitytools.d/proton-cachyos/files/bin', wine_executable: 'wine', system: true, origin: 'CachyOS' },
+];
+
+export const fixtures = {
+  app_log: null,
+  is_screenshot_mode: false,
+  get_system_locale: 'de',
+  load_config: (_a, s) => clone(store(s)),
+  save_config: ({ config: c }) => { stored = clone(c); return null; },
+  switch_launch_profile: ({ id, force }, s) => {
+    const c = store(s);
+    if (!force && dirty(c)) throw 'DIRTY: working state differs from active profile';
+    const p = c.launch_profiles.find((x) => x.id === id);
+    if (!p) throw 'Profile not found';
+    c.active_launch_profile_id = id;
+    c.launch_working_state = clone(p.body);
+    return null;
+  },
+  update_launch_profile: ({ id }, s) => {
+    const c = store(s);
+    const p = c.launch_profiles.find((x) => x.id === id);
+    p.body = clone(c.launch_working_state);
+    p.updated_at = new Date().toISOString();
+    return null;
+  },
+  revert_launch_working_state: (_a, s) => {
+    const c = store(s);
+    c.launch_working_state = clone(c.launch_profiles.find((x) => x.id === c.active_launch_profile_id).body);
+    return null;
+  },
+  create_launch_profile: ({ name }, s) => {
+    const c = store(s);
+    const now = new Date().toISOString();
+    c.launch_profiles.push({ id: `p-${Date.now()}`, name, description: null, created_at: now, updated_at: now, body: clone(c.launch_working_state) });
+    return null;
+  },
+  rename_launch_profile: ({ id, newName }, s) => { store(s).launch_profiles.find((x) => x.id === id).name = newName; return null; },
+  update_profile_description: ({ id, description }, s) => { store(s).launch_profiles.find((x) => x.id === id).description = description; return null; },
+  duplicate_launch_profile: ({ id, newName }, s) => {
+    const c = store(s);
+    const src = c.launch_profiles.find((x) => x.id === id);
+    c.launch_profiles.push({ ...clone(src), id: `p-${Date.now()}`, name: newName });
+    return null;
+  },
+  delete_launch_profile: ({ id }, s) => {
+    const c = store(s);
+    if (id === c.active_launch_profile_id) throw 'Cannot delete the active profile';
+    c.launch_profiles = c.launch_profiles.filter((x) => x.id !== id);
+    return null;
+  },
+  set_fallback_runner: ({ runnerName }, s) => { store(s).fallback_runner = runnerName; return null; },
+  check_needs_setup: (_a, s) => ({ needs_setup: s === 'fresh', default_path: '/home/pilot/Games/star-citizen' }),
+  check_installation: (_a, s) => s === 'fresh'
+    ? { installed: false, has_runner: false, runner_name: null, install_path: '', launcher_exe_exists: false, message: 'Not installed' }
+    : { installed: true, has_runner: true, runner_name: RUNNER, install_path: '/home/pilot/Games/star-citizen', launcher_exe_exists: true, message: 'OK' },
+  is_game_running: (_a, s) => s === 'running',
+  detect_sc_versions: (_a, s) => (s === 'fresh' ? [] : versions),
+  scan_runners: { runners: installedRunners, runners_dir: '/home/pilot/.local/share/penguin-citizen/runners' },
+  detect_gpu_vendor: { vendor: 'amd', name: 'AMD Radeon RX 9070 XT (RADV GFX1201)' },
+  detect_vulkan_devices: ['AMD Radeon RX 9070 XT (RADV GFX1201)', 'llvmpipe (LLVM 19.1.7, 256 bits)'],
+  detect_monitors: [
+    { name: 'DP-1', resolution: '2560x1440', primary: true, scale: 1.0 },
+    { name: 'HDMI-A-1', resolution: '1920x1080', primary: false, scale: 1.0 },
+  ],
+  check_gamescope_installed: true,
+  check_gamemode_installed: true,
+  check_shader_cache_exists: (_a, s) => s !== 'problems',
+  get_localization_status: (_a, s) => ({
+    installed: true, language_code: 'de_de', language_name: 'Deutsch', source_label: 'Community (rjcncpt)',
+    installed_at: '2026-12-01T18:00:00Z', file_size: 2_400_000, cfg_language: 'german_(germany)', cfg_language_audio: 'english',
+    commit_sha: 'a1b2c3d', commit_date: '2026-11-30', source_repo: 'rjcncpt/StarCitizen-Deutsch-INI', repo_url: 'https://github.com/rjcncpt/StarCitizen-Deutsch-INI',
+    variant: null, blueprints: false, _scenario: s,
+  }),
+  check_localization_update: (_a, s) => ({ update_available: s === 'problems', local_commit_sha: 'a1b2c3d', remote_commit_sha: s === 'problems' ? 'f9e8d7c' : 'a1b2c3d', remote_commit_date: '2026-12-18' }),
+  get_available_languages: [{ code: 'de_de', name: 'Deutsch', source_label: 'Community (rjcncpt)' }],
+  get_shader_cache_info: [
+    { sc_version: 'LIVE', sc_cache_path: '/home/pilot/.../shaders/LIVE', sc_cache_size_bytes: 1_840_000_000, sc_cache_version: '4.5.0', dxvk_cache_path: '/home/pilot/.../StarCitizen.dxvk-cache', dxvk_cache_size_bytes: 92_000_000, dxvk_cache_modified: '2026-12-19T21:00:00Z', game_build_date: '2026-12-16', is_stale: false, recommendation: 'keep', recommendation_message: 'Cache passt zur Spielversion.' },
+    { sc_version: 'PTU', sc_cache_path: '/home/pilot/.../shaders/PTU', sc_cache_size_bytes: 620_000_000, sc_cache_version: '4.4.2', dxvk_cache_path: null, dxvk_cache_size_bytes: 0, dxvk_cache_modified: null, game_build_date: '2026-12-18', is_stale: true, recommendation: 'delete', recommendation_message: 'Cache ist älter als die Spielversion.' },
+  ],
+  fetch_rsi_news: { items: news, error: null },
+  fetch_lug_news: { items: lugNews, error: null },
+  fetch_server_status: (_a, s) => ({ components: [
+    { name: 'Platform', status: 'operational' },
+    { name: 'Persistent Universe', status: s === 'problems' ? 'degraded' : 'operational' },
+    { name: 'Arena Commander', status: 'operational' },
+  ], error: null }),
+  fetch_community_stats: { stats: { funds: '$1,041,812,330', funds_raw: 1041812330, fans: '6,702,118', fans_raw: 6702118, vehicles: '297', vehicles_raw: 297 }, error: null },
+  fetch_community_stats_history: [],
+  cockpit_get_state: (_a, s) => ({
+    setup_done: true, demo: false, profile_id: 'p-default', profile_name: 'Default Wayland',
+    enabled: true, actions_enabled: true, game_running: s === 'running', pending_restart: false,
+    telemetry: s === 'running' ? 'connected' : 'waiting', deck,
+  }),
+  cockpit_set_profile_enabled: null,
+  deck_get_state: deck,
+  deck_firewall_status: { active: false, tool: 'ufw', port_open: true },
+  load_active_profiles: { LIVE: 'Default', PTU: 'Default' },
+  get_webkit_workaround_status: { active: false, reason: null, gpu_vendor: 'amd' },
+};

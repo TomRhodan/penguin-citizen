@@ -12,6 +12,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock --port 5174",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "tauri": "tauri",

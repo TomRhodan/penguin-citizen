@@ -361,8 +361,8 @@
   flex-shrink: 0;
   padding: 4px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(234, 179, 8, 0.4);
-  background: rgba(234, 179, 8, 0.1);
+  border: 1px solid rgb(var(--attention-rgb) / 0.4);
+  background: rgb(var(--attention-rgb) / 0.1);
   color: var(--warning);
   font-size: 0.786rem;
   font-weight: 600;
@@ -374,7 +374,7 @@
 }
 
 .btn-fix:not(:disabled):hover {
-  background: rgba(234, 179, 8, 0.2);
+  background: rgb(var(--attention-rgb) / 0.2);
   border-color: var(--warning);
 }
 
@@ -384,8 +384,8 @@
 }
 
 .btn-fix.fixed {
-  border-color: rgba(34, 197, 94, 0.4);
-  background: rgba(34, 197, 94, 0.1);
+  border-color: rgb(var(--ok-rgb) / 0.4);
+  background: rgb(var(--ok-rgb) / 0.1);
   color: var(--success);
 }
 
@@ -400,20 +400,20 @@
 }
 
 .summary-pass {
-  background: rgba(34, 197, 94, 0.08);
-  border-color: rgba(34, 197, 94, 0.25);
+  background: rgb(var(--ok-rgb) / 0.08);
+  border-color: rgb(var(--ok-rgb) / 0.25);
   color: var(--success);
 }
 
 .summary-warn {
-  background: rgba(234, 179, 8, 0.08);
-  border-color: rgba(234, 179, 8, 0.25);
+  background: rgb(var(--attention-rgb) / 0.08);
+  border-color: rgb(var(--attention-rgb) / 0.25);
   color: var(--warning);
 }
 
 .summary-fail {
-  background: rgba(239, 68, 68, 0.08);
-  border-color: rgba(239, 68, 68, 0.25);
+  background: rgb(var(--fault-rgb) / 0.08);
+  border-color: rgb(var(--fault-rgb) / 0.25);
   color: var(--danger);
 }
 
@@ -663,9 +663,9 @@
   font-weight: 600;
   color: var(--success);
   padding: 3px 10px;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  border: 1px solid rgb(var(--ok-rgb) / 0.3);
   border-radius: var(--radius-sm);
-  background: rgba(34, 197, 94, 0.08);
+  background: rgb(var(--ok-rgb) / 0.08);
   flex-shrink: 0;
 }
 
@@ -676,23 +676,7 @@
 }
 
 /* Small Button */
-.btn-sm {
-  padding: 4px 12px;
-  font-size: 0.786rem;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  transition: all var(--transition-fast);
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-secondary);
-}
 
-.btn-sm:hover {
-  border-color: var(--border-hover);
-  color: var(--text-primary);
-}
 
 .btn-install {
   padding: 4px 12px;
@@ -702,14 +686,14 @@
   cursor: pointer;
   font-family: var(--font-sans);
   transition: all var(--transition-fast);
-  border: 1px solid rgba(6, 182, 212, 0.4);
-  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgb(var(--brass-rgb) / 0.4);
+  background: rgb(var(--brass-rgb) / 0.08);
   color: var(--accent);
   flex-shrink: 0;
 }
 
 .btn-install:hover {
-  background: rgba(6, 182, 212, 0.15);
+  background: rgb(var(--brass-rgb) / 0.15);
   border-color: var(--accent);
 }
 
@@ -717,9 +701,9 @@
 .runner-install-overlay {
   margin-top: 12px;
   padding: 14px;
-  border: 1px solid rgba(6, 182, 212, 0.3);
+  border: 1px solid rgb(var(--brass-rgb) / 0.3);
   border-radius: var(--radius);
-  background: rgba(6, 182, 212, 0.04);
+  background: rgb(var(--brass-rgb) / 0.04);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -768,9 +752,9 @@
   color: var(--warning);
   padding: 4px 8px;
   margin-bottom: 6px;
-  background: rgba(234, 179, 8, 0.06);
+  background: rgb(var(--attention-rgb) / 0.06);
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(234, 179, 8, 0.2);
+  border: 1px solid rgb(var(--attention-rgb) / 0.2);
 }
 
 /* glibc incompatibility notice above the download list. Shares the fetch-error
@@ -781,9 +765,9 @@
   color: var(--warning);
   padding: 6px 8px;
   margin-bottom: 6px;
-  background: rgba(234, 179, 8, 0.06);
+  background: rgb(var(--attention-rgb) / 0.06);
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(234, 179, 8, 0.2);
+  border: 1px solid rgb(var(--attention-rgb) / 0.2);
   line-height: 1.4;
 }
 
@@ -961,7 +945,7 @@
 
 .install-phase.active {
   color: var(--accent);
-  background: rgba(6, 182, 212, 0.04);
+  background: rgb(var(--brass-rgb) / 0.04);
   font-weight: 500;
 }
 
@@ -1054,8 +1038,8 @@
   font-size: var(--font-xs);
   font-weight: 500;
   margin-bottom: 12px;
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgb(var(--fault-rgb) / 0.08);
+  border: 1px solid rgb(var(--fault-rgb) / 0.25);
   color: var(--danger);
   font-family: var(--font-mono);
   flex-shrink: 0;

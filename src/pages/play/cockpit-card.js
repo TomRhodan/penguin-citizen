@@ -25,7 +25,7 @@
  * State comes from `cockpit_get_state` and is kept live by `cockpit-state`,
  * `telemetry-status`, `deck-server` and `deck-devices`.
  *
- * @module pages/launch/cockpit-card
+ * @module pages/play/cockpit-card
  */
 
 import { invoke } from '@tauri-apps/api/core';
@@ -40,18 +40,21 @@ function cardHtml() {
   return `
     <div class="card cockpit-card">
       <div class="cockpit-card__head">
-        <h3>${t('cockpit:card.title')}</h3>
-        <label class="toggle-option cockpit-card__switch">
+        <div>
+          <h3>${t('cockpit:card.title')}</h3>
+          <p class="cockpit-card__status" id="cockpit-card-status" role="status" aria-live="polite">…</p>
+        </div>
+        <label class="switch cockpit-card__switch">
           <input type="checkbox" id="cockpit-card-switch" disabled>
+          <span class="switch-track"></span>
           <span>${t('cockpit:card.switch')}</span>
         </label>
       </div>
-      <p class="cockpit-card__status" id="cockpit-card-status" role="status" aria-live="polite">…</p>
       <p class="cockpit-card__error" id="cockpit-card-error" role="alert" hidden></p>
       <div class="cockpit-card__buttons">
-        <button class="btn btn-primary" id="cockpit-card-setup" hidden>${t('cockpit:button.setup')}</button>
-        <button class="btn btn-secondary" id="cockpit-card-window">${t('cockpit:button.window')}</button>
-        <a href="#" class="cockpit-link" id="cockpit-card-manage">${t('cockpit:card.button.manage')}</a>
+        <button class="btn btn-secondary btn-sm" id="cockpit-card-setup" hidden>${t('cockpit:button.setup')}</button>
+        <button class="btn btn-ghost btn-sm" id="cockpit-card-window">${t('cockpit:button.window')}</button>
+        <a href="#" class="link-go" id="cockpit-card-manage">${t('cockpit:card.button.manage')}</a>
       </div>
     </div>
   `;
