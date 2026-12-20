@@ -77,12 +77,12 @@ function generateDefaultName(base, existingNames) {
  *        Called after a successful save. The caller decides what to do
  *        with the action — typically refresh the dashboard ('done') or
  *        navigate to the launch page ('customize').
- * @param {string} [options.defaultName='My Setup'] Pre-filled profile name.
+ * @param {string} [options.defaultName] Pre-filled profile name (translated "My Setup" by default).
  * @returns {Promise<void>} Resolves when the modal closes (any reason).
  */
 export function showProfileWizard({
   onComplete = () => {},
-  defaultName = 'My Setup',
+  defaultName = t('launchProfiles:wizard.defaultName'),
 } = {}) {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');

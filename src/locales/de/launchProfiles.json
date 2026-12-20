@@ -1,14 +1,15 @@
 {
-  "wizard.title": "Profil-Schnellstart",
+  "wizard.title": "Startprofil-Schnellstart",
   "wizard.subtitle": "Star Citizen in etwa 30 Sekunden startbereit machen.",
   "wizard.loading": "Wird geladen…",
   "wizard.runnerLabel": "Wine-Runner",
   "wizard.runnerRecommendedHint": "am verlässlichsten für Star Citizen",
-  "wizard.profileNameLabel": "Profilname",
+  "wizard.profileNameLabel": "Name des Startprofils",
   "wizard.cancel": "Abbrechen",
   "wizard.saveAndDone": "Speichern & Fertig",
   "wizard.customize": "Anpassen",
   "wizard.noRunners": "Du hast noch keinen Wine-Runner installiert. Installiere einen und komme zurück, um dein Profil einzurichten.",
   "wizard.installRecommended": "Wine-Runner installieren",
-  "wizard.errors.create": "Profil konnte nicht erstellt werden: "
+  "wizard.errors.create": "Profil konnte nicht erstellt werden: ",
+  "wizard.defaultName": "Mein Setup"
 }
