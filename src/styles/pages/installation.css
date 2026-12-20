@@ -1058,3 +1058,12 @@
   min-height: 60px;
 }
 
+
+/* ── Redesign: setup steps read as ruled lists, not tiles ── */
+.wizard-content.ruled .check-item {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: var(--s3) 0;
+}

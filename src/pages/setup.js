@@ -158,7 +158,7 @@ function renderDirectoryStep(container, { onComplete }) {
               <input type="text" class="input" id="setup-path-input"
                      value="${escapeHtml(defaultPath)}"
                      placeholder="${t('setup:label.placeholder')}" />
-              <button class="btn btn-secondary" id="setup-btn-browse">Browse</button>
+              <button class="btn btn-secondary" id="setup-btn-browse">${t('setup:button.browse')}</button>
             </div>
             <div id="setup-path-validation" class="path-validation-msg"></div>
           </div>

@@ -252,7 +252,7 @@ function renderCurrentStep(container) {
     </div>
     <div class="wizard">
       ${renderWizardSteps()}
-      <div class="wizard-content card" id="wizard-body"></div>
+      <div class="wizard-content card ruled" id="wizard-body"></div>
     </div>
   `;
 

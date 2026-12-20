@@ -1,20 +1,17 @@
 {
-  "title": "Installation",
-  "subtitle": "Set up Star Citizen on your system",
-
+  "title": "Setup",
+  "subtitle": "Set up Star Citizen on your system: system check, Wine environment, RSI Launcher.",
   "step.systemCheck": "System Check",
   "step.systemCheckTooltip": "Verify hardware and kernel requirements",
   "step.configuration": "Configuration",
   "step.configurationTooltip": "Set install path, runner, and performance options",
   "step.installation": "Installation",
   "step.installationTooltip": "Install Wine prefix and RSI Launcher",
-
   "section.systemCheck": "System Compatibility Check",
   "section.configuration": "Configuration",
   "section.installDir": "Install Directory",
   "section.wineRunner": "Wine Runner",
   "section.perfOptions": "Performance Options",
-
   "check.memory.name": "Memory",
   "check.memory.tooltip": "Star Citizen requires at least 16 GiB RAM; 48 GiB of RAM + swap plus a matching zram size is recommended",
   "check.avx.name": "AVX Support",
@@ -29,10 +26,8 @@
   "check.joystick.tooltip": "udev rules for hidraw access - without them Star Citizen cannot see HOTAS devices",
   "check.diskspace.name": "Disk Space",
   "check.diskspace.tooltip": "At least 100 GB free space recommended",
-
   "check.status.waiting": "Waiting...",
   "check.status.checking": "Checking...",
-
   "button.runCheck": "Run System Check",
   "button.rerunCheck": "Re-run Check",
   "button.nextStep": "Next Step",
@@ -44,7 +39,6 @@
   "button.cancel": "Cancel",
   "button.retry": "Retry",
   "button.install": "Install",
-
   "status.fixing": "Fixing...",
   "status.fixed": "Fixed!",
   "status.failed": "Failed",
@@ -61,30 +55,25 @@
   "status.loading": "Loading...",
   "status.scanningRunners": "Scanning for runners...",
   "status.fetchingRunners": "Fetching available runners...",
-
   "summary.allPassed": "All checks passed - your system is ready!",
   "summary.passedWithWarnings": "Checks passed with warnings - Star Citizen should work, but performance may be affected.",
   "summary.failed": "{{count}} check(s) failed - please resolve before continuing.",
-
   "fix.mapcount.desc": "This will set vm.max_map_count=1048576 system-wide (requires root via pkexec).",
   "fix.filelimit.desc": "This will increase the system file descriptor limit (requires root via pkexec).",
   "fix.joystick.desc": "This creates udev rules in /etc/udev/rules.d/ so Wine can read HOTAS devices through hidraw (requires root via pkexec). Unplug and replug your devices afterwards.",
   "fix.default.desc": "This will modify system settings (requires root).",
   "fix.confirmTitle": "Apply System Fix?",
-
   "label.installPath": "Install directory path",
   "label.installPathPlaceholder": "~/Games/star-citizen",
   "label.selectRunner": "-- Select a runner --",
   "label.waylandMonitor": "Wayland Monitor",
   "label.monitorPlaceholder": "e.g. DP-1, HDMI-A-1, eDP-1",
   "label.detecting": "Detecting...",
-
   "label.installPathSummary": "Install Path",
   "label.wineRunnerSummary": "Wine Runner",
   "label.performanceSummary": "Performance",
   "label.primaryMonitorSummary": "Primary Monitor",
   "label.performanceNone": "None",
-
   "tooltip.esync": "Eventfd-based synchronization - reduces CPU overhead in Wine",
   "tooltip.fsync": "Futex-based synchronization - faster than ESync on supported kernels",
   "tooltip.dxvkAsync": "Asynchronous shader compilation - reduces stutter",
@@ -94,7 +83,6 @@
   "tooltip.fsr": "AMD FidelityFX Super Resolution 4 upscaling",
   "tooltip.mangohud": "On-screen performance overlay (FPS, CPU, GPU, RAM)",
   "tooltip.dxvkHud": "DXVK-specific overlay showing draw calls and compiler activity",
-
   "label.esync": "ESync",
   "label.fsync": "FSync",
   "label.dxvkAsync": "DXVK Async",
@@ -103,18 +91,15 @@
   "label.fsr": "FSR",
   "label.mangohud": "MangoHUD",
   "label.dxvkHud": "DXVK HUD",
-
   "perfGroup.performance": "Performance",
   "perfGroup.display": "Display",
   "perfGroup.overlays": "Overlays",
-
   "runner.downloadMore": "Download more runners...",
   "runner.hideDownload": "Hide download panel",
   "runner.setPathFirst": "Set an install path first to scan for runners.",
   "runner.noRunnersAvailable": "No runners available from this source.",
   "runner.installedBadge": "Installed",
   "runner.selectDialog": "Select Install Directory",
-
   "phase.prepare": "Prepare environment",
   "phase.winetricks": "Install Wine components",
   "phase.dxvk": "Install DXVK",
@@ -126,9 +111,7 @@
   "phase.repairRename": "Backing up current installation",
   "phase.repairReinstall": "Reinstalling (fresh)",
   "phase.repairMove": "Restoring game data",
-
   "desc.installHint": "This will create a Wine prefix, install required components (winetricks, DXVK, PowerShell), download and install the RSI Launcher.",
-
   "error.noRunner": "No runner selected. Please go back and select a Wine runner first.",
   "error.pleaseEnterPath": "Please enter an install path"
 }

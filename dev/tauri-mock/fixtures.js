@@ -216,6 +216,7 @@ export const fixtures = {
   check_repair_backup: (_a, s) => (s === 'problems' ? { path: '/home/pilot/Games/star-citizen_repair_backup_20261219', size_bytes: 3_400_000_000 } : null),
   delete_repair_backup: null,
 
+  validate_install_path: { valid: true, writable: true, free_space_gb: 412, space_sufficient: true, message: 'Pfad ist gültig. 412 GB frei.' },
   // ── Wine & DXVK page ──
   load_runner_cache: { runners: [], cached_at: 0 },
   save_runner_cache: null,

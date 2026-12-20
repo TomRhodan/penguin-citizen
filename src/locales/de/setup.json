@@ -1,33 +1,26 @@
 {
   "title": "Willkommen bei Penguin Citizen",
   "subtitle": "Linux-Launcher für Star Citizen",
-
   "desc.intro": "Penguin Citizen ist eine Community-Oberfläche für das Star Citizen Linux-Ökosystem. Diese App wurde mit KI-Unterstützung entwickelt und wäre ohne die folgenden Projekte nicht möglich:",
   "desc.interfaceOnly": "Penguin Citizen bietet nur eine grafische Oberfläche für diese Werkzeuge. Die eigentliche Magie passiert in den oben genannten Projekten.",
   "desc.chooseDir": "Wähle, wo Star Citizen installiert werden soll. Dieses Verzeichnis enthält den Wine-Prefix, Runner und Spieldateien. Du brauchst mindestens <strong>100 GB</strong> freien Speicherplatz.",
-
   "project.lugWiki": "LUG Wiki",
   "project.lugWikiDesc": "Die zentrale Ressource für Star Citizen auf Linux",
   "project.lugHelper": "LUG Helper",
   "project.lugHelperDesc": "Installationsskripte und Automatisierung",
   "project.scLauncher": "SC Launcher Konfigurator",
   "project.scLauncherDesc": "Wine- und Gaming-Konfiguration",
-
   "label.installDir": "Installationsverzeichnis",
   "label.placeholder": "~/Games/star-citizen",
   "label.selectDialog": "Installationsverzeichnis auswählen",
-
   "button.continue": "Weiter",
   "button.back": "Zurück",
-
   "status.checking": "Wird geprüft...",
   "status.creating": "Wird erstellt...",
   "status.saving": "Wird gespeichert...",
   "status.validating": "Wird validiert...",
   "status.validationFailed": "Validierung fehlgeschlagen",
-
   "error.enterPath": "Bitte gib einen Installationspfad ein",
-
   "modal.existingTitle": "Bestehende Installation erkannt",
   "modal.existingDesc": "Eine RSI Launcher Installation wurde im ausgewählten Pfad gefunden. Du kannst wählen:",
   "modal.path": "Pfad:",
@@ -38,5 +31,6 @@
   "modal.reinstallDesc": "Vollständige Neuinstallation inklusive Download und Installation des RSI Launchers.",
   "modal.cancel": "Abbrechen",
   "modal.continue": "Weiter",
-  "hint.validateFirst": "Bitte prüfe zuerst den Pfad"
+  "hint.validateFirst": "Bitte prüfe zuerst den Pfad",
+  "button.browse": "Durchsuchen"
 }
