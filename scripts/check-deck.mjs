@@ -338,6 +338,7 @@ assert.equal(q({ ...trav, qt_eta: { value: 5, text: '' } }).eta, '0:05');
 assert.equal(q({ qt_state: { state: 'WARPING', text: 'WARPING' } }).mode, 'rest');
 assert.equal(q({ qt_state: { state: 'WARPING', text: 'WARPING' } }).stateWord, 'WARPING');
 assert.equal(q({}).mode, 'nodata');
+assert.equal(q({}).stateWord, 'T(deck.ui.nodata)');
 qv = q(trav);
 assert.deepEqual([qv.mode, qv.eta, qv.distance, qv.destination], ['traveling', null, null, null]);
 qv = q({ qt_state: { state: 'ALIGNING', text: 'ALIGNING' }, qt_spool: { value: 40, text: '40 %' } });

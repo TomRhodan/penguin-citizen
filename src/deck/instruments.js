@@ -155,16 +155,15 @@ export function instrumentView(block, env) {
     case 'quantum': {
       const state = fv?.state ?? null;
       const none = { destination: null, eta: null, distance: null, spool: null, calib: null };
-      if (state == null) return { mode: 'nodata', stateWord: '', ...none };
-      const known = Object.hasOwn(QT_MODES, state);
-      const has = (id) => (env.values[id]?.text ?? '') !== '' || env.values[id]?.value != null;
+      if (state == null) return { mode: 'nodata', stateWord: env.t('deck.ui.nodata'), ...none };
+      const known = Object.prototype.hasOwnProperty.call(QT_MODES, state);
       const dest = env.values.qt_dest;
       return {
         mode: known ? QT_MODES[state] : 'rest',
         stateWord: known ? env.t(`deck.qt.${state.toLowerCase()}`) : fv.text,
         destination: dest && dest.text ? dest.text : null,
         eta: formatEta(env.values.qt_eta?.value),
-        distance: has('qt_dist') && env.values.qt_dist.value != null ? env.values.qt_dist.text : null,
+        distance: env.values.qt_dist?.value != null ? env.values.qt_dist.text : null,
         spool: ratioOf('qt_spool', env),
         calib: ratioOf('qt_calib', env),
       };
