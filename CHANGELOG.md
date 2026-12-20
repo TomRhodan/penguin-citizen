@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Einstellungskarte „Tablet & Handy“** — Kopplung per QR-Code oder Code, Geraeteliste mit Entkoppeln, Hilfe zur Firewall und optionales HTTPS ueber einen eigenen Reverse-Proxy mit Verbindungstest.
 - **Schalter fuer Spielaktionen** — Schreibt beim Spielstart die noetige Zeile in die `USER.cfg` (`server.game.telemetry.trigger.actions.enabled`); ausgeschaltet steht dort `0`.
 - **Demo-Modus fuer Entwickler** — `PENGUIN_DECK_DEMO=1` mit dem Cargo-Feature `deck-demo` liefert simulierte Werte, ohne Spiel.
+- **Ein Schalter pro Startprofil** — Auf der Starten-Seite steuert die Karte „Tablet & Cockpit“ mit dem Schalter „Fuer dieses Profil an“ Spiel-Telemetrie, Aktionen und den Tablet-Server gemeinsam. Der Schalter speichert sofort fuer das aktive Profil und gehoert nicht zum „Profil aktualisieren“-Arbeitsstand. Ein Profilwechsel uebernimmt den Zustand des neuen Profils; laufende Tablet-Verbindungen bleiben dabei bestehen, wenn sich der Wert nicht aendert.
+- **Einrichtungsassistent „Tablet & Cockpit einrichten“** — Vier Schritte: Pruefungen, Passphrase (behalten, uebernehmen oder neu erzeugen), Schreiben von `attributes.xml` und `USER.cfg` pro Kanal (mit Backup vor der Aenderung) und Kopplung. Solange die Einrichtung nicht abgeschlossen ist, oeffnet der Schalter den Assistenten statt etwas zu aktivieren.
+- **Einstellungen mit den Tabs „App“ und „Cockpit“** — Das Cockpit hat einen eigenen Tab mit direktem Link zur Geraeteverwaltung („Geraete verwalten →“).
+- **Spieleinstellungen schreibt die App selbst** — Beim Spielstart werden die Telemetrie-Einstellungen pro Kanal geschrieben (nur die Attribute `GameTelemetryEnabled`, `GameTelemetryPassphrase`, `GameTelemetryTriggerActions`; fehlende `attributes.xml` werden nie angelegt). Ausgeschaltet wird wirklich ausgeschaltet (`server.game.telemetry.enabled = 0`), aber nur fuer Nutzer, die die Einrichtung abgeschlossen haben. Waehrend das Spiel laeuft, wird nichts geschrieben und die Passphrase nicht rotiert.
+
+### Changed
+- Passphrase, Profilschalter und Einrichtungsstatus liegen jetzt in `deck.json` statt in `config.json`; die alten Werte werden einmalig uebernommen. Entfernt wurden die Befehle `telemetry_get_state`, `telemetry_set_enabled` und `deck_set_enabled`; neu sind `cockpit_get_state`, `cockpit_set_profile_enabled`, `cockpit_wizard_check` und `cockpit_wizard_apply` (Event `cockpit-state`).
+
+### Fixed
+- **Telemetrie-Einstellungen gehen bei aelteren Versionen nicht mehr verloren** — Aeltere App-Versionen schrieben `config.json` ohne die Telemetrie-Felder neu und loeschten dabei die Passphrase. Sie liegt jetzt in `deck.json`, das aeltere Versionen nicht anfassen.
 
 ## [0.5.16] - 2026-11-15
 
