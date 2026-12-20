@@ -1248,9 +1248,14 @@ footer {
   box-shadow: 0 20px 60px rgba(59, 130, 246, 0.15);
 }
 
+.cockpit-tablet-link {
+  display: block;
+  border-radius: 20px;
+}
+
 .cockpit-phone {
   position: absolute;
-  left: -1rem;
+  right: -1rem;
   bottom: 0;
   width: 24%;
   max-width: 180px;
@@ -1294,7 +1299,7 @@ footer {
 
   .cockpit-phone {
     position: relative;
-    left: auto;
+    right: auto;
     bottom: auto;
     width: 42%;
     margin: -3.5rem 0 0 0.75rem;
