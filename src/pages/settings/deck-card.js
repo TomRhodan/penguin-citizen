@@ -229,10 +229,7 @@ export function renderDeckCard(container) {
     el.statusLan.hidden = true;
     el.status.dataset.state = '';
     if (!state) return;
-    if (!state.enabled) {
-      el.status.textContent = t(k('status.off'));
-      el.status.dataset.state = 'off';
-    } else if (state.running?.ok) {
+    if (state.running?.ok) {
       const online = devices.filter((d) => d.online).length;
       el.status.textContent = t(k('status.running'), { url: state.url, count: online });
       el.status.dataset.state = 'ok';
@@ -240,15 +237,19 @@ export function renderDeckCard(container) {
         el.statusLan.textContent = t(k('status.lanToo'), { url: state.lan_url });
         el.statusLan.hidden = false;
       }
-    } else {
-      el.status.textContent = t(k('status.failed'), { error: deckErrorText(state.running?.error) });
+    } else if (state.running?.error) {
+      el.status.textContent = t(k('status.failed'), { error: deckErrorText(state.running.error) });
       el.status.dataset.state = 'error';
       el.retry.hidden = false;
+    } else {
+      // Stopped without an error: the active profile's Cockpit switch is off.
+      el.status.textContent = t(k('status.off'));
+      el.status.dataset.state = 'off';
     }
   }
 
   function renderPairButton() {
-    const ready = Boolean(state?.enabled && state?.running?.ok);
+    const ready = Boolean(state?.running?.ok);
     el.pair.disabled = !ready;
     el.pairHint.hidden = ready || !state;
     if (!ready && pairing.isOpen()) pairing.close(true);
@@ -327,7 +328,7 @@ export function renderDeckCard(container) {
     el.proxyValues.hidden = !hasHost;
     el.proxyFwdHost.textContent = state.advertised_ip ?? '–';
     el.proxyFwdPort.textContent = String(state.port);
-    el.proxyTest.disabled = !(hasHost && state.enabled && state.running?.ok);
+    el.proxyTest.disabled = !(hasHost && state.running?.ok);
     el.proxyTest.title = el.proxyTest.disabled ? t(k('proxy.testNeedsServer')) : '';
   }
 
@@ -368,7 +369,7 @@ export function renderDeckCard(container) {
   // Firewall
 
   async function refreshFirewall() {
-    if (!state?.enabled) {
+    if (!state?.running?.ok) {
       el.firewall.hidden = true;
       return;
     }
@@ -380,7 +381,7 @@ export function renderDeckCard(container) {
       return;
     }
     if (!alive) return;
-    if (!state?.enabled || (fw.state !== 'blocked' && fw.state !== 'unknown')) {
+    if (!state?.running?.ok || (fw.state !== 'blocked' && fw.state !== 'unknown')) {
       el.firewall.hidden = true;
       return;
     }

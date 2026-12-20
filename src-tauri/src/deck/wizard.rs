@@ -4,6 +4,8 @@
 //! `cockpit_wizard_check` never writes. `cockpit_wizard_apply` refuses while
 //! Star Citizen runs and never logs the passphrase.
 
+use std::path::Path;
+
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
@@ -12,6 +14,7 @@ use super::commands::{code, DeckManager};
 use super::settings::DeckSettings;
 use crate::config;
 use crate::sc_config::profiles::backup_profile;
+use crate::sc_config::{backup_version_dir, sc_base_dir};
 use crate::telemetry::commands::demo_active;
 use crate::telemetry::game_settings::{
     adopt_passphrase, apply_to_channel, attributes_path, channel_passphrases, disagreeing_channels, ChannelWrite,
@@ -87,6 +90,43 @@ fn choose_passphrase(
 
 fn fresh_passphrase() -> String {
     uuid::Uuid::new_v4().simple().to_string()
+}
+
+/// Whether a profile backup really holds `attributes.xml` when the channel has
+/// one: `backup_profile` only warns when a copy fails and still returns `Ok`.
+fn backup_complete(files: &[String], attributes_exists: bool) -> Result<(), String> {
+    if attributes_exists && !files.iter().any(|f| f == "attributes.xml") {
+        Err("attributes.xml was not copied into the backup".to_string())
+    } else {
+        Ok(())
+    }
+}
+
+/// Copies the channel's `USER.cfg` (if any) into the backup folder as
+/// `USER.cfg`. A missing file is fine; a failing copy is a backup failure.
+fn backup_user_cfg(src: &Path, backup_dir: &Path) -> Result<(), String> {
+    if !src.is_file() {
+        return Ok(());
+    }
+    std::fs::copy(src, backup_dir.join("USER.cfg"))
+        .map(|_| ())
+        .map_err(|e| format!("USER.cfg not copied into the backup: {e}"))
+}
+
+/// Backup of one channel before the wizard writes it: the profile backup
+/// (`attributes.xml` must be in it) plus `USER.cfg`. Returns the backup id.
+async fn backup_channel(install: &str, channel: &str) -> Result<String, String> {
+    let info = backup_profile(
+        install.to_string(),
+        channel.to_string(),
+        Some("pre-cockpit".into()),
+        Some("Vor Tablet-Einrichtung".into()),
+    )
+    .await?;
+    backup_complete(&info.files, true)?;
+    let dir = backup_version_dir(channel)?.join(&info.id);
+    backup_user_cfg(&sc_base_dir(install, channel)?.join("USER.cfg"), &dir)?;
+    Ok(info.id)
 }
 
 /// One channel's report. `backup` is `Ok(None)` for a channel without
@@ -194,14 +234,7 @@ pub async fn cockpit_wizard_apply(app: AppHandle, rotate: bool, actions: bool) -
     for channel in &channels {
         let has_attributes = attributes_path(&install, channel).map(|p| p.is_file()).unwrap_or(false);
         let backup = if has_attributes {
-            backup_profile(
-                install.clone(),
-                channel.clone(),
-                Some("pre-cockpit".into()),
-                Some("Vor Tablet-Einrichtung".into()),
-            )
-            .await
-            .map(|b| Some(b.id))
+            backup_channel(&install, channel).await.map(Some)
         } else {
             Ok(None)
         };
@@ -324,6 +357,43 @@ mod tests {
         assert_eq!(s.passphrase.as_deref(), Some("pw"));
         assert!(s.actions_enabled && s.setup_done);
         assert_eq!(s.profiles.get("p1"), Some(&true));
+    }
+
+    fn files(v: &[&str]) -> Vec<String> {
+        v.iter().map(|f| f.to_string()).collect()
+    }
+
+    #[test]
+    fn backup_without_attributes_copy_is_a_failure() {
+        // backup_profile only warns when copying attributes.xml fails
+        let err = backup_complete(&files(&["actionmaps.xml", "profile.xml"]), true).unwrap_err();
+        assert!(err.contains("attributes.xml"), "{err}");
+        assert_eq!(backup_complete(&files(&["actionmaps.xml", "attributes.xml"]), true), Ok(()));
+        // nothing to copy: nothing missing
+        assert_eq!(backup_complete(&[], false), Ok(()));
+    }
+
+    #[test]
+    fn user_cfg_is_copied_into_the_backup() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("USER.cfg");
+        let dir = tmp.path().join("backup");
+        std::fs::create_dir_all(&dir).unwrap();
+        // missing USER.cfg: nothing to back up
+        assert_eq!(backup_user_cfg(&src, &dir), Ok(()));
+        assert!(!dir.join("USER.cfg").exists());
+        std::fs::write(&src, "r.graphicsRenderer = 1\n").unwrap();
+        assert_eq!(backup_user_cfg(&src, &dir), Ok(()));
+        assert_eq!(std::fs::read_to_string(dir.join("USER.cfg")).unwrap(), "r.graphicsRenderer = 1\n");
+    }
+
+    #[test]
+    fn failed_user_cfg_copy_is_a_failure() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("USER.cfg");
+        std::fs::write(&src, "x = 1\n").unwrap();
+        let err = backup_user_cfg(&src, &tmp.path().join("no-such-dir")).unwrap_err();
+        assert!(err.contains("USER.cfg"), "{err}");
     }
 
     #[test]

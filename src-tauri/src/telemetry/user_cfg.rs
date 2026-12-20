@@ -91,16 +91,19 @@ pub(crate) fn list_channels(install_path: &str) -> Vec<String> {
     names
 }
 
-/// Reads `USER.cfg` of a channel (missing = empty), applies `transform` and
-/// writes it back only when the content changed.
+/// Reads `USER.cfg` of a channel, applies `transform` and writes it back only
+/// when the content changed. A missing file counts as empty when `create` is
+/// set; otherwise it is left missing (nothing written, `Ok`).
 pub(crate) fn write_user_cfg(
     install_path: &str,
     channel: &str,
+    create: bool,
     transform: impl Fn(&str) -> String,
 ) -> Result<(), String> {
     let cfg_path = sc_base_dir(install_path, channel)?.join("USER.cfg");
     let existing = match fs::read_to_string(&cfg_path) {
         Ok(c) => c,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && !create => return Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(format!("read {}: {e}", cfg_path.display())),
     };

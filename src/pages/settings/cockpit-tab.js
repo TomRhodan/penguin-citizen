@@ -102,11 +102,12 @@ export function renderCockpitTab(container, _params = {}) {
   function applyState(s) {
     if (!alive || !s) return;
     // textContent: the profile name is user data.
-    el.profile.textContent = s.setup_done
+    const usable = s.setup_done || s.demo;
+    el.profile.textContent = usable
       ? t(s.enabled ? 'cockpit:profile.on' : 'cockpit:profile.off', { name: s.profile_name, interpolation: { escapeValue: false } })
       : t('cockpit:profile.notSetUp');
-    el.link.hidden = !s.setup_done;
-    el.pending.hidden = !(s.setup_done && s.pending_restart);
+    el.link.hidden = !usable;
+    el.pending.hidden = !(usable && s.pending_restart);
     setTelemetry(s.telemetry);
   }
 

@@ -84,12 +84,17 @@ export function renderCockpitCard(container) {
   let eventSeen = false;
   let busy = false;
 
+  /** The switch works after setup, and in demo mode also without it. */
+  function switchUsable(s) {
+    return !!(s && (s.setup_done || s.demo));
+  }
+
   /** Status line text (textContent for the dynamic parts; error text is localized, not HTML). */
   function renderStatus() {
     el.status.replaceChildren();
     el.status.dataset.state = '';
     if (!state) return;
-    if (!state.setup_done) {
+    if (!switchUsable(state)) {
       el.status.textContent = t('cockpit:card.status.notSetUp');
       return;
     }
@@ -129,9 +134,11 @@ export function renderCockpitCard(container) {
   function applyState(s) {
     if (!alive || !s) return;
     state = s;
-    el.toggle.checked = !!(s.setup_done && s.enabled);
-    el.toggle.disabled = busy || !s.setup_done;
+    el.toggle.checked = switchUsable(s) && !!s.enabled;
+    el.toggle.disabled = busy || !switchUsable(s);
     el.setup.hidden = !!s.setup_done;
+    // A good state replaces an earlier load/switch error.
+    showError('');
     renderStatus();
   }
 
@@ -170,7 +177,7 @@ export function renderCockpitCard(container) {
       busy = false;
       if (!alive) return;
       el.toggle.checked = !wanted;
-      el.toggle.disabled = !state?.setup_done;
+      el.toggle.disabled = !switchUsable(state);
       if (String(e) === 'setup_required') {
         openWizard();
       } else {

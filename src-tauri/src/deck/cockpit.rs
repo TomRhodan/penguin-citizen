@@ -37,6 +37,8 @@ type Applied = (bool, Option<String>);
 #[derive(Serialize, Clone)]
 pub struct CockpitState {
     pub setup_done: bool,
+    /// Demo mode (`deck-demo` + `PENGUIN_DECK_DEMO=1`): the switch works without setup.
+    pub demo: bool,
     pub profile_id: String,
     pub profile_name: String,
     /// The switch of the active profile.
@@ -67,8 +69,8 @@ fn needs_apply(last: &Option<Applied>, now: &Applied, server_ok: bool) -> bool {
 
 /// What the launch hook writes into the game files for the active profile.
 /// `None` leaves them alone: never set up (off), or on without a passphrase.
-fn launch_action<'a>(settings: &'a DeckSettings, active_id: &str) -> Option<GameTelemetry<'a>> {
-    if profile_switch::effective(settings, active_id) {
+fn launch_action<'a>(settings: &'a DeckSettings, active_id: &str, demo: bool) -> Option<GameTelemetry<'a>> {
+    if profile_switch::effective(settings, active_id, demo) {
         match settings.passphrase.as_deref() {
             Some(passphrase) => Some(GameTelemetry::On {
                 passphrase,
@@ -91,6 +93,15 @@ fn launch_action<'a>(settings: &'a DeckSettings, active_id: &str) -> Option<Game
 fn enable_allowed(settings: &DeckSettings, enabled: bool) -> Result<(), &'static str> {
     if enabled && !settings.setup_done {
         Err("setup_required")
+    } else {
+        Ok(())
+    }
+}
+
+/// The switch is stored per profile: without an active profile there is nowhere to store it.
+fn require_profile(profile_id: &str) -> Result<(), &'static str> {
+    if profile_id.is_empty() {
+        Err("no_profile")
     } else {
         Ok(())
     }
@@ -126,8 +137,9 @@ fn launch_note_lines(on: bool, writes: &[ChannelWrite]) -> Vec<String> {
 pub fn write_game_settings_for_launch(install_path: &str, cfg: &config::AppConfig) -> Vec<String> {
     let settings = crate::deck::settings::load();
     let active = cfg.active_launch_profile_id.as_str();
-    let Some(action) = launch_action(&settings, active) else {
-        return if profile_switch::effective(&settings, active) {
+    let demo = demo_active();
+    let Some(action) = launch_action(&settings, active, demo) else {
+        return if profile_switch::effective(&settings, active, demo) {
             vec!["Telemetry:  skipped (no passphrase set)".to_string()]
         } else {
             Vec::new()
@@ -172,8 +184,8 @@ pub(crate) async fn active_profile() -> (String, String) {
 }
 
 /// The switch state wanted for `settings` and the active profile.
-fn desired(settings: &DeckSettings, profile_id: &str) -> Applied {
-    if profile_switch::effective(settings, profile_id) {
+fn desired(settings: &DeckSettings, profile_id: &str, demo: bool) -> Applied {
+    if profile_switch::effective(settings, profile_id, demo) {
         (true, settings.passphrase.clone())
     } else {
         (false, None)
@@ -198,9 +210,11 @@ async fn build_state(app: &AppHandle, profile_id: String, profile_name: String) 
     if !game_running {
         control.pending_restart.store(false, Ordering::Relaxed);
     }
+    let demo = demo_active();
     CockpitState {
         setup_done: settings.setup_done,
-        enabled: profile_switch::effective(&settings, &profile_id),
+        demo,
+        enabled: profile_switch::effective(&settings, &profile_id, demo),
         actions_enabled: settings.actions_enabled,
         profile_id,
         profile_name,
@@ -222,7 +236,7 @@ pub async fn apply_effective(app: &AppHandle) -> Result<CockpitState, String> {
         let mut last = control.last_applied.lock().await;
         // Read under the lock: a later profile switch can't be overtaken by an earlier one.
         let (profile_id, profile_name) = active_profile().await;
-        let now = desired(&deck.settings_store().get(), &profile_id);
+        let now = desired(&deck.settings_store().get(), &profile_id, demo_active());
         let server_ok = deck.running().ok;
         if needs_apply(&last, &now, server_ok) {
             if last.as_ref() != Some(&now) {
@@ -271,7 +285,7 @@ pub(crate) async fn restart_server_if_on(app: &AppHandle, force: bool) {
     let deck = app.state::<DeckManager>();
     let _apply = control.last_applied.lock().await;
     let (profile_id, _) = active_profile().await;
-    let on = profile_switch::effective(&deck.settings_store().get(), &profile_id);
+    let on = profile_switch::effective(&deck.settings_store().get(), &profile_id, demo_active());
     let ok = deck.running().ok;
     if (on && (force || !ok)) || (!on && ok) {
         apply_and_emit(app, &deck, on).await;
@@ -351,6 +365,7 @@ pub async fn cockpit_get_state(app: AppHandle) -> Result<CockpitState, String> {
 #[tauri::command]
 pub async fn cockpit_set_profile_enabled(app: AppHandle, enabled: bool) -> Result<CockpitState, String> {
     let (profile_id, _) = active_profile().await;
+    require_profile(&profile_id).map_err(|c| code(c, "switch set without an active launch profile"))?;
     let deck = app.state::<DeckManager>();
     if !demo_active() {
         enable_allowed(&deck.settings_store().get(), enabled).map_err(|c| code(c, "switch on before setup"))?;
@@ -420,28 +435,41 @@ mod tests {
     fn launch_writes_on_with_passphrase() {
         let s = settings(Some(true), Some("secret"), true);
         assert!(matches!(
-            launch_action(&s, "p1"),
+            launch_action(&s, "p1", false),
             Some(GameTelemetry::On { passphrase: "secret", actions: true })
         ));
         // another profile is off: Off after setup
-        assert!(matches!(launch_action(&s, "p2"), Some(GameTelemetry::Off)));
+        assert!(matches!(launch_action(&s, "p2", false), Some(GameTelemetry::Off)));
     }
 
     #[test]
     fn launch_writes_off_only_after_setup() {
         let s = settings(Some(false), Some("secret"), true);
-        assert!(matches!(launch_action(&s, "p1"), Some(GameTelemetry::Off)));
+        assert!(matches!(launch_action(&s, "p1", false), Some(GameTelemetry::Off)));
         // never set up: the game files are left alone
         let s = settings(Some(false), None, false);
-        assert!(launch_action(&s, "p1").is_none());
+        assert!(launch_action(&s, "p1", false).is_none());
         let s = settings(None, None, false);
-        assert!(launch_action(&s, "p1").is_none());
+        assert!(launch_action(&s, "p1", false).is_none());
+    }
+
+    #[test]
+    fn launch_leaves_files_alone_when_on_but_not_set_up() {
+        // migrated by an earlier build: switch on, setup never done
+        let s = settings(Some(true), None, false);
+        assert!(launch_action(&s, "p1", false).is_none());
+    }
+
+    #[test]
+    fn switch_needs_an_active_profile() {
+        assert_eq!(require_profile(""), Err("no_profile"));
+        assert_eq!(require_profile("p1"), Ok(()));
     }
 
     #[test]
     fn launch_skips_on_without_passphrase() {
         let s = settings(Some(true), None, true);
-        assert!(launch_action(&s, "p1").is_none());
+        assert!(launch_action(&s, "p1", false).is_none());
     }
 
     #[test]

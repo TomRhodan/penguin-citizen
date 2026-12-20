@@ -19,6 +19,7 @@
 //! | `no_public_host` | proxy check without a configured host |
 //! | `device_not_found` | rename/remove of an unknown device |
 //! | `setup_required` | the Cockpit switch was turned on before the setup wizard ran |
+//! | `no_profile` | the Cockpit switch was set without an active launch profile |
 //! | `settings_save_failed` | `deck.json` could not be written |
 
 use std::net::IpAddr;
@@ -64,9 +65,6 @@ pub struct DeviceView {
 /// Everything the settings card renders.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DeckState {
-    /// The old global deck switch (false after the phase-2 migration; the Cockpit
-    /// switch per profile in `cockpit::CockpitState` replaces it).
-    pub enabled: bool,
     pub actions_enabled: bool,
     pub running: ServerState,
     /// What the QR code and the main address show (`https://<public_host>/` when set).
@@ -161,7 +159,6 @@ fn build_state(
 ) -> DeckState {
     let ip = advertised_ip(settings, &addresses);
     DeckState {
-        enabled: settings.enabled,
         actions_enabled: settings.actions_enabled,
         running,
         url: net::deck_url(settings, ip),

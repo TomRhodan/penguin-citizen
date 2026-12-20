@@ -19,9 +19,16 @@ impl std::fmt::Debug for Legacy {
     }
 }
 
+/// The stored switch of `profile_id` (missing id = off), setup or not.
+fn stored(s: &DeckSettings, profile_id: &str) -> bool {
+    s.profiles.get(profile_id).copied().unwrap_or(false)
+}
+
 /// Whether the Cockpit is on for `active_profile_id` (missing id = off).
-pub fn effective(s: &DeckSettings, active_profile_id: &str) -> bool {
-    s.profiles.get(active_profile_id).copied().unwrap_or(false)
+/// Before the setup ran it is always off, except in demo mode (`demo`), which
+/// may test the switch without setup.
+pub fn effective(s: &DeckSettings, active_profile_id: &str, demo: bool) -> bool {
+    (s.setup_done || demo) && stored(s, active_profile_id)
 }
 
 /// One-time migration from the old global switch. Returns true if `s` changed.
@@ -33,11 +40,12 @@ pub fn migrate(s: &mut DeckSettings, legacy: &Legacy, active_profile_id: &str) -
     if s.passphrase.is_none() {
         s.passphrase = legacy.passphrase.clone();
     }
-    if (legacy.telemetry_enabled || s.enabled) && s.profiles.is_empty() {
+    // Without a passphrase the old use can't be carried over: the user runs the
+    // setup wizard instead (turning a profile on here would start the server
+    // while the UI shows "not set up").
+    if (legacy.telemetry_enabled || s.enabled) && s.profiles.is_empty() && s.passphrase.is_some() {
         s.profiles.insert(active_profile_id.to_string(), true);
-        if s.passphrase.is_some() {
-            s.setup_done = true;
-        }
+        s.setup_done = true;
     }
     s.enabled = false;
     true
@@ -50,9 +58,9 @@ pub fn prune(s: &mut DeckSettings, existing_ids: &[String]) -> bool {
     s.profiles.len() != len
 }
 
-/// Copies the switch of `from` to `to` (a missing source means off).
+/// Copies the stored switch of `from` to `to` (a missing source means off).
 pub fn copy_profile(s: &mut DeckSettings, from: &str, to: &str) {
-    let v = effective(s, from);
+    let v = stored(s, from);
     s.profiles.insert(to.to_string(), v);
 }
 
@@ -67,16 +75,29 @@ mod tests {
 
     #[test]
     fn missing_profile_is_off() {
-        assert!(!effective(&DeckSettings::default(), "p1"));
+        assert!(!effective(&DeckSettings::default(), "p1", false));
+        assert!(!effective(&DeckSettings::default(), "p1", true));
     }
 
     #[test]
     fn effective_reads_map() {
-        let mut s = DeckSettings::default();
+        let mut s = DeckSettings { setup_done: true, ..DeckSettings::default() };
         s.profiles.insert("p1".into(), true);
         s.profiles.insert("p2".into(), false);
-        assert!(effective(&s, "p1"));
-        assert!(!effective(&s, "p2"));
+        assert!(effective(&s, "p1", false));
+        assert!(!effective(&s, "p2", false));
+    }
+
+    #[test]
+    fn effective_is_off_before_setup_unless_demo() {
+        // Settings migrated by an earlier build: profile on, but never set up
+        // and no passphrase. The server must not run for this user.
+        let mut s = DeckSettings { legacy_migrated: true, ..DeckSettings::default() };
+        s.profiles.insert("p1".into(), true);
+        assert!(!s.setup_done && s.passphrase.is_none());
+        assert!(!effective(&s, "p1", false));
+        // Demo mode may test the switch without setup.
+        assert!(effective(&s, "p1", true));
     }
 
     #[test]
@@ -107,6 +128,28 @@ mod tests {
         assert!(migrate(&mut s, &legacy(false, Some("abc")), "active"));
         assert_eq!(s.profiles.get("active"), Some(&true));
         assert!(s.setup_done);
+    }
+
+    #[test]
+    fn migrate_without_passphrase_leaves_profiles_off() {
+        let mut s = DeckSettings::default();
+        assert!(migrate(&mut s, &legacy(true, None), "active"));
+        assert!(s.profiles.is_empty());
+        assert!(!s.setup_done);
+        let mut s = DeckSettings { enabled: true, ..DeckSettings::default() };
+        assert!(migrate(&mut s, &legacy(false, None), "active"));
+        assert!(s.profiles.is_empty());
+        assert!(!s.setup_done);
+        assert!(!s.enabled);
+    }
+
+    #[test]
+    fn migrate_with_passphrase_turns_profile_on_and_marks_setup() {
+        let mut s = DeckSettings { passphrase: Some("deckpass".into()), ..DeckSettings::default() };
+        assert!(migrate(&mut s, &legacy(true, None), "active"));
+        assert_eq!(s.profiles.get("active"), Some(&true));
+        assert!(s.setup_done);
+        assert!(effective(&s, "active", false));
     }
 
     #[test]
@@ -173,6 +216,6 @@ mod tests {
         let mut s = DeckSettings::default();
         s.profiles.insert("b".into(), true);
         copy_profile(&mut s, "a", "b");
-        assert!(!effective(&s, "b"));
+        assert_eq!(s.profiles.get("b"), Some(&false));
     }
 }

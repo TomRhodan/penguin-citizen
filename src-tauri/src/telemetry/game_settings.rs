@@ -37,7 +37,7 @@ pub fn attributes_path(install_path: &str, channel: &str) -> Result<PathBuf, Str
 pub fn apply_to_channel(install_path: &str, channel: &str, t: &GameTelemetry) -> ChannelWrite {
     let (user_cfg, attributes) = match t {
         GameTelemetry::On { passphrase, actions } => (
-            write_user_cfg(install_path, channel, |c| upsert_telemetry_lines(c, passphrase, *actions)),
+            write_user_cfg(install_path, channel, true, |c| upsert_telemetry_lines(c, passphrase, *actions)),
             attributes_path(install_path, channel).and_then(|p| {
                 merge_attributes_file(
                     &p,
@@ -49,8 +49,9 @@ pub fn apply_to_channel(install_path: &str, channel: &str, t: &GameTelemetry) ->
                 )
             }),
         ),
+        // Off never creates a USER.cfg: no file means telemetry is not switched on there.
         GameTelemetry::Off => (
-            write_user_cfg(install_path, channel, disable_telemetry_line),
+            write_user_cfg(install_path, channel, false, disable_telemetry_line),
             attributes_path(install_path, channel).and_then(|p| merge_attributes_file(&p, &[(ATTR_ENABLED, "0")])),
         ),
     };
@@ -180,6 +181,17 @@ mod tests {
         let c = fs::read_to_string(sc.join("LIVE/USER.cfg")).unwrap();
         assert!(c.contains("server.game.telemetry.enabled = 0"));
         assert!(c.contains("server.game.telemetry.passphrase = keep"));
+    }
+
+    #[test]
+    fn off_does_not_create_missing_user_cfg() {
+        let (tmp, sc) = install();
+        let live = put_attrs(&sc, "LIVE", ATTRS);
+        let ip = tmp.path().to_str().unwrap();
+        let w = apply_to_channel(ip, "LIVE", &GameTelemetry::Off);
+        assert!(w.user_cfg.is_ok());
+        assert!(!sc.join("LIVE/USER.cfg").exists(), "Off must not create USER.cfg");
+        assert_eq!(attr(&live, "GameTelemetryEnabled").as_deref(), Some("0"));
     }
 
     #[test]
