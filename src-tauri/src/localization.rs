@@ -94,6 +94,9 @@ pub struct LocalizationStatus {
     pub repo_url: Option<String>,
     /// Installed variant ("hybrid" or "full") - currently only meaningful for rjcncpt
     pub variant: Option<String>,
+    /// Whether blueprint markers were requested for this installation, so an
+    /// update installs them again instead of silently dropping them.
+    pub blueprints: bool,
 }
 
 /// Result of a localization installation.
@@ -137,6 +140,9 @@ struct LocalizationMeta {
     /// Variant - added retroactively via serde(default) for older installations
     #[serde(default)]
     variant: Option<String>,
+    /// Blueprint markers requested at install - false for older installations
+    #[serde(default)]
+    blueprints: bool,
 }
 
 /// Progress message during localization installation.
@@ -804,6 +810,7 @@ pub async fn get_localization_status(
                 source_repo: meta.source_repo,
                 repo_url,
                 variant: meta.variant,
+                blueprints: meta.blueprints,
             });
         }
     }
@@ -831,6 +838,7 @@ pub async fn get_localization_status(
                 source_repo: None,
                 repo_url: None,
                 variant: None,
+                blueprints: false,
             });
         }
     }
@@ -849,6 +857,7 @@ pub async fn get_localization_status(
         source_repo: None,
         repo_url: None,
         variant: None,
+        blueprints: false,
     })
 }
 
@@ -986,6 +995,7 @@ pub async fn install_localization(
         commit_date: commit_info.as_ref().map(|(_, date)| date.clone()),
         source_repo: Some(source_repo.clone()),
         variant: variant.clone(),
+        blueprints: inject_blueprints,
     };
     save_meta(&version, &meta)?;
 
@@ -1164,4 +1174,39 @@ async fn apply_blueprints(
         )
     });
     Ok((patched, note))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LocalizationMeta;
+
+    #[test]
+    fn meta_from_before_the_blueprint_flag_reads_as_without_blueprints() {
+        let old = r#"{"language_code":"german_(germany)","language_name":"Deutsch",
+            "source_label":"rjcncpt","installed_at":"2026-12-20 12:24:09","file_size":1,
+            "variant":"full"}"#;
+        let meta: LocalizationMeta = serde_json::from_str(old).unwrap();
+        assert!(!meta.blueprints);
+        assert_eq!(meta.variant.as_deref(), Some("full"));
+    }
+
+    #[test]
+    fn blueprint_flag_survives_a_save_and_load() {
+        let meta = LocalizationMeta {
+            language_code: "german_(germany)".into(),
+            language_name: "Deutsch".into(),
+            source_label: "rjcncpt".into(),
+            installed_at: "2026-12-20 12:24:09".into(),
+            file_size: 1,
+            commit_sha: None,
+            commit_date: None,
+            source_repo: None,
+            variant: Some("full".into()),
+            blueprints: true,
+        };
+        let back: LocalizationMeta =
+            serde_json::from_str(&serde_json::to_string(&meta).unwrap()).unwrap();
+        assert!(back.blueprints);
+        assert_eq!(back.variant.as_deref(), Some("full"));
+    }
 }

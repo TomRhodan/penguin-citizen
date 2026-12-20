@@ -1037,6 +1037,12 @@ function attachProfilesEventListeners() {
         localizationStatus.language_name || localizationStatus.language_code,
         localizationStatus.source_label || '',
         callbacks,
+        // An update keeps what was installed: the variant (hybrid/full) and
+        // whether blueprint markers were requested.
+        {
+          variant: localizationStatus.variant || null,
+          injectBlueprints: !!localizationStatus.blueprints,
+        },
       );
     }
   });
