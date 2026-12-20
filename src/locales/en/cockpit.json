@@ -99,5 +99,19 @@
   "wizard.channelError.backup": "The backup failed, so this channel was not written",
   "wizard.channelError.userCfg": "USER.cfg could not be written",
   "wizard.channelError.attributes": "attributes.xml could not be written",
-  "wizard.channelError.other": "Error while writing"
+  "wizard.channelError.other": "Error while writing",
+  "card.title": "Tablet & Cockpit",
+  "card.switch": "On for this profile",
+  "card.status.notSetUp": "Not set up",
+  "card.status.off": "Off for this profile",
+  "card.status.serverError": "Server not running: {{error}}",
+  "card.status.settingsLink": "Settings → Cockpit",
+  "card.status.gameOff": "Game not connected",
+  "card.status.gameOn": "Game connected",
+  "card.status.devices_other": "{{count}} devices online",
+  "card.status.devices_one": "{{count}} device online",
+  "card.status.displayOnly": "display only",
+  "card.status.pendingRestart": "takes effect at next game start",
+  "card.button.manage": "Manage devices →",
+  "card.loadFailed": "Could not read the status: {{error}}"
 }

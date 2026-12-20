@@ -37,6 +37,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { escapeHtml, buildRunnerOrigins, runnerOptionLabel } from '../utils.js';
 import { t } from '../i18n.js';
+import { renderCockpitCard } from './launch/cockpit-card.js';
 import {
   confirm as dialogConfirm,
   showNotification,
@@ -65,6 +66,8 @@ let unlistenLaunchStarted = null;
 /** @type {Function|null} Unlisten function for the "game exited" event */
 let unlistenLaunchExited = null;
 let unlistenLaunchWarning = null;
+/** @type {Function|null} Cleanup of the Tablet & Cockpit card */
+let cleanupCockpitCard = null;
 /** @type {string} Detected GPU vendor: 'nvidia', 'amd', 'intel', or 'unknown' */
 let detectedGpuVendor = 'unknown';
 /** @type {string} Detected GPU name for display */
@@ -339,11 +342,11 @@ async function loadAndCheck(container) {
  * Listens for "launch-exited" (game ended) and "launch-log" (log lines).
  */
 function listenForExit(container) {
-  cleanupLaunch();
+  unlistenLaunchEvents();
   listen('launch-exited', () => {
     launchStatus = 'ready';
     renderPage(container);
-    cleanupLaunch();
+    unlistenLaunchEvents();
   }).then(fn => { unlistenLaunchExited = fn; }).catch(() => { });
 
   listen('launch-log', (event) => {
@@ -664,6 +667,7 @@ function renderPage(container) {
     ${renderProfileHeader()}
     ${renderLaunchBar()}
     ${renderLaunchStatusMessages()}
+    <div id="cockpit-card-mount"></div>
     <div class="launch-card-grid">
       ${renderOptionCards(disabled)}
     </div>
@@ -679,6 +683,10 @@ function renderPage(container) {
     const code = container.querySelector('#launch-log-output code');
     if (code) code.textContent = launchLog.join('\n');
   }
+
+  // The card owns its own state and listeners; each re-render mounts a fresh one.
+  if (cleanupCockpitCard) cleanupCockpitCard();
+  cleanupCockpitCard = renderCockpitCard(container.querySelector('#cockpit-card-mount'));
 
   bindEvents(container);
   scrollLog();
@@ -1614,7 +1622,7 @@ async function onLaunch(container) {
   await checkAndUpdateLocalization(container);
 
   // Clean up old event listeners and register new ones
-  cleanupLaunch();
+  unlistenLaunchEvents();
 
   try {
     unlistenLaunchLog = await listen('launch-log', (event) => {
@@ -1631,7 +1639,7 @@ async function onLaunch(container) {
     unlistenLaunchExited = await listen('launch-exited', () => {
       launchStatus = 'ready';
       renderPage(container);
-      cleanupLaunch();
+      unlistenLaunchEvents();
     });
 
     // Backend warnings that would otherwise only sit in the launch console —
@@ -1654,7 +1662,7 @@ async function onLaunch(container) {
     installStatus = { installed: true, message: String(err) };
     launchLog.push(`ERROR: ${err}`);
     renderPage(container);
-    cleanupLaunch();
+    unlistenLaunchEvents();
   }
 }
 
@@ -1700,12 +1708,21 @@ function scrollLog() {
   }
 }
 
-/** Cleans up all active event listeners (prevents memory leaks on page navigation) */
-export function cleanupLaunch() {
+/**
+ * Releases the launch event listeners only. Used by the internal re-render
+ * paths, which must keep the freshly rendered Cockpit card alive.
+ */
+function unlistenLaunchEvents() {
   if (unlistenLaunchLog) { unlistenLaunchLog(); unlistenLaunchLog = null; }
   if (unlistenLaunchStarted) { unlistenLaunchStarted(); unlistenLaunchStarted = null; }
   if (unlistenLaunchExited) { unlistenLaunchExited(); unlistenLaunchExited = null; }
   if (unlistenLaunchWarning) { unlistenLaunchWarning(); unlistenLaunchWarning = null; }
+}
+
+/** Cleans up all active event listeners and the Cockpit card (prevents leaks on page navigation) */
+export function cleanupLaunch() {
+  unlistenLaunchEvents();
+  if (cleanupCockpitCard) { cleanupCockpitCard(); cleanupCockpitCard = null; }
 }
 
 // --- Monitor Refresh ---

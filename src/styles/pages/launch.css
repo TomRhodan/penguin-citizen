@@ -837,3 +837,47 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* ── Tablet & Cockpit card (src/pages/launch/cockpit-card.js) ── */
+.cockpit-card {
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.cockpit-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cockpit-card__head h3 {
+  margin: 0;
+}
+
+.cockpit-card__status {
+  margin: 8px 0;
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+.cockpit-card__status[data-state="ok"] {
+  color: var(--success, var(--text-secondary));
+}
+
+.cockpit-card__status[data-state="error"],
+.cockpit-card__error {
+  color: var(--danger);
+}
+
+.cockpit-card__error {
+  margin: 0 0 8px;
+  font-size: var(--font-sm);
+}
+
+.cockpit-card__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
