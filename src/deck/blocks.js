@@ -9,7 +9,7 @@
  */
 
 import { blockIcon, iconSvg } from './icons.js';
-import { LAMPS, barFraction, effectiveStyle, instrumentView } from './instruments.js';
+import { LAMPS, barFraction, effectiveStyle, fieldWord, instrumentView, lampWord } from './instruments.js';
 import { buildFace, paintFace } from './render.js';
 
 export { LAMPS, barFraction };
@@ -79,7 +79,7 @@ export function blockView(block, env) {
     kind: block.kind,
     label,
     icon: blockIcon(props.label_key),
-    text: fv ? fv.text : '',
+    text: fieldWord(fieldId, fv, env.t),
     bar: null,
     state: null,
     lamp: null,
@@ -106,6 +106,7 @@ export function blockView(block, env) {
     const s = fv?.state || null;
     view.lamp = LAMPS[s] || 'unknown';
     view.flashing = typeof s === 'string' && s.endsWith('_FLASHING');
+    view.text = lampWord(fv, env.t);
   }
 
   if (main) view.reason = disabledReason(main, env);

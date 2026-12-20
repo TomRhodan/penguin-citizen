@@ -182,11 +182,14 @@
   color: var(--steel);
 }
 .deck-fullscreen[hidden] { display: none; }
-.deck-tab:focus-visible,
-.deck-fullscreen:focus-visible {
+.deck-tab:focus,
+.deck-fullscreen:focus {
   outline: 2px solid var(--brass);
   outline-offset: -2px;
 }
+/* Safari 13 has no :focus-visible and drops this rule: it keeps the :focus ring. */
+.deck-tab:focus:not(:focus-visible),
+.deck-fullscreen:focus:not(:focus-visible) { outline: none; }
 
 .deck-banner {
   flex: none;
@@ -368,10 +371,11 @@ button.deck-block__face:active:not([aria-disabled='true']) {
   background: var(--panel-raised);
   transform: scale(0.98);
 }
-button.deck-block__face:focus-visible {
+button.deck-block__face:focus {
   outline: 2px solid var(--brass);
   outline-offset: -2px;
 }
+button.deck-block__face:focus:not(:focus-visible) { outline: none; }
 
 .deck-block__label {
   grid-area: label;
@@ -381,11 +385,16 @@ button.deck-block__face:focus-visible {
   color: var(--steel);
   font-size: var(--font-xs);
   line-height: 1.3;
-  /* At most two lines; the word is always readable. */
+  /*
+   * At most two lines, broken only between words (or at a hyphen); a single
+   * word never splits. The label has the full width wherever it could be long
+   * (no icon beside it on value tiles; keys and switches put the icon in a row
+   * below), so a word fits; the ellipsis is only a last resort.
+   */
   max-height: 2.6em;
-  overflow-wrap: break-word;
-  -webkit-hyphens: auto;
-  hyphens: auto;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  text-overflow: ellipsis;
 }
 
 .deck-block__icon {
@@ -416,7 +425,8 @@ button.deck-block__face:focus-visible {
   height: 36px;
 }
 /* Instruments inside a group: the frame names the area, the label names the instrument; no icon. */
-.deck-block--value.in-group .deck-block__icon { display: none; }
+/* Value instruments: no decorative icon (in a group the frame names the area); the label gets the full width. */
+.deck-block--value .deck-block__icon { display: none; }
 
 /* ── Instruments (render.js) ────────────────────────────────────────── */
 
@@ -845,7 +855,10 @@ button.deck-block__face:focus-visible {
 .deck-inst--switch[data-state='unknown'] > .deck-inst__word { color: var(--steel-dim); }
 
 /* key: an action key (act = brass icon); its field word if any. */
-.deck-block[data-style='key'] .deck-block__icon { color: var(--brass); }
+/* At rest a key icon is steel; brass (act) only while it is pressed, held or pending. */
+.deck-block[data-style='key'] .deck-block__icon { color: var(--steel); }
+.deck-block[data-style='key'] > button.deck-block__face:active:not([aria-disabled='true']) .deck-block__icon,
+.deck-block[data-style='key'].is-holding .deck-block__icon { color: var(--brass); }
 .deck-inst--key > .deck-inst__word,
 .deck-inst--guarded > .deck-inst__word {
   overflow: hidden;
@@ -884,7 +897,9 @@ button.deck-block__face:focus-visible {
   background: conic-gradient(var(--brass) calc(var(--hold, 0) * 1turn), var(--rule-strong) 0);
   -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px);
   mask: radial-gradient(circle, transparent 10px, #000 11px);
+  opacity: 0; /* at rest it would read as a loading spinner */
 }
+.deck-block.is-holding .deck-block__ring { opacity: 1; }
 .deck-block.is-holding .deck-block__face { border-color: var(--brass); }
 
 /* Cycle: the left strip steps back, the rest forward. */
@@ -963,7 +978,7 @@ button.deck-block__face:focus-visible {
   place-items: center;
   margin: 0 !important;
   padding: 16px;
-  background: rgb(13 16 20 / 0.94);
+  background: rgb(var(--ink-0-rgb) / 0.94);
   user-select: text;
   -webkit-user-select: text;
 }

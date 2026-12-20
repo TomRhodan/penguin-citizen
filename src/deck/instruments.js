@@ -42,8 +42,38 @@ export function barFraction(meta, value) {
   if (!meta || typeof value !== 'number' || !Number.isFinite(value)) return null;
   // Ratio fields arrive multiplied by 100 with unit "%" (catalog transform).
   if (meta.unit === '%') return Math.min(1, Math.max(0, value / 100));
+  // Unitless gauges (health, hunger, thirst) run 0..100; the protocol sends
+  // `current` only, no max. Gauges with a unit (body_temp °) are not levels.
+  if (meta.kind === 'gauge' && !meta.unit) return Math.min(1, Math.max(0, value / 100));
   if (meta.kind === 'ratio01' && value >= 0 && value <= 1) return value;
   return null;
+}
+
+/**
+ * The word of a lamp from its annunciator state: `deck.lamp.<level>` for a
+ * known state (the blink shows "flashing", so the word drops it), the raw
+ * text for a state the table does not know, '' without data (-> no-data).
+ */
+export function lampWord(fv, t) {
+  const s = fv?.state || null;
+  if (s == null) return '';
+  const lamp = LAMPS[s];
+  return lamp ? t(`deck.lamp.${lamp}`) : fv.text || t('deck.lamp.unknown');
+}
+
+/**
+ * Per-field word hook: the shown text of a field value in the UI language.
+ * Fields listed in FIELD_WORDS map their state to an i18n key; anything the
+ * table does not know (and every other field) keeps the catalog text.
+ */
+const FIELD_WORDS = {
+  qt_state: (state) => (Object.prototype.hasOwnProperty.call(QT_MODES, state) ? `deck.qt.${state.toLowerCase()}` : null),
+};
+export function fieldWord(fieldId, fv, t) {
+  if (!fv) return '';
+  const word = FIELD_WORDS[fieldId];
+  const key = word && fv.state != null ? word(fv.state) : null;
+  return key ? t(key) : fv.text;
 }
 
 export const THRESHOLD_FIELDS = new Set([
@@ -148,7 +178,7 @@ export function instrumentView(block, env) {
             label: env.t(`deck.block.${f}`),
             lamp: LAMPS[s] || 'unknown',
             flashing: typeof s === 'string' && s.endsWith('_FLASHING'),
-            text: env.values[f]?.text || '',
+            text: lampWord(env.values[f], env.t),
           };
         }),
       };

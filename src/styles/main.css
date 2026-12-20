@@ -61,6 +61,7 @@
 
   /* Ground and layers */
   --ink-0: #0d1014;          /* deepest: log wells, code */
+  --ink-0-rgb: 13 16 20;
   --hull: #111419;           /* page ground */
   --panel: #171b22;          /* second layer: sidebar, tables, panels */
   --panel-raised: #1d222a;   /* hover, raised rows, menus */

@@ -61,6 +61,8 @@ for (const k of ['deck.conn.connecting', 'deck.conn.open', 'deck.conn.closed', '
 for (const k of ['deck.wake.hint_ios', 'deck.wake.hint_failed', 'deck.wake.dismiss']) needed.add(k);
 // Short labels of tank columns and shield faces (instruments build `deck.short.${field}`).
 for (const f of ['hull', 'h2_fuel', 'qt_fuel', 'shield_front', 'shield_back', 'shield_left', 'shield_right']) needed.add(`deck.short.${f}`);
+// Lamp words (instruments.js lampWord builds `deck.lamp.${level}`).
+for (const l of ['nominal', 'minor', 'major', 'off', 'unknown']) needed.add(`deck.lamp.${l}`);
 
 const problems = [];
 for (const key of needed) {
@@ -164,8 +166,8 @@ const hello = {
     { id: 'hull', label: 'HULL', long_label: 'Hull', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
     { id: 'h2_fuel', label: 'H2', long_label: 'H2 Fuel', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
     { id: 'qt_fuel', label: 'QTF', long_label: 'QT Fuel', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
-    { id: 'health', label: 'HP', long_label: 'Health', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
-    { id: 'hunger', label: 'HUN', long_label: 'Hunger', unit: '%', kind: 'ratio01', access: { type: 'read_only' } },
+    { id: 'health', label: 'HP', long_label: 'Health', unit: null, kind: 'gauge', access: { type: 'read_only' } },
+    { id: 'hunger', label: 'HUN', long_label: 'Hunger', unit: null, kind: 'gauge', access: { type: 'read_only' } },
     { id: 'qt_state', label: 'QT', long_label: 'QT State', unit: null, kind: 'enum', access: { type: 'read_only' } },
     { id: 'qt_eta', label: 'ETA', long_label: 'QT ETA', unit: 's', kind: 'scalar', access: { type: 'read_only' } },
     { id: 'qt_dist', label: 'DIST', long_label: 'QT Distance', unit: 'm', kind: 'scalar', access: { type: 'read_only' } },
@@ -228,6 +230,30 @@ assert.equal(barFraction({ unit: '%', kind: 'gauge' }, 140), 1);
 v = blockView(block('annunciator', { field: 'ann_hit' }), env());
 assert.deepEqual([v.lamp, v.flashing, v.pressable], ['major', true, false]);
 assert.equal(blockView(block('annunciator', { field: 'ann_hit' }), env({ values: {} })).lamp, 'unknown');
+// Lamp words come from deck.lamp.* (the blink says "flashing"); no data -> '' (no-data word).
+assert.equal(v.text, 'T(deck.lamp.major)', 'annunciator word is the translated level');
+assert.equal(blockView(block('annunciator', { field: 'ann_hit' }), env({ values: {} })).text, '');
+assert.equal(blockView(block('annunciator', { field: 'ann_hit' }), env({ values: { ann_hit: { text: 'MINOR ON', value: null, state: 'MINOR_ON' } } })).text, 'T(deck.lamp.minor)');
+assert.equal(blockView(block('annunciator', { field: 'ann_hit' }), env({ values: { ann_hit: { text: 'BLINKY', value: null, state: 'BLINKY' } } })).text, 'BLINKY', 'unknown lamp state keeps its raw text');
+
+// Unitless gauges (health) are 0..100 levels with thresholds.
+assert.ok(Math.abs(barFraction({ unit: null, kind: 'gauge' }, 96.7) - 0.967) < 1e-9);
+assert.equal(barFraction({ unit: '°', kind: 'gauge' }, 36.7), null, 'a gauge with a unit is not a level');
+{
+  const ring = (value) => instrumentView(block('value', { field: 'health', style: 'ring' }), env({ values: { health: { text: String(value), value, state: null } } }));
+  assert.deepEqual([Math.round(ring(96.7).ratio * 1000), ring(96.7).state], [967, 'normal']);
+  assert.equal(ring(8).state, 'fault');
+  assert.equal(ring(20).state, 'attention');
+}
+
+// The quantum key shows its state in the UI language; unknown states keep the raw text.
+{
+  const qk = (state) => blockView(block('trigger', { field: 'qt_state', action: 'v_set_quantum_mode' }), env({ values: { qt_state: { text: state, value: null, state } } })).text;
+  assert.equal(qk('TRAVELING'), 'T(deck.qt.traveling)');
+  assert.equal(qk('OFF'), 'T(deck.qt.off)');
+  assert.equal(qk('WARPING'), 'WARPING');
+  assert.equal(blockView(block('trigger', { field: 'qt_state', action: 'x' }), env({ values: {} })).text, '');
+}
 
 v = blockView(block('cycle', { field: 'op' }), env());
 assert.deepEqual([v.action, v.back, v.reason, v.backReason], ['fwd', 'bck', null, 'deck.disabled.not_offered']);
@@ -324,6 +350,8 @@ assert.deepEqual(iv.items.map((i) => [i.field, i.label, i.lamp, i.flashing]), [
   ['ann_hit', 'T(deck.block.ann_hit)', 'major', true],
   ['gear', 'T(deck.block.gear)', 'unknown', false],
 ]);
+assert.deepEqual(iv.items.map((i) => i.text), ['T(deck.lamp.major)', 'DEPLOYED'], 'lamp list words: translated level, raw text for unknown states');
+for (const dict of [de, en]) for (const l of ['nominal', 'minor', 'major', 'off', 'unknown']) assert.ok(dict[`deck.lamp.${l}`], `deck.lamp.${l}`);
 assert.deepEqual(instrumentView(block('value', { field: 'speed', style: 'text' }), env()), { text: '120.0 km/h' });
 for (const k of ['toggle', 'trigger', 'annunciator']) assert.equal(instrumentView(block(k, { field: 'gear' }), env()), null);
 
@@ -519,3 +547,24 @@ assert.deepEqual(allStates(face).sort(), ['attention', 'fault', 'normal']);
 delete globalThis.document;
 
 console.log('smoke: render faces OK');
+
+// ---------------------------------------------------------------------------
+// deck.css static rules (the layout itself is checked in a browser harness).
+// ---------------------------------------------------------------------------
+{
+  const css = read('src/styles/deck.css');
+  const rule = (sel) => {
+    const at = css.indexOf(`${sel} {`);
+    assert.ok(at >= 0, `deck.css: rule ${sel}`);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  // A label word never splits: no break-word/hyphenation, keep-all.
+  const label = rule('.deck-block__label');
+  assert.ok(/word-break:\s*keep-all/.test(label), 'label: word-break keep-all');
+  assert.ok(!/break-word|hyphens:\s*auto|word-break:\s*break-all/.test(label), 'label: never breaks inside a word');
+  // Value tiles give the label the full width (no decorative icon beside it).
+  assert.ok(/\.deck-block--value \.deck-block__icon \{ display: none; \}/.test(css), 'value tiles hide the decorative icon');
+  // No cyan, no hard-coded overlay colour.
+  assert.ok(!/6, 182, 212|34, 211, 238|--glow|--line\b|rgb\(13 16 20/.test(css), 'deck.css: tokens only');
+  console.log('static: deck.css rules OK');
+}

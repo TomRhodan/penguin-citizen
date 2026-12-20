@@ -185,5 +185,10 @@
   "deck.mode.MINING": "MINING",
   "deck.mode.QUANTUM_NAVIGATION": "QUANTUM",
   "deck.mode.REFUEL": "REFUEL",
-  "deck.mode.SALVAGE": "SALVAGE"
+  "deck.mode.SALVAGE": "SALVAGE",
+  "deck.lamp.nominal": "OK",
+  "deck.lamp.minor": "CAUTION",
+  "deck.lamp.major": "WARNING",
+  "deck.lamp.off": "OFF",
+  "deck.lamp.unknown": "–"
 }

@@ -185,5 +185,10 @@
   "deck.mode.MINING": "BERGBAU",
   "deck.mode.QUANTUM_NAVIGATION": "QUANTUM",
   "deck.mode.REFUEL": "TANKEN",
-  "deck.mode.SALVAGE": "BERGUNG"
+  "deck.mode.SALVAGE": "BERGUNG",
+  "deck.lamp.nominal": "OK",
+  "deck.lamp.minor": "WARNUNG",
+  "deck.lamp.major": "STÖRUNG",
+  "deck.lamp.off": "AUS",
+  "deck.lamp.unknown": "–"
 }
