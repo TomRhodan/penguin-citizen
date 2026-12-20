@@ -5,7 +5,7 @@
   "section.downloadRunners": "Download Runners",
   "section.dxvk": "DXVK",
   "section.prefixTools": "Prefix Tools",
-  "label.activeRunner": "In the start profile",
+  "label.activeRunner": "In the launch profile",
   "label.noRunnerSelected": "No runner selected",
   "label.installedAt": "Installed {{date}}",
   "label.showSystemRunners": "System runners",
@@ -116,10 +116,10 @@
   "error.powershellError": "ERROR: {{error}}",
   "error.winetricksFailed": "Winetricks failed: {{error}}",
   "notification.runnerSetForProfile": "“{{profile}}” now starts with {{runner}}.",
-  "notification.runnerSet": "{{runner}} is now in the start options.",
+  "notification.runnerSet": "{{runner}} is now in the launch options.",
   "notification.runnerSetFailed": "Could not apply the runner: {{error}}",
   "button.useInProfile": "Use in “{{profile}}”",
-  "confirm.saveOthersTitle": "Save start options too?",
-  "confirm.saveOthers": "“{{profile}}” has unsaved start options. Using this runner saves them as well.",
+  "confirm.saveOthersTitle": "Save launch options too?",
+  "confirm.saveOthers": "“{{profile}}” has unsaved launch options. Using this runner saves them as well.",
   "confirm.saveOthersOk": "Save both and use"
 }
