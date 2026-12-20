@@ -198,21 +198,32 @@ export const fixtures = {
   deck_firewall_status: { active: false, tool: 'ufw', port_open: true },
   load_active_profiles: { LIVE: 'Default', PTU: 'Default' },
   get_webkit_workaround_status: { applied: false, reason: 'notNeeded', gpu_vendor: 'amd', wayland: true },
-  run_system_check: (_a, s) => ({
-    all_passed: s !== 'problems', has_warnings: true,
-    checks: [
-      { id: 'memory', status: 'pass', detail: '32 GB RAM, 16 GB Swap', fixable: false },
-      { id: 'avx', status: 'pass', detail: 'AVX und AVX2 vorhanden', fixable: false },
-      { id: 'mapcount', status: s === 'problems' ? 'fail' : 'pass', detail: s === 'problems' ? 'vm.max_map_count = 65530 (benötigt 16777216)' : 'vm.max_map_count = 16777216', fixable: true },
-      { id: 'filelimit', status: 'pass', detail: 'Hard-Limit 524288', fixable: true },
-      { id: 'vulkan', status: 'pass', detail: 'Vulkan 1.4, RADV', fixable: false },
-      { id: 'joystick', status: 'warn', detail: 'Keine udev-Regeln für Joysticks', fixable: true },
-      { id: 'diskspace', status: 'pass', detail: '412 GB frei', fixable: false },
-    ],
-  }),
-  fix_mapcount: { success: true, message: 'ok' },
-  fix_filelimit: { success: true, message: 'ok' },
-  fix_joystick_rules: { success: true, message: 'ok' },
+  // Same shape as system_check.rs: `detail` is the English text, `details`
+  // carries one translation key + raw values per line.
+  run_system_check: (_a, s) => {
+    const line = (key, text, args = {}) => ({ key, args, text });
+    const check = (id, status, fixable, ...details) => ({ id, status, fixable, details, detail: details.map((d) => d.text).join('\n') });
+    const map = s === 'problems' ? 65530 : 1048576;
+    return {
+      all_passed: s !== 'problems', has_warnings: true,
+      checks: [
+        check('memory', 'warn', false,
+          line('memorySummary', '32 GiB RAM, 16 GiB zram, 8 GiB swap', { ram: 32, zram: 16, swap: 8 }),
+          line('memorySwapRecommended', 'At least 16 GiB swap is recommended to avoid out-of-memory crashes.', { size: 16 })),
+        check('avx', 'pass', false, line('avxOk', 'CPU supports AVX instructions')),
+        check('mapcount', s === 'problems' ? 'fail' : 'pass', s === 'problems',
+          line('mapcount', `Current: ${map} (required: 1048576)`, { current: map, required: 1048576 })),
+        check('filelimit', 'pass', false, line('filelimit', 'Hard limit: 524288 (required: 524288)', { current: 524288, required: 524288 })),
+        check('vulkan', 'pass', false, line('vulkanInfo', 'vulkaninfo found')),
+        check('joystick', 'warn', true, line('joystickMissing', 'No hidraw udev rules found.')),
+        check('diskspace', 'pass', false,
+          line('diskspace', '412 GB free at /home/pilot/Games (required: 100 GB)', { free: 412, path: '/home/pilot/Games', required: 100 })),
+      ],
+    };
+  },
+  fix_mapcount: { success: true, message: 'ok', message_key: 'mapcountOk', message_args: { value: 1048576 } },
+  fix_filelimit: { success: true, message: 'ok', message_key: 'filelimitOk', message_args: { value: 524288 } },
+  fix_joystick_rules: { success: false, message: 'Authentication cancelled', message_key: 'cancelled' },
   check_repair_backup: (_a, s) => (s === 'problems' ? { path: '/home/pilot/Games/star-citizen_repair_backup_20261219', size_bytes: 3_400_000_000 } : null),
   delete_repair_backup: null,
 

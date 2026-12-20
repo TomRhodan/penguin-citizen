@@ -366,7 +366,7 @@ pub async fn open_firewall(port: u16) -> Result<crate::system_check::FixResult, 
         FirewallStatus::Blocked { fix_command, .. } => fix_command,
         _ => return Ok(crate::system_check::FixResult::ok("Firewall already allows the deck port")),
     };
-    let hint = format!("pkexec not found. Run manually: sudo sh -c \"{script}\"");
+    let hint = format!("sudo sh -c \"{script}\"");
     tokio::task::spawn_blocking(move || {
         crate::system_check::run_pkexec_fix(&script, &hint, "Deck port opened in the firewall")
     })
