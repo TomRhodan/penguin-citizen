@@ -57,7 +57,7 @@
   "notification.resetting": "Wird zurueckgesetzt...",
 
   "section.telemetry": "Spiel-Telemetrie",
-  "telemetry.description": "Liest den Status von Schiff und Charakter (z. B. Fahrzeugname, Geschwindigkeit, Gesundheit) aus der offiziellen Spiel-Telemetrie von Star Citizen und zeigt ihn im Cockpit-Fenster an – und, falls „Tablet & Handy“ eingeschaltet ist, auf gekoppelten Geräten in deinem Heimnetz. Die Daten verlassen dein Heimnetz nicht.",
+  "telemetry.description": "Liest den Status von Schiff und Charakter (z. B. Fahrzeugname, Geschwindigkeit, Gesundheit) aus der offiziellen Spiel-Telemetrie von Star Citizen und zeigt ihn im Cockpit-Fenster an – und, falls „Tablet & Cockpit“ für das Profil eingeschaltet ist, auf gekoppelten Geräten in deinem Heimnetz. Die Daten verlassen dein Heimnetz nicht.",
   "telemetry.disclaimer": "Penguin Citizen ist ein unabhängiges Projekt und wird von RSI/CIG weder unterstützt noch ist es mit ihnen verbunden.",
   "telemetry.limitations": "Einschränkungen: Nach einem Star-Citizen-Update kann das hier aufhören zu funktionieren, denn RSI garantiert keine Kompatibilität zwischen Spielversionen.",
   "telemetry.contact": "Support- und Datenschutzfragen:",
