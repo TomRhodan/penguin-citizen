@@ -362,7 +362,7 @@
   "notification.moveSuccess": "Data.p4k moved successfully.",
   "notification.moveFailed": "Move failed: {{error}}",
   "notification.deletingEnv": "Deleting game version {{version}}...",
-  "notification.envDeleted": "Game Version {{version}} deleted successfully.",
+  "notification.envDeleted": "Game version {{version}} deleted.",
   "notification.envDeleteFailed": "Failed to delete game version: {{error}}",
   "notification.noInstallPath": "No installation path configured.",
   "notification.updatingProfile": "Updating profile from current game files...",
