@@ -38,13 +38,13 @@ echo "    Latest tag: $TAG"
 # Parse vX.Y.Z[-N] format
 if [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-([0-9]+))?$ ]]; then
     NEW_PKGVER="${BASH_REMATCH[1]}"
-    NEW_RELEASETAG="${BASH_REMATCH[3]:-0}"
+    NEW_RELEASETAG="${BASH_REMATCH[3]:-}"   # empty for a plain vX.Y.Z tag
 else
     err "tag '$TAG' does not match expected vX.Y.Z[-N] format"
 fi
 
 CUR_PKGVER=$(grep -oP '^pkgver=\K\S+' PKGBUILD)
-CUR_RELEASETAG=$(grep -oP '^_releasetag=\K\S+' PKGBUILD)
+CUR_RELEASETAG=$(grep -oP '^_releasetag=\K\S*' PKGBUILD || true)
 
 echo "    Current PKGBUILD: pkgver=$CUR_PKGVER, _releasetag=$CUR_RELEASETAG"
 echo "    Target:           pkgver=$NEW_PKGVER, _releasetag=$NEW_RELEASETAG"
@@ -96,7 +96,7 @@ cat <<EOF
     makepkg -si                            # local install test (CRITICAL — verify app launches)
     sudo pacman -Rns penguin-citizen-bin   # optional cleanup after smoke-test
     git add PKGBUILD .SRCINFO
-    git commit -m "Update to v$NEW_PKGVER-$NEW_RELEASETAG"
+    git commit -m "Update to v$NEW_PKGVER${NEW_RELEASETAG:+-$NEW_RELEASETAG}"
     git push
 
 Then verify the package page on:
