@@ -170,7 +170,7 @@ function startButtonHtml() {
   if (s === 'not_installed') {
     return `
       <button class="btn btn-primary btn-lg start-btn" data-go="installation">${escapeHtml(t('play:start.toSetup'))}</button>
-      <p class="start-status">${escapeHtml(S.installStatus?.message || t('play:ready.gameMissing'))}</p>`;
+      <p class="start-status">${escapeHtml(t('play:ready.gameMissing'))}</p>`;
   }
   if (s === 'error') {
     return `
