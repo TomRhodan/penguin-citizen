@@ -291,7 +291,11 @@ const PAINT = {
       const v = shown.find((x) => x.face === f.face);
       setHidden(f.item, !v);
       f.g.setAttribute('display', v ? 'inline' : 'none');
-      if (!v) continue;
+      if (!v) {
+        // A face that disappeared must not keep its last level.
+        root.style.removeProperty(`--face-${f.face}`);
+        continue;
+      }
       const [centre, spanDeg] = faceGeometry(f.face, shown.length);
       const from = centre - spanDeg / 2;
       f.track.setAttribute('d', arcPath(50, 44, from, spanDeg));

@@ -383,7 +383,7 @@ class FakeNode {
     this._text = '';
     const props = {};
     // Frozen: `el.style.x = …` throws in strict-mode modules.
-    this.style = Object.freeze({ props, setProperty: (k, v) => { props[k] = String(v); } });
+    this.style = Object.freeze({ props, setProperty: (k, v) => { props[k] = String(v); }, removeProperty: (k) => { delete props[k]; } });
   }
   append(...nodes) {
     for (const n of nodes) this.children.push(typeof n === 'string' ? Object.assign(new FakeNode('#text'), { _text: n }) : n);
@@ -490,6 +490,13 @@ let face = paintOf(cases[3], { shields: full.shields, shield_front: full.shield_
 assert.ok(/T\(deck\.short\.shield_front\)\s*20 %/.test(visibleText(face)), 'shield face shows its short label and value');
 assert.ok(!visibleText(face).includes('T(deck.short.shield_left)'), 'faces the ship does not send are not drawn');
 assert.ok(allStates(face).includes('attention'), 'weak face in attention');
+// A face that disappears loses its custom property (no stale level).
+face = buildFace('shield', cases[3]);
+paintFace(face, blockView(cases[3], env({ values: full })), env().t);
+assert.ok('--face-left' in face.style.props && '--face-right' in face.style.props, 'all 4 faces set their level');
+paintFace(face, blockView(cases[3], env({ values: { shields: full.shields, shield_front: full.shield_front, shield_back: full.shield_back } })), env().t);
+assert.ok(!('--face-left' in face.style.props) && !('--face-right' in face.style.props), 'vanished faces clear their level');
+assert.ok('--face-front' in face.style.props, 'present faces keep their level');
 face = paintOf(cases[3], { shield_front: full.shield_front });
 assert.ok(!visibleText(face).includes('T(deck.short.shield_front)'), 'no overall shields: the whole instrument is no-data');
 face = paintOf(cases[5], full);

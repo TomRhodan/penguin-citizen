@@ -65,6 +65,33 @@ export const ICONS = {
   "wifi-off": "M12 18l.01 0 M9.172 15.172a4 4 0 0 1 5.656 0 M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2 M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374 M3 3l18 18",
 };
 
+/*
+ * Penguin Citizen icons: our own drawings for deck functions Tabler has no
+ * fitting icon for. Same grid and stroke style as Tabler (24x24 viewBox,
+ * stroke only, round caps and joins; the deck draws them at stroke 1.8).
+ * Drawn from scratch for Penguin Citizen; no game art traced.
+ * Licensed with the rest of Penguin Citizen (GPL-3.0-or-later).
+ */
+const OWN_ICONS = {
+  // VTOL: wing seen from the front, both thrusters pointing down.
+  "pc-vtol": "M3 8h18 M8 5h8l3 3 M8 5l-3 3 M7 11v8 M4.5 16.5l2.5 2.5l2.5 -2.5 M17 11v8 M14.5 16.5l2.5 2.5l2.5 -2.5",
+  // Cruise control: half gauge, needle held at a fixed mark, hold bar below.
+  "pc-cruise": "M4.2 17a8 8 0 1 1 15.6 0 M12 14l3.5 -4.5 M11 14a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M7 20h10",
+  // mobiGlas: a wrist device with its band and two text lines.
+  "pc-mobiglas": "M8 3v4 M16 3v4 M8 17v4 M16 17v4 M6 7h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1 M9 11h6 M9 14h4",
+  // Visor wipe: helmet visor with a wiper blade swept across it.
+  "pc-visor": "M3 12a9 7 0 0 1 18 0v1a4 4 0 0 1 -4 4h-10a4 4 0 0 1 -4 -4z M12 17l-5 -6 M7.5 9.5a6 6 0 0 1 9 0",
+  // Starmap: a ringed planet and a star.
+  "pc-starmap": "M7 13a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M3 16c-.8 -1.6 3.4 -4.5 9 -6s9.6 -.9 9 .9 M18 3v3 M16.5 4.5h3",
+  // Jettison cargo: a crate and an arrow leaving it.
+  "pc-jettison": "M3 10h12v10h-12z M3 15h12 M15 9l6 -6 M16 3h5v5",
+  // Mining laser: an emitter head and its beam.
+  "pc-laser": "M3 21l5 -5 M6 14l4 4 M8 12l5 -5l4 4l-5 5z M17 3l-1 2 M21 7l-2 1 M20.5 3.5l-2 2",
+  // Gravity: a weight arrow onto the ground.
+  "pc-gravity": "M12 3v12 M8 11l4 4l4 -4 M5 20h14",
+};
+Object.assign(ICONS, OWN_ICONS);
+
 /** Icon per block label (`deck.block.<name>`). Blocks without one show text only. */
 const BLOCK_ICONS = {
   speed: 'gauge', pressure: 'gauge',
@@ -76,6 +103,9 @@ const BLOCK_ICONS = {
   gear: 'arrow-bar-to-down',
   lights: 'bulb', flashlight: 'bulb',
   light_amp: 'eye', ifcs_coupled: 'link',
+  vtol: 'pc-vtol', ifcs_cruise: 'pc-cruise',
+  mobiglas: 'pc-mobiglas', visor_wipe: 'pc-visor', starmap: 'pc-starmap',
+  jettison_volatile: 'pc-jettison', laser_type: 'pc-laser', gravity: 'pc-gravity',
   pwr_all: 'power', pwr_engines: 'power', pwr_weapons: 'power',
   ping: 'radar', scan: 'radar',
   atc_request: 'headset',
