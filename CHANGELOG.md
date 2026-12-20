@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Demo mode for developers** — `PENGUIN_DECK_DEMO=1` together with the Cargo feature `deck-demo` feeds simulated data to the deck without the game.
 
 ### Changed
+- **Buttons say where a change goes** — "Write to game" changes the game files. "Create backup" and "Update backup" change the app's own copy. "Save to profile" stores launch options in the launch profile. Settings without a button save immediately. The keybindings tab now shows the active backup with its own "Write to game" button.
+- **Saved snapshots of the game settings are now called backups** — On the Game versions page the app used to call them "profiles", which clashed with launch profiles. Launch profiles keep their name. The hints there also say what the button really does: it overwrites the game files with the backup, and it does not open the backup for editing.
+- **The setup wizard uses switches instead of checkboxes** and scrolls as a whole page.
 - **German and English texts are complete** — Every UI string exists in both languages (`check:i18n` reports no errors). German now uses real umlauts, and "game version" and "launch profile" each mean exactly one thing.
 - **Passphrase, profile switches and setup state live in `deck.json` instead of `config.json`.** Existing values are migrated once. The commands `telemetry_get_state`, `telemetry_set_enabled` and `deck_set_enabled` were removed. They are replaced by `cockpit_get_state`, `cockpit_set_profile_enabled`, `cockpit_wizard_check` and `cockpit_wizard_apply`, with the event `cockpit-state`.
 
