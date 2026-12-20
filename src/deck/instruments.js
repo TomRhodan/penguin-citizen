@@ -37,6 +37,25 @@ export const LAMPS = {
   MAJOR_FLASHING: 'major',
 };
 
+/**
+ * Field texts that mean "nothing to show" when the value carries neither a
+ * number nor a state: '' (never sent, kept defensive), the catalog's NO_DATA
+ * '—' (field absent from the frame) and the zero sentinel '---' (empty
+ * string, zero-ordinal enum, zero number of a sentinel field).
+ */
+const NO_DATA_TEXTS = new Set(['', '—', '---']);
+
+/**
+ * Whether a field value (as the wire sends it, or `undefined` before the
+ * first frame) has nothing to show. ReadOnly Bool fields send value and state
+ * null with a real word ("BREATHABLE"): that is data.
+ */
+export function isNoData(fv) {
+  if (!fv) return true;
+  if (fv.value != null || fv.state != null) return false;
+  return fv.text == null || NO_DATA_TEXTS.has(String(fv.text).trim());
+}
+
 /** Fill of a bar in 0..1, or `null` when the field is not a fraction. */
 export function barFraction(meta, value) {
   if (!meta || typeof value !== 'number' || !Number.isFinite(value)) return null;
@@ -70,7 +89,7 @@ const FIELD_WORDS = {
   qt_state: (state) => (Object.prototype.hasOwnProperty.call(QT_MODES, state) ? `deck.qt.${state.toLowerCase()}` : null),
 };
 export function fieldWord(fieldId, fv, t) {
-  if (!fv) return '';
+  if (isNoData(fv)) return '';
   const word = FIELD_WORDS[fieldId];
   const key = word && fv.state != null ? word(fv.state) : null;
   return key ? t(key) : fv.text;
@@ -124,10 +143,14 @@ function ratioOf(id, env) {
   return barFraction(env.meta.get(id), env.values[id]?.value);
 }
 
+/** Shown text of a field value, '' without data (the renderer shows the no-data word). */
+function textOf(fv) {
+  return isNoData(fv) ? '' : fv.text;
+}
+
 function level(id, env) {
   const ratio = ratioOf(id, env);
-  const fv = env.values[id];
-  return { ratio, text: fv ? fv.text : '', state: levelState(id, ratio) };
+  return { ratio, text: textOf(env.values[id]), state: levelState(id, ratio) };
 }
 
 const FACES = ['front', 'back', 'left', 'right'];
@@ -141,9 +164,9 @@ export function instrumentView(block, env) {
   switch (style) {
     case 'readout': {
       const tape = field ? ratioOf(field, env) : null;
-      const noData = !fv || (fv.value == null && fv.state == null);
+      const noData = isNoData(fv);
       return {
-        text: fv ? fv.text : '',
+        text: textOf(fv),
         unit: env.meta.get(field)?.unit || '',
         tape,
         state: noData ? 'nodata' : tape == null ? 'neutral' : levelState(field, tape),
@@ -183,7 +206,7 @@ export function instrumentView(block, env) {
         }),
       };
     case 'quantum': {
-      const state = fv?.state ?? null;
+      const state = isNoData(fv) ? null : fv.state;
       const none = { destination: null, eta: null, distance: null, spool: null, calib: null };
       if (state == null) return { mode: 'nodata', stateWord: env.t('deck.ui.nodata'), ...none };
       const known = Object.prototype.hasOwnProperty.call(QT_MODES, state);
@@ -191,7 +214,7 @@ export function instrumentView(block, env) {
       return {
         mode: known ? QT_MODES[state] : 'rest',
         stateWord: known ? env.t(`deck.qt.${state.toLowerCase()}`) : fv.text,
-        destination: dest && dest.text ? dest.text : null,
+        destination: isNoData(dest) ? null : dest.text,
         eta: formatEta(env.values.qt_eta?.value),
         distance: env.values.qt_dist?.value != null ? env.values.qt_dist.text : null,
         spool: ratioOf('qt_spool', env),
@@ -199,9 +222,9 @@ export function instrumentView(block, env) {
       };
     }
     case 'text':
-      return { text: fv ? fv.text : '' };
+      return { text: textOf(fv) };
     case 'segmented':
-      return { ...segmentedView(field, fv?.state ?? null, env.t), text: fv ? fv.text : '' };
+      return { ...segmentedView(field, fv?.state ?? null, env.t), text: textOf(fv) };
     default:
       return null;
   }

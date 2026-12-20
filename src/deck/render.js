@@ -340,7 +340,7 @@ const PAINT = {
   },
 
   text(p, iv, nodata, root) {
-    const empty = !iv || iv.text === '';
+    const empty = !iv || !iv.text; // the view model sends '' for every no-data shape (isNoData)
     setData(root, 'state', empty ? 'nodata' : 'neutral');
     setText(p.text, empty ? nodata : iv.text);
   },
