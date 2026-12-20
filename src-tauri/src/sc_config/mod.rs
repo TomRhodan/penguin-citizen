@@ -1472,17 +1472,50 @@ pub(super) fn parse_cryxmlb_full(data: &[u8]) -> Result<ParsedActionMaps, String
     })
 }
 
-/// Reverses [`versions::escape_xml_attr`]: `&lt; &gt; &quot; &apos; &amp;`.
-/// `&amp;` is resolved last so `&amp;lt;` becomes `&lt;`, not `<`.
+/// Reverses [`versions::escape_xml_attr`] and also decodes the other XML
+/// references the game may write: `&apos;`, `&#NNN;` and `&#xHH;`.
+/// Single pass, so `&amp;lt;` becomes `&lt;`. Unknown or invalid references
+/// (bad digits, out-of-range code points) are left as they are.
 pub fn unescape_xml_attr(v: &str) -> String {
     if !v.contains('&') {
         return v.to_string();
     }
-    v.replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
+    let mut out = String::with_capacity(v.len());
+    let mut rest = v;
+    while let Some(i) = rest.find('&') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let decoded = rest.find(';').filter(|&e| e <= 10).and_then(|e| {
+            let ent = &rest[1..e];
+            let ch = match ent {
+                "lt" => Some('<'),
+                "gt" => Some('>'),
+                "quot" => Some('"'),
+                "apos" => Some('\''),
+                "amp" => Some('&'),
+                _ => ent.strip_prefix('#').and_then(|n| {
+                    let cp = match n.strip_prefix(['x', 'X']) {
+                        Some(h) => u32::from_str_radix(h, 16).ok().filter(|_| !h.starts_with('+')),
+                        None => n.parse::<u32>().ok().filter(|_| !n.starts_with('+')),
+                    };
+                    cp.and_then(char::from_u32)
+                }),
+            };
+            ch.map(|c| (c, e + 1))
+        });
+        match decoded {
+            Some((c, len)) => {
+                out.push(c);
+                rest = &rest[len..];
+            }
+            None => {
+                out.push('&');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Simple string-based attributes.xml parser.

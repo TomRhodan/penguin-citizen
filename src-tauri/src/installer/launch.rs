@@ -785,11 +785,28 @@ pub fn is_game_running() -> bool {
         .unwrap_or(false)
 }
 
-/// True when `/proc/<pid>/cmdline` (NUL-separated) names `StarCitizen.exe`.
+/// True when `/proc/<pid>/cmdline` (NUL-separated) is the game process.
+///
+/// Rule: the basename (split on `/` and `\`) of argv[0] is `StarCitizen.exe`,
+/// or argv[0]'s basename starts with `wine` (wine, wine64, wine-preloader, …)
+/// and argv[1]'s basename is `StarCitizen.exe`. Anything else (editors, `tail`
+/// on a log, …) does not count.
 #[allow(dead_code)] // wired in Task 3/4
 pub(crate) fn cmdline_is_star_citizen(cmdline: &[u8]) -> bool {
-    const NEEDLE: &[u8] = b"starcitizen.exe";
-    cmdline.windows(NEEDLE.len()).any(|w| w.eq_ignore_ascii_case(NEEDLE))
+    fn basename(arg: &[u8]) -> &[u8] {
+        arg.rsplit(|&b| b == b'/' || b == b'\\').next().unwrap_or(arg)
+    }
+    let mut args = cmdline.split(|&b| b == 0);
+    let is_exe = |a: &[u8]| basename(a).eq_ignore_ascii_case(b"starcitizen.exe");
+    let Some(argv0) = args.next() else {
+        return false;
+    };
+    if is_exe(argv0) {
+        return true;
+    }
+    basename(argv0).len() >= 4
+        && basename(argv0)[..4].eq_ignore_ascii_case(b"wine")
+        && args.next().is_some_and(is_exe)
 }
 
 /// Whether Star Citizen runs, also when it was started outside this app
@@ -833,6 +850,11 @@ mod tests {
         assert!(cmdline_is_star_citizen(b"Z:\\home\\x\\StarCitizen\\LIVE\\Bin64\\StarCitizen.exe\0-arg"));
         assert!(cmdline_is_star_citizen(b"c:\\starcitizen.EXE"));
         assert!(!cmdline_is_star_citizen(b"RSI Launcher.exe\0--no-sandbox"));
+        assert!(cmdline_is_star_citizen(b"/usr/bin/wine64-preloader\0Z:\\x\\StarCitizen.exe\0-a"));
+        assert!(!cmdline_is_star_citizen(b"tail\0/x/StarCitizen.exe.log"));
+        assert!(!cmdline_is_star_citizen(b"vim\0StarCitizen.exe"));
+        assert!(!cmdline_is_star_citizen(b"wine\0RSI Launcher.exe\0StarCitizen.exe"));
+        assert!(!cmdline_is_star_citizen(b""));
     }
 
     #[test]

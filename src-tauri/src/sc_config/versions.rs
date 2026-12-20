@@ -252,20 +252,20 @@ pub(crate) enum MergeOutcome {
 
 /// Finds the `<Attr ... name="<name>" ...>` tag; returns the byte range of its
 /// `value="..."` text (inside the quotes) if present.
-fn find_attr_value_range(c: &str, name: &str) -> Option<(usize, usize)> {
+fn find_attr_value_range(c: &str, name: &str) -> Result<Option<(usize, usize)>, String> {
     let mut pos = 0;
     while let Some(s) = c[pos..].find("<Attr ") {
         let st = pos + s;
-        let end = st + c[st..].find('>')? + 1;
+        let end = st + c[st..].find('>').ok_or("unparsable")? + 1;
         let tag = &c[st..end];
         if tag.contains(&format!("name=\"{name}\"")) {
-            let vs = tag.find("value=\"")? + 7;
-            let ve = tag[vs..].find('"')?;
-            return Some((st + vs, st + vs + ve));
+            let vs = tag.find("value=\"").ok_or("unparsable")? + 7;
+            let ve = tag[vs..].find('"').ok_or("unparsable")?;
+            return Ok(Some((st + vs, st + vs + ve)));
         }
         pos = end;
     }
-    None
+    Ok(None)
 }
 
 /// Updates only the named attributes inside an existing attributes.xml, in place.
@@ -284,15 +284,16 @@ pub(crate) fn merge_attributes_file(path: &Path, changes: &[(&str, &str)]) -> Re
     if !original.contains("<Attributes") {
         return Err("unparsable".into());
     }
+    let eol = if original.contains("\r\n") { "\r\n" } else { "\n" };
     let mut c = original.clone();
     for (name, value) in changes {
-        if let Some((vs, ve)) = find_attr_value_range(&c, name) {
+        if let Some((vs, ve)) = find_attr_value_range(&c, name)? {
             if unescape_xml_attr(&c[vs..ve]) != *value {
                 c.replace_range(vs..ve, &escape_xml_attr(value));
             }
             continue;
         }
-        let line = format!(" <Attr name=\"{}\" value=\"{}\"/>\n", name, escape_xml_attr(value));
+        let line = format!(" <Attr name=\"{}\" value=\"{}\"/>{eol}", name, escape_xml_attr(value));
         if let Some(close) = c.rfind("</Attributes>") {
             // Insert at the start of the closing tag's line.
             let at = c[..close].rfind('\n').map_or(close, |i| i + 1);
@@ -305,9 +306,9 @@ pub(crate) fn merge_attributes_file(path: &Path, changes: &[(&str, &str)]) -> Re
             if !c[..tag_end].ends_with('/') {
                 return Err("unparsable".into());
             }
-            c.replace_range(tag_end - 1..=tag_end, ">\n");
+            c.replace_range(tag_end - 1..=tag_end, &format!(">{eol}"));
             c.push_str(&line);
-            c.push_str("</Attributes>\n");
+            c.push_str(&format!("</Attributes>{eol}"));
         }
     }
     if c == original {
@@ -823,6 +824,54 @@ mod merge_tests {
         assert!(c.contains("value=\"p&amp;&lt;&quot;&gt;q\""), "{c}");
         let a = parse_attributes_str(&c);
         assert_eq!(a.attrs.iter().find(|x| x.name == "GameTelemetryPassphrase").unwrap().value, "p&<\">q");
+    }
+
+    #[test]
+    fn merge_crlf_stays_crlf() {
+        let crlf = SAMPLE.replace('\n', "\r\n");
+        let (_d, p) = file(&crlf);
+        merge_attributes_file(&p, &THREE).unwrap();
+        let c = fs::read_to_string(&p).unwrap();
+        assert!(c.contains("GameTelemetryPassphrase"));
+        assert!(!c.replace("\r\n", "").contains('\n'), "bare LF in {c:?}");
+        let (_d, p) = file("<Attributes Version=\"35\"/>\r\n");
+        merge_attributes_file(&p, &THREE).unwrap();
+        let c = fs::read_to_string(&p).unwrap();
+        assert!(!c.replace("\r\n", "").contains('\n'), "bare LF in {c:?}");
+    }
+
+    #[test]
+    fn merge_matching_tag_without_value_is_error() {
+        let src = "<Attributes Version=\"35\">\n <Attr name=\"GameTelemetryEnabled\"/>\n</Attributes>\n";
+        let (_d, p) = file(src);
+        assert_eq!(merge_attributes_file(&p, &THREE).unwrap_err(), "unparsable");
+        assert_eq!(fs::read_to_string(&p).unwrap(), src);
+        let trunc = "<Attributes Version=\"35\">\n <Attr name=\"GameTelemetryEnabled\" value=\"0";
+        let (_d, p) = file(trunc);
+        assert_eq!(merge_attributes_file(&p, &THREE).unwrap_err(), "unparsable");
+        assert_eq!(fs::read_to_string(&p).unwrap(), trunc);
+    }
+
+    #[test]
+    fn numeric_references_decode_and_roundtrip() {
+        assert_eq!(unescape_xml_attr("a&#10;b&#x27;c&#X41;&#65;"), "a\nb'cAA");
+        assert_eq!(unescape_xml_attr("&amp;lt; &#xZZ; &#1114112; &#; & &bogus;"), "&lt; &#xZZ; &#1114112; &#; & &bogus;");
+        let src = "<Attributes Version=\"35\">\n <Attr name=\"N\" value=\"l1&#10;l2\"/>\n <Attr name=\"H\" value=\"it&#x27;s\"/>\n</Attributes>\n";
+        let a = parse_attributes_str(src);
+        assert_eq!(a.attrs[0].value, "l1\nl2");
+        assert_eq!(a.attrs[1].value, "it's");
+        // read -> write -> read keeps the values (no `&amp;#10;`)
+        let (_d, p) = file(src);
+        let tmp = p.with_extension("out");
+        let mut xml = String::new();
+        for x in &a.attrs {
+            xml.push_str(&format!(" <Attr name=\"{}\" value=\"{}\"/>\n", x.name, escape_xml_attr(&x.value)));
+        }
+        fs::write(&tmp, &xml).unwrap();
+        assert!(!xml.contains("&amp;#"));
+        let b = parse_attributes_str(&format!("<Attributes Version=\"35\">\n{xml}</Attributes>"));
+        assert_eq!(b.attrs[0].value, "l1\nl2");
+        assert_eq!(b.attrs[1].value, "it's");
     }
 
     #[test]
