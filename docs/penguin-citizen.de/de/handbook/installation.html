@@ -52,7 +52,7 @@
 
           <header>
             <h1>Einrichtung</h1>
-            <p>Ein Assistent in drei Schritten: prüft dein System, richtet Wine ein und installiert den RSI Launcher.</p>
+            <p>Ein Assistent in drei Schritten. Er prüft dein System, richtet Wine ein und installiert den RSI Launcher.</p>
           </header>
 
           <figure class="handbook-screenshot">
@@ -72,13 +72,13 @@
           </figure>
 
           <ul>
-            <li><strong>Arbeitsspeicher</strong> - Star Citizen braucht mindestens 16 GiB RAM. Empfohlen sind 48 GiB aus RAM plus Swap, dazu ein passend dimensioniertes zram. Weniger als empfohlen ergibt eine Warnung, keinen Fehler.</li>
-            <li><strong>AVX-Unterstützung</strong> - Deine CPU muss die AVX-Befehle unterstützen, die CryEngine braucht.</li>
-            <li><strong>vm.max_map_count</strong> - Eine Kernel-Einstellung für speicherabgebildete Dateien. Star Citizen braucht mindestens 1.048.576.</li>
-            <li><strong>Dateideskriptor-Limit</strong> - Wie viele Dateien ein Prozess gleichzeitig offen halten darf.</li>
-            <li><strong>Vulkan-Unterstützung</strong> - Eine Vulkan-fähige Grafikkarte mit funktionierenden Treibern, die DXVK braucht.</li>
-            <li><strong>Joystick-Berechtigungen</strong> - udev-Regeln, mit denen Wine HOTAS- und Joystick-Geräte lesen darf. Ohne sie sieht Star Citizen diese Geräte nicht. Hast du kein solches Gerät, kannst du die Warnung ignorieren.</li>
-            <li><strong>Speicherplatz</strong> - Mindestens 100 GB frei im Installationsverzeichnis.</li>
+            <li><strong>Arbeitsspeicher</strong>: Star Citizen braucht mindestens 16 GiB RAM. Empfohlen sind 48 GiB aus RAM plus Swap, dazu ein passend dimensioniertes zram. Weniger als empfohlen ergibt eine Warnung, keinen Fehler.</li>
+            <li><strong>AVX-Unterstützung</strong>: Deine CPU muss die AVX-Befehle unterstützen, die CryEngine braucht.</li>
+            <li><strong>vm.max_map_count</strong>: Eine Kernel-Einstellung für speicherabgebildete Dateien. Star Citizen braucht mindestens 1.048.576.</li>
+            <li><strong>Dateideskriptor-Limit</strong>: Wie viele Dateien ein Prozess gleichzeitig offen halten darf.</li>
+            <li><strong>Vulkan-Unterstützung</strong>: Eine Vulkan-fähige Grafikkarte mit funktionierenden Treibern, die DXVK braucht.</li>
+            <li><strong>Joystick-Berechtigungen</strong>: udev-Regeln, mit denen Wine HOTAS- und Joystick-Geräte lesen darf. Ohne sie sieht Star Citizen diese Geräte nicht. Hast du kein solches Gerät, kannst du die Warnung ignorieren.</li>
+            <li><strong>Speicherplatz</strong>: Mindestens 100 GB frei im Installationsverzeichnis.</li>
           </ul>
           <p>Jede Zeile zeigt ein Häkchen (bestanden), ein Warndreieck oder ein Kreuz (fehlgeschlagen) und eine Detailzeile mit dem gemessenen Wert. Eine Zusammenfassung darunter nennt das Gesamtergebnis: <em>Alle Prüfungen bestanden - dein System ist bereit!</em>, <em>Prüfungen mit Warnungen bestanden</em> oder wie viele Prüfungen fehlgeschlagen sind.</p>
           <p><strong>Nächster Schritt</strong> wird frei, sobald nichts fehlgeschlagen ist. Warnungen halten dich nicht auf. Nach einer Änderung startest du mit <strong>Erneut prüfen</strong> einen neuen Durchlauf. Die Ergebnisse bleiben erhalten, wenn du zwischen den Schritten hin- und herwechselst.</p>
@@ -111,27 +111,27 @@
           <p>Mehr zu Runnern steht im Kapitel <a href="wine-runners.html">Wine &amp; DXVK</a>. Den Runner kannst du später jederzeit wechseln.</p>
 
           <h3>Leistungsoptionen</h3>
-          <p>Startwerte für deinen ersten Start, in drei Gruppen:</p>
+          <p>Diese Werte gelten für deinen ersten Start. Sie sind in drei Gruppen sortiert:</p>
           <ul>
-            <li><strong>Leistung</strong> - ESync, FSync, DXVK Async</li>
-            <li><strong>Anzeige</strong> - Wayland, HDR, FSR und, bei eingeschaltetem Wayland, die Wahl eines Wayland-Monitors</li>
-            <li><strong>Overlays</strong> - MangoHUD, DXVK HUD</li>
+            <li><strong>Leistung</strong>: ESync, FSync, DXVK Async</li>
+            <li><strong>Anzeige</strong>: Wayland, HDR, FSR und, bei eingeschaltetem Wayland, die Wahl eines Wayland-Monitors</li>
+            <li><strong>Overlays</strong>: MangoHUD, DXVK HUD</li>
           </ul>
           <p>Nutzt ein Monitor fraktionale Skalierung (zum Beispiel 125 %), wird Wayland ausgeschaltet und lässt sich nicht wählen, weil natives Wayland mit fraktionaler Skalierung nicht funktioniert. Alles hier kannst du später auf dem Reiter <strong>Startoptionen</strong> unter <a href="launching.html">Spielen</a> ändern, es muss also nicht gleich perfekt sein.</p>
 
           <p><strong>Nächster Schritt</strong> wird frei, sobald der Pfad gültig ist und ein Runner gewählt wurde.</p>
 
           <h2>Schritt 3: Installation</h2>
-          <p>Die letzte Seite fasst deine Wahl zusammen: Installationspfad, Wine Runner, die eingeschalteten Optionen und den primären Monitor, falls du einen gesetzt hast. Mit <strong>Installation starten</strong> geht es los. Die Installation legt eine Wine-Umgebung an, installiert die nötigen Komponenten und lädt den RSI Launcher herunter und installiert ihn.</p>
-          <p>Eine Liste mit sieben Phasen zeigt den Fortschritt, daneben ein Log-Fenster mit der ausführlichen Ausgabe und ein Fortschrittsbalken:</p>
+          <p>Die letzte Seite fasst deine Wahl zusammen: Installationspfad, Wine Runner, die eingeschalteten Optionen und den primären Monitor, falls du einen gesetzt hast. Mit <strong>Installation starten</strong> geht es los. Die App legt eine Wine-Umgebung an, installiert die nötigen Komponenten, lädt den RSI Launcher herunter und installiert ihn.</p>
+          <p>Den Fortschritt siehst du in einer Liste mit sieben Phasen. Daneben laufen ein Log-Fenster mit der ausführlichen Ausgabe und ein Fortschrittsbalken:</p>
           <ol class="handbook-steps">
-            <li><strong>Umgebung vorbereiten</strong> - Legt Ordner und Wine-Umgebung an.</li>
-            <li><strong>Wine-Komponenten installieren</strong> - Windows-Bibliotheken und Schriften, die der Launcher braucht (über winetricks).</li>
-            <li><strong>DXVK installieren</strong> - Die Schicht, die DirectX in Vulkan übersetzt.</li>
-            <li><strong>Registry konfigurieren</strong> - Windows-Registry-Einträge, die der RSI Launcher erwartet.</li>
+            <li><strong>Umgebung vorbereiten</strong>: Legt Ordner und Wine-Umgebung an.</li>
+            <li><strong>Wine-Komponenten installieren</strong>: Windows-Bibliotheken und Schriften, die der Launcher braucht (über winetricks).</li>
+            <li><strong>DXVK installieren</strong>: Die Schicht, die DirectX in Vulkan übersetzt.</li>
+            <li><strong>Registry konfigurieren</strong>: Windows-Registry-Einträge, die der RSI Launcher erwartet.</li>
             <li><strong>RSI Launcher herunterladen</strong></li>
             <li><strong>RSI Launcher installieren</strong></li>
-            <li><strong>RSI Launcher starten</strong> - Ein erster Start, um zu prüfen, dass alles funktioniert.</li>
+            <li><strong>RSI Launcher starten</strong>: Ein erster Start, um zu prüfen, dass alles funktioniert.</li>
           </ol>
           <p><strong>Abbrechen</strong> stoppt die Installation. Geht etwas schief, steht der Fehler unter dem Log. <strong>Erneut versuchen</strong> bringt dich zurück zur Zusammenfassung, <strong>Zurück</strong> zur Konfiguration, damit du vorher etwas ändern kannst.</p>
           <p>Ist die Installation fertig, wechselt die Seitenleiste zum vollen Menü, <strong>Einrichtung</strong> verschwindet und die App öffnet <a href="launching.html">Spielen</a>. Die Ausgabe des Launchers steht dort schon im Startprotokoll.</p>
@@ -141,7 +141,7 @@
           </div>
 
           <div class="handbook-tip">
-            Die Einrichtung dient auch der Reparatur: Wählst du unter <a href="help.html">Hilfe &amp; Diagnose</a> <strong>Installation reparieren</strong>, baut sie die Wine-Umgebung neu auf, installiert den Launcher neu und stellt deine Spieldaten wieder her.
+            Dieselbe Einrichtung läuft auch bei einer Reparatur: Wählst du unter <a href="help.html">Hilfe &amp; Diagnose</a> <strong>Installation reparieren</strong>, baut sie die Wine-Umgebung neu auf, installiert den Launcher neu und stellt deine Spieldaten wieder her.
           </div>
 
           <nav class="handbook-nav-bottom">
