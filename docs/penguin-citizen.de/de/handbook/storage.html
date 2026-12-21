@@ -69,17 +69,17 @@
           <h2>Data.p4k mit einer anderen Spielversion teilen</h2>
           <p>Darunter siehst du Größe und Änderungsdatum der <code>Data.p4k</code> dieser Version. Wähle eine <strong>Ziel-Spielversion</strong> aus der Liste. Jeder Eintrag sagt dir, was dort schon liegt: „kein Data.p4k“, „Data.p4k vorhanden (…)“ oder „Symlink → …“. Dann wählst du eine von drei Aktionen:</p>
           <ul>
-            <li><strong>Symlink</strong> - das Ziel bekommt eine Verknüpfung auf diese Datei statt einer Kopie. Das braucht fast keinen Platz und ist unter Linux die empfohlene Wahl. Beide Versionen nutzen dann dieselbe Datei, ein Patch, der sie ändert, betrifft also beide.</li>
-            <li><strong>Kopieren</strong> - eine unabhängige vollständige Kopie. Sie braucht noch einmal die vollen 100 GB oder mehr. Ein Fortschrittsfenster zeigt Geschwindigkeit und Restzeit; <strong>Abbrechen</strong> stoppt den Vorgang und löscht die halb kopierte Datei. Schließt du die App während des Kopierens, warnt sie dich.</li>
-            <li><strong>Verschieben</strong> - verschiebt die Datei zum Ziel. Diese Version ist danach leer.</li>
+            <li><strong>Symlink</strong>: Das Ziel bekommt eine Verknüpfung auf diese Datei statt einer Kopie. Das braucht fast keinen Platz und ist unter Linux die empfohlene Wahl. Beide Versionen nutzen dann dieselbe Datei. Ändert ein Patch sie, betrifft das also beide.</li>
+            <li><strong>Kopieren</strong>: Das Ziel bekommt eine eigene, vollständige Kopie. Sie braucht noch einmal die vollen 100 GB oder mehr. Ein Fortschrittsfenster zeigt Geschwindigkeit und Restzeit; <strong>Abbrechen</strong> stoppt den Vorgang und löscht die halb kopierte Datei. Schließt du die App während des Kopierens, warnt sie dich.</li>
+            <li><strong>Verschieben</strong>: Die Datei wandert zum Ziel. Diese Version ist danach leer.</li>
           </ul>
-          <p>Hat das Ziel schon eine <code>Data.p4k</code>, fragt die App <strong>Data.p4k im Ziel überschreiben?</strong> und zeigt Größe und Datum der vorhandenen Datei. Das Teilen ist ideal, wenn HOTFIX und LIVE dieselben Daten benutzen sollen.</p>
+          <p>Hat das Ziel schon eine <code>Data.p4k</code>, fragt die App <strong>Data.p4k im Ziel überschreiben?</strong> und zeigt Größe und Datum der vorhandenen Datei. Teilen lohnt sich vor allem, wenn HOTFIX und LIVE dieselben Daten benutzen sollen.</p>
 
           <h2>RSI Launcher hängt bei „Speicherplatz berechnen“</h2>
           <p>Bleibt der RSI Launcher mit Fehler 3004, 3005, 5006 oder 5008 stehen, bringt ihn die Schaltfläche <strong>Platzhalterdateien anlegen</strong> meist über diese Phase hinweg. Sie legt leere <code>Data.p4k</code>-Platzhalter an. Ein bereits vorhandener Download wird dabei <strong>nie</strong> angefasst. Du siehst „Platzhalterdateien für … angelegt“ und startest dann Update oder Dateiprüfung im RSI Launcher erneut. Ist alles schon vorhanden, steht dort „Nichts zu tun“.</p>
 
           <h2>Gefahrenzone: Spielversion löschen</h2>
-          <p>Die Schaltfläche <strong>Spielversion … löschen</strong> (mit dem Namen der Version) entfernt den <strong>gesamten Spielversionsordner</strong> von deiner Platte, samt Einstellungen und <code>Data.p4k</code>. Vorher fragt die App „Bist du absolut sicher …?“, und es lässt sich nicht rückgängig machen. Nutze das, um Platz freizugeben, wenn du zum Beispiel ein PTU nicht mehr brauchst.</p>
+          <p>Die Schaltfläche <strong>Spielversion … löschen</strong> (mit dem Namen der Version) entfernt den <strong>gesamten Spielversionsordner</strong> von deiner Platte, samt Einstellungen und <code>Data.p4k</code>. Vorher fragt die App „Bist du absolut sicher …?“. Rückgängig machen lässt sich das nicht. Gedacht ist es zum Platzschaffen, etwa wenn du ein PTU nicht mehr brauchst.</p>
 
           <div class="handbook-warning">
             Lösche keine Version, auf deren <code>Data.p4k</code> andere Versionen per <strong>Symlink</strong> verweisen. Diese Versionen würden ihre Daten ebenfalls verlieren.
