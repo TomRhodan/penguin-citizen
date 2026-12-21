@@ -18,7 +18,26 @@
       "icons/icon.png"
     ],
     "category": "Game",
-    "shortDescription": "A Linux management tool for Star Citizen"
+    "shortDescription": "A Linux management tool for Star Citizen",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/penguin-citizen.desktop",
+        "files": {
+          "/usr/share/icons/hicolor/32x32/apps/de.penguincitizen.PenguinCitizen.png": "icons/32x32.png",
+          "/usr/share/icons/hicolor/128x128/apps/de.penguincitizen.PenguinCitizen.png": "icons/128x128.png",
+          "/usr/share/icons/hicolor/256x256/apps/de.penguincitizen.PenguinCitizen.png": "icons/128x128@2x.png",
+          "/usr/share/icons/hicolor/512x512/apps/de.penguincitizen.PenguinCitizen.png": "icons/512x512.png"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/icons/hicolor/32x32/apps/de.penguincitizen.PenguinCitizen.png": "icons/32x32.png",
+          "/usr/share/icons/hicolor/128x128/apps/de.penguincitizen.PenguinCitizen.png": "icons/128x128.png",
+          "/usr/share/icons/hicolor/256x256/apps/de.penguincitizen.PenguinCitizen.png": "icons/128x128@2x.png",
+          "/usr/share/icons/hicolor/512x512/apps/de.penguincitizen.PenguinCitizen.png": "icons/512x512.png"
+        }
+      }
+    }
   },
   "build": {
     "beforeDevCommand": "npm run dev",

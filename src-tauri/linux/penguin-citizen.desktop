@@ -1,0 +1,9 @@
+[Desktop Entry]
+Categories=Game;
+Comment={{comment}}
+Exec={{exec}}
+StartupWMClass={{exec}}
+Icon=de.penguincitizen.PenguinCitizen
+Name={{name}}
+Terminal=false
+Type=Application

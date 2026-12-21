@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The app icon shows up with icon themes such as Papirus** — Under KDE, themes that have their own `penguin` icon replaced ours with a generic Tux in the launcher and the dock, because the icon name `penguin-citizen` was shortened at the hyphen. The desktop entry now uses the icon name `de.penguincitizen.PenguinCitizen`, which the .deb, the AppImage and the AUR package all install.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added
