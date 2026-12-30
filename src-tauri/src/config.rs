@@ -682,7 +682,9 @@ pub struct PathValidation {
     pub message: String,
     /// Files and folders at the path that do not belong to an installation
     pub foreign_entries: Vec<String>,
-    /// Subfolder to use instead when the path holds only such files
+    /// Other programs in the Wine environment at the path
+    pub other_programs: Vec<String>,
+    /// Folder to use instead when the path is in use by something else
     pub suggested_path: Option<String>,
 }
 
@@ -810,7 +812,7 @@ fn is_writable(path: &str) -> bool {
 
 /// Returns the path to the configuration file (`~/.config/penguin-citizen/config.json`).
 /// Returns `None` if the configuration directory cannot be determined.
-fn config_file_path() -> Option<String> {
+pub(crate) fn config_file_path() -> Option<String> {
     dirs::config_dir().map(|p| {
         p.join("penguin-citizen").join("config.json").to_string_lossy().into_owned()
     })
@@ -845,23 +847,42 @@ pub async fn check_needs_setup() -> Result<SetupCheck, AppError> {
             } else {
                 "/tmp/star-citizen".into()
             };
-
-            // Check if a valid configuration with an existing installation path is present
-            let has_valid_install = config_file_path()
+            let config = config_file_path()
                 .and_then(|p| fs::read_to_string(p).ok())
-                .and_then(|c| serde_json::from_str::<AppConfig>(&c).ok())
-                .map(|cfg| {
-                    let path = expand_tilde(&cfg.install_path);
-                    !path.is_empty() && Path::new(&path).exists()
-                })
-                .unwrap_or(false);
-
-            SetupCheck {
-                needs_setup: !has_valid_install,
-                default_path,
-            }
+                .and_then(|c| serde_json::from_str::<AppConfig>(&c).ok());
+            setup_check(config.as_ref().map(|c| c.install_path.as_str()), default_path)
         }).await
         .map_err(|e| AppError::Task(e.to_string()))
+}
+
+/// Whether the first setup has to run: no install path is configured, or its
+/// folder is gone. With a repair backup next to it the setup is skipped and the
+/// folder is created again, because the way to get the game back is in Help,
+/// which the first setup would hide.
+fn setup_check(configured: Option<&str>, default_path: String) -> SetupCheck {
+    let Some(configured) = configured.filter(|p| !p.is_empty()) else {
+        return SetupCheck { needs_setup: true, default_path };
+    };
+    let expanded = expand_tilde(configured);
+    let install = Path::new(&expanded);
+    let usable = install.exists() ||
+        (crate::installer::has_repair_backup(install) && fs::create_dir_all(install).is_ok());
+    SetupCheck { needs_setup: !usable, default_path: configured.to_string() }
+}
+
+/// Removes the passphrase of the old global Cockpit switch from config.json.
+pub(crate) fn forget_legacy_passphrase(config: &Path) -> Result<(), String> {
+    let text = match fs::read_to_string(config) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("read config: {e}")),
+    };
+    let mut json: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("parse config: {e}"))?;
+    if json.as_object_mut().and_then(|o| o.remove("telemetry_passphrase")).is_some_and(|v| !v.is_null()) {
+        let text = serde_json::to_string_pretty(&json).map_err(|e| format!("serialize config: {e}"))?;
+        write_private(config, &text).map_err(|e| format!("write config: {e}"))?;
+    }
+    Ok(())
 }
 
 /// Creates the installation directory recursively (including all parent directories).
@@ -901,6 +922,7 @@ fn evaluate_install_path(
         space_sufficient,
         message,
         foreign_entries: Vec::new(),
+        other_programs: Vec::new(),
         suggested_path: None,
     }
 }
@@ -923,6 +945,7 @@ pub async fn validate_install_path(path: String) -> Result<PathValidation, AppEr
                     space_sufficient: false,
                     message: "Path cannot be empty".into(),
                     foreign_entries: Vec::new(),
+                    other_programs: Vec::new(),
                     suggested_path: None,
                 };
             }
@@ -932,7 +955,8 @@ pub async fn validate_install_path(path: String) -> Result<PathValidation, AppEr
             let free_space_gb = get_free_space_gb(&existing_parent);
             PathValidation {
                 foreign_entries: crate::install_dir::foreign_entries_to_mention(Path::new(&expanded)),
-                suggested_path: crate::install_dir::suggested_subfolder(&path),
+                other_programs: crate::install_dir::other_programs(Path::new(&expanded)),
+                suggested_path: crate::install_dir::suggested_path(&path),
                 ..evaluate_install_path(&existing_parent, writable, free_space_gb, has_existing_install(&expanded))
             }
         }).await
@@ -1090,6 +1114,9 @@ pub async fn save_config(config: AppConfig) -> Result<(), AppError> {
                         None => existing.github_token,
                     },
                     runner_sources,
+                    // Never set by the frontend, whose copy may be older than a
+                    // Cockpit reset that removed it.
+                    telemetry_passphrase: existing.telemetry_passphrase,
                     // Empty strings mean "not sent by the frontend" -> keep existing value
                     install_mode: if config.install_mode.is_empty() {
                         existing.install_mode
@@ -1255,6 +1282,7 @@ pub async fn load_config() -> Result<Option<AppConfig>, AppError> {
 /// since it must be manually entered and should not be lost.
 #[tauri::command]
 pub async fn reset_app() -> Result<(), AppError> {
+    let _lock = crate::installer::lock_idle_prefix()?;
     let config_path = config_file_path().ok_or(AppError::Config("Could not determine config directory".into()))?;
     let cache_path = cache_file_path();
 
@@ -2104,5 +2132,33 @@ mod tests {
     #[test]
     fn first_installed_runner_returns_none_for_nonexistent_dir() {
         assert!(first_installed_runner(std::path::Path::new("/this/does/not/exist")).is_none());
+    }
+
+    #[test]
+    fn setup_is_skipped_when_the_game_waits_in_a_repair_backup() {
+        let tmp = tempfile::tempdir().unwrap();
+        let install = tmp.path().join("sc");
+        let check = || setup_check(install.to_str(), "/default".into());
+        // Folder gone, nothing to rescue: set up again, but at the same place.
+        let gone = check();
+        assert!(gone.needs_setup && gone.default_path == install.to_string_lossy());
+        std::fs::create_dir_all(tmp.path().join("sc_repair_backup_20260101_000000/drive_c")).unwrap();
+        assert!(!check().needs_setup, "Help must be reachable");
+        assert!(install.is_dir());
+        assert_eq!(setup_check(Some(""), "/default".into()).default_path, "/default");
+        assert!(setup_check(None, "/default".into()).needs_setup);
+    }
+
+    #[test]
+    fn the_old_passphrase_is_removed_from_the_config() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("config.json");
+        forget_legacy_passphrase(&file).unwrap(); // no config, nothing to do
+        std::fs::write(&file, r#"{"install_path":"/x","telemetry_passphrase":"secret","unknown":1}"#).unwrap();
+        forget_legacy_passphrase(&file).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(!text.contains("secret") && text.contains("/x") && text.contains("unknown"), "{text}");
+        std::fs::write(&file, "broken secret").unwrap();
+        assert!(forget_legacy_passphrase(&file).is_err());
     }
 }

@@ -461,15 +461,24 @@ export async function loadProfile(backupId, renderEnvironments) {
   );
   if (!confirmLoad) return;
   try {
-    await invoke('restore_profile', {
+    const failed = await invoke('restore_profile', {
       gp: config.install_path,
       v: activeScVersion,
       bid: backupId,
     });
-    setState({ lastRestoredBackupId: backupId });
-    lastRestoredPerVersion[activeScVersion] = backupId;
-    invoke('save_active_profile', { v: activeScVersion, bid: backupId }).catch(err => logError(err, 'environments:save_active_profile'));
-    showNotification(t('environments:notification.profileLoaded'), 'success');
+    if (failed?.length) {
+      // The game now holds a mix, so no profile is active: updating one would
+      // overwrite its saved files with that mix.
+      setState({ lastRestoredBackupId: null, activeProfileStatus: null });
+      delete lastRestoredPerVersion[activeScVersion];
+      invoke('save_active_profile', { v: activeScVersion, bid: '' }).catch(err => logError(err, 'environments:save_active_profile'));
+      showNotification(t('environments:notification.profileIncomplete', { names: failed.join(', ') }), 'error');
+    } else {
+      setState({ lastRestoredBackupId: backupId });
+      lastRestoredPerVersion[activeScVersion] = backupId;
+      invoke('save_active_profile', { v: activeScVersion, bid: backupId }).catch(err => logError(err, 'environments:save_active_profile'));
+      showNotification(t('environments:notification.profileLoaded'), 'success');
+    }
     await Promise.all([loadActionDefinitions(), loadDevicesAndBindings(), loadCompleteBindingList(), loadBackups(), loadUserCfgSettings()]);
     await loadProfileStatus();
     renderEnvironments(document.getElementById('content'));

@@ -30,7 +30,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml, escapeAttr } from '../utils.js';
-import { nameList } from '../utils/install-path.js';
+import { busyErrorText, nameList } from '../utils/install-path.js';
 import { t } from '../i18n.js';
 import { go } from '../utils/nav.js';
 import { resetWizard } from './installation.js';
@@ -272,9 +272,8 @@ function repairErrorText(err) {
     return t('help:repair.error.systemCheck', { checks: names });
   }
   if (text.startsWith('target_in_use')) return t('help:repair.error.targetInUse');
-  if (text.startsWith('game_running')) return t('help:repair.error.gameRunning');
   if (text.startsWith('contains_game')) return t('help:repair.error.containsGame');
-  return text;
+  return busyErrorText(err);
 }
 
 async function loadRepair() {
@@ -333,8 +332,15 @@ async function loadRepair() {
     const btn = e.currentTarget;
     btn.disabled = true;
     try {
-      await invoke('restore_sc_data', { backupPath: backup.path, installPath: config.install_path });
+      const replaced = await invoke('restore_sc_data', { backupPath: backup.path, installPath: config.install_path });
       showNotification(t('help:repair.gameRestored'), 'success');
+      if (replaced) {
+        const open = await confirm(t('help:repair.replacedKept', { path: replaced }), {
+          title: t('help:repair.restoreGame'), kind: 'info',
+          okLabel: t('help:repair.openReplaced'), cancelLabel: t('common:action.close'),
+        });
+        if (open) invoke('open_browser', { url: replaced }).catch((err) => showNotification(String(err), 'error'));
+      }
       loadRepair();
     } catch (err) {
       btn.disabled = false;
@@ -343,7 +349,11 @@ async function loadRepair() {
   });
   el.querySelector('#help-del-backup')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
-    const ok = await confirm(t(backup.has_game_data ? 'help:repair.deleteWithGameConfirm' : 'help:repair.deleteConfirm'), {
+    let message = t(backup.has_game_data ? 'help:repair.deleteWithGameConfirm' : 'help:repair.deleteConfirm');
+    if (backup.other_programs?.length) {
+      message += `\n\n${t('help:repair.otherPrograms', { names: nameList(backup.other_programs) })}`;
+    }
+    const ok = await confirm(message, {
       title: t(backup.has_game_data ? 'help:repair.deleteWithGame' : 'help:repair.deleteOldCopy'), kind: 'danger', okLabel: t('common:action.delete'),
     });
     if (!ok) return;

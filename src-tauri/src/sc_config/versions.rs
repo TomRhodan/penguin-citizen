@@ -195,7 +195,10 @@ pub async fn import_profile(gp: String, v: String, sp: String) -> Result<(), Str
         return Err("Source path must be absolute".into());
     }
     fs::create_dir_all(&dest).map_err(|e| e.to_string())?;
-    super::profiles::restore_base_files(src, &dest);
+    let failed = super::profiles::restore_base_files(src, &dest);
+    if !failed.is_empty() {
+        return Err(format!("Failed to import {}", failed.join(", ")));
+    }
     Ok(())
 }
 /// Reads and parses the attributes.xml from the default profile.

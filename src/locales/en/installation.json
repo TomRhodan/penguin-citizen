@@ -108,6 +108,7 @@
   "phase.install": "Install RSI Launcher",
   "phase.launch": "Launch RSI Launcher",
   "folder.notEmpty": "This folder already holds other files ({{names}}). A subfolder of its own is better.",
+  "folder.otherPrograms": "This folder holds the Wine environment of other programs ({{names}}). A folder of its own is better.",
   "folder.useSubfolder": "Use {{path}}",
   "folder.namesMore": "{{names}} and {{count}} more",
   "backupNote.text": "An earlier repair left your game in {{path}}. Get it back before you install again, or you will download it once more.",

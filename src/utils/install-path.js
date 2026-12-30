@@ -21,8 +21,22 @@ export function nameList(names) {
 }
 
 /**
- * Adds a hint with a one-click subfolder below the path validation message when
- * the chosen folder already holds other files. Using it anyway stays possible.
+ * Translates the errors of commands that need the installation for themselves;
+ * any other error is returned as text.
+ * @param {*} err
+ * @returns {string}
+ */
+export function busyErrorText(err) {
+  const text = String(err?.message ?? err);
+  if (text.includes('game_running')) return t('help:repair.error.gameRunning');
+  if (text.includes('install_running')) return t('help:repair.error.installRunning');
+  return text;
+}
+
+/**
+ * Adds a hint with a one-click subfolder (or the default folder) below the path
+ * validation message when the chosen folder already holds other files or the
+ * Wine environment of other programs. Using it anyway stays possible.
  *
  * @param {HTMLElement} msgEl - The validation message element
  * @param {Object} result - Result of validate_install_path
@@ -33,7 +47,10 @@ export function appendSubfolderHint(msgEl, result, onUse) {
   const hint = document.createElement('div');
   hint.className = 'path-subfolder-hint validation-warn';
   const text = document.createElement('span');
-  text.textContent = t('installation:folder.notEmpty', { names: nameList(result.foreign_entries) });
+  const programs = result.other_programs ?? [];
+  text.textContent = programs.length
+    ? t('installation:folder.otherPrograms', { names: nameList(programs) })
+    : t('installation:folder.notEmpty', { names: nameList(result.foreign_entries) });
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'btn btn-secondary btn-sm';

@@ -11,7 +11,7 @@ use super::{ configure_wine_env, InstallationStatus, GAME_PID, LAST_RUNNER_DIR }
 ///
 /// The locally installed runners plus the runner of the last launch - the latter
 /// may be a system runner outside `<install_path>/runners/`.
-fn wineserver_cleanup_dirs(install_path: &str) -> Vec<std::path::PathBuf> {
+pub(super) fn wineserver_cleanup_dirs(install_path: &str) -> Vec<std::path::PathBuf> {
     let mut dirs: Vec<std::path::PathBuf> = std::fs
         ::read_dir(Path::new(install_path).join("runners"))
         .into_iter()
@@ -764,11 +764,20 @@ pub fn is_game_running() -> bool {
 /// and argv[1]'s basename is `StarCitizen.exe`. Anything else (editors, `tail`
 /// on a log, …) does not count.
 pub(crate) fn cmdline_is_star_citizen(cmdline: &[u8]) -> bool {
+    cmdline_runs(cmdline, &["StarCitizen.exe"])
+}
+
+/// The same rule for the RSI Launcher and the game.
+fn cmdline_is_launcher_or_game(cmdline: &[u8]) -> bool {
+    cmdline_runs(cmdline, &["RSI Launcher.exe", "StarCitizen.exe"])
+}
+
+fn cmdline_runs(cmdline: &[u8], exes: &[&str]) -> bool {
     fn basename(arg: &[u8]) -> &[u8] {
         arg.rsplit(|&b| b == b'/' || b == b'\\').next().unwrap_or(arg)
     }
     let mut args = cmdline.split(|&b| b == 0);
-    let is_exe = |a: &[u8]| basename(a).eq_ignore_ascii_case(b"starcitizen.exe");
+    let is_exe = |a: &[u8]| exes.iter().any(|exe| basename(a).eq_ignore_ascii_case(exe.as_bytes()));
     let Some(argv0) = args.next() else {
         return false;
     };
@@ -783,18 +792,23 @@ pub(crate) fn cmdline_is_star_citizen(cmdline: &[u8]) -> bool {
 /// Whether Star Citizen runs, also when it was started outside this app
 /// session (`is_game_running` only knows the game this instance launched).
 pub fn star_citizen_running() -> bool {
-    if is_game_running() {
-        return true;
-    }
+    is_game_running() || any_process(cmdline_is_star_citizen)
+}
+
+/// Like [`star_citizen_running`], but the RSI Launcher counts too.
+pub(crate) fn launcher_or_game_running() -> bool {
+    is_game_running() || any_process(cmdline_is_launcher_or_game)
+}
+
+/// Whether the command line of any running process matches.
+fn any_process(matches: fn(&[u8]) -> bool) -> bool {
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return false;
     };
     entries
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit()))
-        .any(|e| {
-            std::fs::read(e.path().join("cmdline")).is_ok_and(|c| cmdline_is_star_citizen(&c))
-        })
+        .any(|e| std::fs::read(e.path().join("cmdline")).is_ok_and(|c| matches(&c)))
 }
 
 #[cfg(test)]
@@ -904,5 +918,13 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let missing = tmp.path().join("does-not-exist");
         assert!(!wineserver_session_alive(&missing, &tmp.path().to_string_lossy()));
+    }
+
+    #[test]
+    fn the_launcher_is_recognised_too() {
+        assert!(cmdline_is_launcher_or_game(b"C:\\Program Files\\Roberts Space Industries\\RSI Launcher\\RSI Launcher.exe\0--type=gpu"));
+        assert!(cmdline_is_launcher_or_game(b"/usr/bin/wine\0C:\\x\\RSI Launcher.exe"));
+        assert!(cmdline_is_launcher_or_game(b"c:\\StarCitizen.exe"));
+        assert!(!cmdline_is_launcher_or_game(b"vim\0RSI Launcher.exe"));
     }
 }

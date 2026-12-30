@@ -340,6 +340,7 @@
   "notification.updateTitle": "Update backup",
   "notification.revertConfirm": "Discard all changes made in the game and write the backup to the game files again?",
   "notification.revertTitle": "Restore backup",
+  "notification.profileIncomplete": "Not everything was written to the game. Missing: {{names}}",
   "notification.profileReverted": "Backup written to game again",
   "notification.revertFailed": "Restore failed: {{error}}",
   "notification.profileApplied": "Backup written to game",

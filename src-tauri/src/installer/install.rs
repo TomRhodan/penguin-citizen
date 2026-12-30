@@ -26,6 +26,9 @@ use super::{
 /// In "quick" mode only phases 1-4 + 6 are executed (launcher download is skipped).
 #[tauri::command]
 pub async fn run_installation(app: AppHandle, config: AppConfig) -> Result<(), String> {
+    // Before anything else: a second start must not reset the cancel flag.
+    let _lock = super::PrefixLock::take()?;
+
     // Reset cancellation flag for a new installation
     INSTALL_CANCEL.store(false, Ordering::SeqCst);
 

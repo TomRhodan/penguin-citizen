@@ -38,6 +38,7 @@
   "reset.confirmMsg": "Are you sure? This will delete the entire installation, Wine prefix, and game files. This cannot be undone.",
   "reset.confirmPath": "Folder: {{path}}",
   "reset.confirmKept": "Other files in this folder are kept: {{names}}",
+  "reset.confirmPrograms": "Careful: this Wine environment also holds other programs, which will be deleted too: {{names}}",
   "reset.confirmTitle": "Reset Application",
   "reset.confirmOk": "Yes, delete everything",
   "notification.saved": "Settings saved",

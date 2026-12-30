@@ -67,6 +67,10 @@
   "repair.error.gameRunning": "Stop the RSI Launcher and the game first.",
   "repair.error.containsGame": "The copy still holds the game. Nothing was deleted.",
   "repair.otherFilesKept": "Deleted. Other files were kept in {{path}}: {{names}}",
+  "repair.openReplaced": "Open folder",
+  "repair.replacedKept": "The installation folder already held a newer game folder without game data. It was not deleted and is now in {{path}}. If you saved new settings there, you can copy them over by hand.",
+  "repair.otherPrograms": "Careful: it also holds other programs, which will be deleted too: {{names}}",
+  "repair.error.installRunning": "An installation or repair is already running. Wait until it has finished.",
   "repair.deleteConfirm": "Permanently delete the copy of the old Wine environment? This cannot be undone.",
   "repair.deleteOldCopy": "Delete old copy"
 }

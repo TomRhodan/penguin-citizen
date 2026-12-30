@@ -888,6 +888,13 @@ fn write_runner_marker(runner_dir: &Path, source: Option<&str>, version: Option<
     }
 }
 
+/// Whether this app downloaded the runner in `runner_dir`, or started to
+/// (`.tmp-`, see `install_runner`).
+pub(crate) fn is_own_runner(runner_dir: &Path) -> bool {
+    runner_dir.join(RUNNER_MARKER_FILE).is_file()
+        || runner_dir.file_name().is_some_and(|name| name.to_string_lossy().starts_with(".tmp-"))
+}
+
 /// Reads the provenance marker of an installed runner, if present.
 fn read_runner_marker(runner_dir: &Path) -> Option<RunnerMarker> {
     let contents = std::fs::read_to_string(runner_dir.join(RUNNER_MARKER_FILE)).ok()?;

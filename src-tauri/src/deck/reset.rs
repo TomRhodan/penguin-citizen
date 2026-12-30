@@ -13,7 +13,8 @@ use super::commands::{code, DeckManager};
 use super::settings::DeckSettings;
 use super::wizard::install_path;
 use crate::telemetry::commands::demo_active;
-use crate::telemetry::game_settings::{apply_to_all_channels, ChannelWrite, GameTelemetry};
+use crate::telemetry::game_settings::{apply_to_channel, ChannelWrite, GameTelemetry};
+use crate::telemetry::user_cfg::list_channel_folders;
 
 /// Whether every channel's game files were cleaned. Failures are logged. No
 /// channels means there is nothing to clean.
@@ -41,7 +42,17 @@ fn clean_game_files(install: Option<&str>) -> bool {
             log::warn!("cockpit reset: install folder not found, game settings not written");
             false
         }
-        Some(path) => all_written(&apply_to_all_channels(path, &GameTelemetry::Cleared)),
+        Some(path) => match list_channel_folders(path) {
+            Ok(channels) => {
+                let writes: Vec<_> =
+                    channels.iter().map(|ch| apply_to_channel(path, ch, &GameTelemetry::Cleared)).collect();
+                all_written(&writes)
+            }
+            Err(e) => {
+                log::warn!("cockpit reset: {e}");
+                false
+            }
+        },
     }
 }
 
@@ -71,7 +82,15 @@ pub async fn cockpit_reset(app: AppHandle) -> Result<CockpitState, String> {
     if game_running().await {
         return Err(code("game_running", "cockpit reset"));
     }
-    let game_ok = clean_game_files(install.as_deref());
+    let mut game_ok = clean_game_files(install.as_deref());
+    if game_ok {
+        let forgotten = crate::config::config_file_path()
+            .map_or(Ok(()), |path| crate::config::forget_legacy_passphrase(Path::new(&path)));
+        if let Err(e) = forgotten {
+            log::warn!("cockpit reset: old passphrase not removed: {e}");
+            game_ok = false;
+        }
+    }
 
     let deck = app.state::<DeckManager>();
     deck.hub().revoke_all_devices().map_err(|e| code("settings_save_failed", e))?;
@@ -148,5 +167,26 @@ mod tests {
         assert!(clean_game_files(None));
         assert!(clean_game_files(tmp.path().to_str()));
         assert!(!clean_game_files(tmp.path().join("gone").to_str()));
+    }
+
+    #[test]
+    fn every_folder_with_settings_is_cleaned() {
+        let tmp = tempfile::tempdir().unwrap();
+        let sc = tmp.path().join("drive_c/Program Files/Roberts Space Industries/StarCitizen");
+        std::fs::create_dir_all(sc.join("PTU")).unwrap(); // no Bin64, no Data.p4k
+        std::fs::write(sc.join("PTU/USER.cfg"), "server.game.telemetry.passphrase = pw\n").unwrap();
+        assert!(clean_game_files(tmp.path().to_str()));
+        assert!(!std::fs::read_to_string(sc.join("PTU/USER.cfg")).unwrap().contains("pw"));
+    }
+
+    #[test]
+    fn a_game_folder_on_a_missing_drive_is_a_failure() {
+        for link in ["StarCitizen", "StarCitizen/LIVE"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let link = tmp.path().join("drive_c/Program Files/Roberts Space Industries").join(link);
+            std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+            std::os::unix::fs::symlink("/does/not/exist", &link).unwrap();
+            assert!(!clean_game_files(tmp.path().to_str()), "{}", link.display());
+        }
     }
 }

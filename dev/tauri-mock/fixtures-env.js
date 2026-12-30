@@ -268,7 +268,7 @@ export const envFixtures = {
     : [{ line_type: 'context', old_line_no: 1, new_line_no: 1, content: '; keine Unterschiede' }]),
   backup_profile: ({ v, l }) => newBackup(v, l, 'manual'),
   import_version_as_profile: ({ sourceVersion, targetVersion }) => newBackup(targetVersion, `Import aus ${sourceVersion}`, 'auto-post-import'),
-  restore_profile: null,
+  restore_profile: [],
   save_active_profile: null,
   delete_backup: ({ v, bid }) => {
     backupsByVersion[v] = backupsFor(v).filter((b) => b.id !== bid);

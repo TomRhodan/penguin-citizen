@@ -112,8 +112,10 @@ pub async fn backup_profile(
     Ok(info)
 }
 /// Copies the base profile files of a backup into the live profile folder.
-/// The live telemetry settings are kept (see `restore_attributes`).
-pub(super) fn restore_base_files(bdir: &Path, pdir: &Path) {
+/// The live telemetry settings are kept (see `restore_attributes`). Returns the
+/// names of the files that could not be restored.
+pub(super) fn restore_base_files(bdir: &Path, pdir: &Path) -> Vec<String> {
+    let mut failed = Vec::new();
     for f in &["actionmaps.xml", "attributes.xml", "profile.xml"] {
         let (src, dest) = (bdir.join(f), pdir.join(f));
         if !src.exists() {
@@ -126,38 +128,45 @@ pub(super) fn restore_base_files(bdir: &Path, pdir: &Path) {
         };
         if let Err(e) = result {
             log::warn!("Failed to restore {}: {}", f, e);
+            failed.push(f.to_string());
         }
     }
+    failed
+}
+
+/// Copies the files directly in `from` to `to`; returns the names of the failed ones.
+fn restore_files(from: &Path, to: &Path) -> Vec<String> {
+    let mut failed = Vec::new();
+    for path in fs::read_dir(from).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_file()) {
+        let name = path.file_name().unwrap_or_default();
+        if let Err(e) = fs::copy(&path, to.join(name)) {
+            log::warn!("Failed to restore {}: {}", path.display(), e);
+            failed.push(name.to_string_lossy().into_owned());
+        }
+    }
+    failed
 }
 
 /// Restores a profile from a previously created backup.
 /// Copies all profile files, controls/mappings, and custom characters
-/// from the backup folder back into the SC directory.
+/// from the backup folder back into the SC directory. Returns the names of the
+/// files that could not be restored.
 #[tauri::command]
-pub async fn restore_profile(gp: String, v: String, bid: String) -> Result<(), String> {
+pub async fn restore_profile(gp: String, v: String, bid: String) -> Result<Vec<String>, String> {
     validate_backup_id(&bid)?;
     let bdir = backup_version_dir(&v)?.join(&bid);
     let expanded = expand_tilde(&gp);
     let user_base = get_sc_base_path(&expanded)?.join(&v).join("user/client/0");
     let pdir = user_base.join("Profiles/default");
     fs::create_dir_all(&pdir).map_err(|e| format!("Failed to create profile dir: {}", e))?;
-    restore_base_files(&bdir, &pdir);
+    let mut failed = restore_base_files(&bdir, &pdir);
 
     // Restore Controls/Mappings
     if bdir.join("controls_mappings").is_dir() {
         let target_controls = find_dir_case_insensitive(&user_base, &["Controls/Mappings", "controls/mappings", "controls/Mappings"])
             .unwrap_or_else(|| user_base.join("Controls/Mappings"));
         fs::create_dir_all(&target_controls).map_err(|e| format!("Failed to create controls dir: {}", e))?;
-        if let Ok(entries) = fs::read_dir(bdir.join("controls_mappings")) {
-            for e in entries.flatten() {
-                let path = e.path();
-                if let Some(name) = path.file_name() {
-                    if let Err(e) = fs::copy(&path, target_controls.join(name)) {
-                        log::warn!("Failed to restore control mapping {}: {}", name.to_string_lossy(), e);
-                    }
-                }
-            }
-        }
+        failed.extend(restore_files(&bdir.join("controls_mappings"), &target_controls));
     }
 
     // Restore CustomCharacters
@@ -165,19 +174,10 @@ pub async fn restore_profile(gp: String, v: String, bid: String) -> Result<(), S
         let target_chars = find_dir_case_insensitive(&user_base, &["CustomCharacters", "customcharacters"])
             .unwrap_or_else(|| user_base.join("CustomCharacters"));
         fs::create_dir_all(&target_chars).map_err(|e| format!("Failed to create chars dir: {}", e))?;
-        if let Ok(entries) = fs::read_dir(bdir.join("custom_characters")) {
-            for e in entries.flatten() {
-                let path = e.path();
-                if let Some(name) = path.file_name() {
-                    if let Err(e) = fs::copy(&path, target_chars.join(name)) {
-                        log::warn!("Failed to restore character {}: {}", name.to_string_lossy(), e);
-                    }
-                }
-            }
-        }
+        failed.extend(restore_files(&bdir.join("custom_characters"), &target_chars));
     }
 
-    Ok(())
+    Ok(failed)
 }
 
 /// Returns all bindings of a saved profile, merged with master defaults.
@@ -1507,5 +1507,18 @@ mod restore_tests {
         assert_eq!(fs::read_to_string(pdir.join("actionmaps.xml")).unwrap(), "<ActionMaps/>");
         let restored = fs::read_to_string(pdir.join("attributes.xml")).unwrap();
         assert!(!restored.contains("old"), "{restored}");
+    }
+
+    #[test]
+    fn files_that_were_not_restored_are_reported() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (bdir, pdir) = (tmp.path().join("backup"), tmp.path().join("live"));
+        fs::create_dir_all(&bdir).unwrap();
+        fs::create_dir_all(&pdir).unwrap();
+        fs::write(bdir.join("actionmaps.xml"), "<ActionMaps/>").unwrap();
+        fs::write(bdir.join("attributes.xml"), "").unwrap();
+        fs::write(pdir.join("attributes.xml"), "live").unwrap();
+        assert_eq!(restore_base_files(&bdir, &pdir), ["attributes.xml"]);
+        assert_eq!(fs::read_to_string(pdir.join("attributes.xml")).unwrap(), "live");
     }
 }

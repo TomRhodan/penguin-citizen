@@ -38,6 +38,7 @@
   "reset.confirmMsg": "Bist du sicher? Dies löscht die gesamte Installation, Wine-Prefix und Spieldateien. Dies kann nicht rückgängig gemacht werden.",
   "reset.confirmPath": "Ordner: {{path}}",
   "reset.confirmKept": "Andere Dateien in diesem Ordner bleiben erhalten: {{names}}",
+  "reset.confirmPrograms": "Achtung: In dieser Wine-Umgebung liegen auch andere Programme, die mitgelöscht werden: {{names}}",
   "reset.confirmTitle": "Anwendung zurücksetzen",
   "reset.confirmOk": "Ja, alles löschen",
   "notification.saved": "Einstellungen gespeichert",

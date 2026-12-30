@@ -340,6 +340,7 @@
   "notification.updateTitle": "Sicherung aktualisieren",
   "notification.revertConfirm": "Alle Änderungen im Spiel verwerfen und die Sicherung erneut in die Spieldateien schreiben?",
   "notification.revertTitle": "Sicherung wiederherstellen",
+  "notification.profileIncomplete": "Nicht alles wurde ins Spiel geschrieben. Es fehlen: {{names}}",
   "notification.profileReverted": "Sicherung erneut ins Spiel geschrieben",
   "notification.revertFailed": "Wiederherstellen fehlgeschlagen: {{error}}",
   "notification.profileApplied": "Sicherung ins Spiel geschrieben",

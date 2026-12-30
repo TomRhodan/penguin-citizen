@@ -91,6 +91,34 @@ pub(crate) fn list_channels(install_path: &str) -> Vec<String> {
     names
 }
 
+/// Every folder in `StarCitizen/`, with or without a game: any of them may still
+/// hold settings. An error when the game folder or a channel is there but cannot
+/// be read, e.g. a link to a drive that is not mounted.
+pub(crate) fn list_channel_folders(install_path: &str) -> Result<Vec<String>, String> {
+    let live = sc_base_dir(install_path, "LIVE")?;
+    let sc_dir = live.parent().ok_or("no game folder")?;
+    let unreachable = |p: &std::path::Path| fs::symlink_metadata(p).is_ok() && fs::metadata(p).is_err();
+    if let Some(p) = sc_dir.ancestors().find(|p| unreachable(p)) {
+        return Err(format!("{} cannot be reached", p.display()));
+    }
+    let entries = match fs::read_dir(sc_dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("read {}: {e}", sc_dir.display())),
+    };
+    let mut names = Vec::new();
+    for path in entries.flatten().map(|e| e.path()) {
+        if unreachable(&path) {
+            return Err(format!("{} cannot be reached", path.display()));
+        }
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        if path.is_dir() && validate_version(&name).is_ok() {
+            names.push(name);
+        }
+    }
+    Ok(names)
+}
+
 /// Reads `USER.cfg` of a channel, applies `transform` and writes it back only
 /// when the content changed. A missing file counts as empty when `create` is
 /// set; otherwise it is left missing (nothing written, `Ok`).

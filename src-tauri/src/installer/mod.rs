@@ -52,6 +52,38 @@ use crate::util::validate_env_var_key;
 /// Set to `true` when the user cancels the installation.
 pub(crate) static INSTALL_CANCEL: AtomicBool = AtomicBool::new(false);
 
+/// Whether something installs, moves or deletes the installation right now.
+static PREFIX_BUSY: AtomicBool = AtomicBool::new(false);
+
+/// Held while something installs, moves or deletes the installation, so that a
+/// repair cannot move it away under a running setup.
+#[derive(Debug)]
+pub(crate) struct PrefixLock(());
+
+impl PrefixLock {
+    pub(crate) fn take() -> Result<Self, String> {
+        if PREFIX_BUSY.swap(true, Ordering::SeqCst) {
+            return Err("install_running: the installation is being changed already".into());
+        }
+        Ok(Self(()))
+    }
+}
+
+impl Drop for PrefixLock {
+    fn drop(&mut self) {
+        PREFIX_BUSY.store(false, Ordering::SeqCst);
+    }
+}
+
+/// [`PrefixLock`], but only when neither the launcher nor the game runs.
+pub(crate) fn lock_idle_prefix() -> Result<PrefixLock, String> {
+    let lock = PrefixLock::take()?;
+    if launcher_or_game_running() {
+        return Err("game_running: stop the RSI Launcher and the game first".into());
+    }
+    Ok(lock)
+}
+
 /// Stores the PID of the running game process together with the installation path.
 /// Needed to terminate the process later (stop_game) and
 /// clean up the associated wineserver.
@@ -573,5 +605,13 @@ mod tests {
     fn x11_mode_keeps_display() {
         let value = display_entry(false, false).expect("DISPLAY should be logged");
         assert_ne!(value, "(removed)");
+    }
+
+    #[test]
+    fn only_one_operation_changes_the_installation_at_a_time() {
+        let lock = super::PrefixLock::take().unwrap();
+        assert!(super::PrefixLock::take().unwrap_err().starts_with("install_running"));
+        drop(lock);
+        super::PrefixLock::take().unwrap();
     }
 }

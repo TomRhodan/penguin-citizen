@@ -33,7 +33,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml } from '../utils.js';
 import { logError } from '../utils/error-handler.js';
-import { nameList } from '../utils/install-path.js';
+import { busyErrorText, nameList } from '../utils/install-path.js';
 import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateStaticHtml } from '../i18n.js';
 import { renderCockpitTab } from './settings/cockpit-tab.js';
 
@@ -414,8 +414,9 @@ function attachSettingsEventListeners() {
     if (path) {
       message += `\n\n${t('settings:reset.confirmPath', { path })}`;
       try {
-        const { foreign_entries: kept } = await invoke('validate_install_path', { path });
+        const { foreign_entries: kept, other_programs: programs } = await invoke('validate_install_path', { path });
         if (kept?.length) message += `\n\n${t('settings:reset.confirmKept', { names: nameList(kept) })}`;
+        if (programs?.length) message += `\n\n${t('settings:reset.confirmPrograms', { names: nameList(programs) })}`;
       } catch (e) {
         logError(e, 'settings:validate_install_path');
       }
@@ -437,7 +438,7 @@ function attachSettingsEventListeners() {
       // Fully reload the page to start the setup wizard
       window.location.reload();
     } catch (e) {
-      showNotification(t('settings:notification.resetFailed', { error: e }), 'error');
+      showNotification(t('settings:notification.resetFailed', { error: busyErrorText(e) }), 'error');
       btn.disabled = false;
       btn.textContent = t('settings:button.resetRestart');
     }

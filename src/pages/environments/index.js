@@ -649,12 +649,16 @@ function attachProfilesEventListeners() {
       });
       if (!confirmed) return;
       try {
-        await invoke('restore_profile', {
+        const failed = await invoke('restore_profile', {
           gp: config.install_path,
           v: activeScVersion,
           bid: lastRestoredBackupId,
         });
-        showNotification(t('environments:notification.profileReverted'), 'success');
+        if (failed?.length) {
+          showNotification(t('environments:notification.profileIncomplete', { names: failed.join(', ') }), 'error');
+        } else {
+          showNotification(t('environments:notification.profileReverted'), 'success');
+        }
         await Promise.all([loadActionDefinitions(), loadDevicesAndBindings(), loadCompleteBindingList(), loadBackups(), loadUserCfgSettings()]);
         await loadProfileStatus();
         renderEnvironments(document.getElementById('content'));

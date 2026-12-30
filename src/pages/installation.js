@@ -37,7 +37,7 @@ import { confirm } from '../utils/dialogs.js';
 import { router } from '../router.js';
 import { logError } from '../utils/error-handler.js';
 import { escapeHtml } from '../utils.js';
-import { appendSubfolderHint } from '../utils/install-path.js';
+import { appendSubfolderHint, busyErrorText } from '../utils/install-path.js';
 import { t } from '../i18n.js';
 import { checkDetailText, fixMessageText } from '../utils/system-check.js';
 
@@ -1052,6 +1052,11 @@ async function renderRunnerSection() {
     const result = await invoke('scan_runners', { basePath: configState.installPath });
     configState.runners = result?.runners ?? [];
     localRunners = configState.runners;
+    // The saved runner can be gone, e.g. after a repair moved it to the backup.
+    if (configState.selectedRunner && !localRunners.some((r) => r.name === configState.selectedRunner)) {
+      configState.selectedRunner = null;
+      updateNextButton();
+    }
   } catch (err) {
     // Ignore scan errors
   }
@@ -1588,7 +1593,7 @@ async function startInstallation() {
     });
     onInstallComplete();
   } catch (err) {
-    onInstallError(String(err));
+    onInstallError(busyErrorText(err));
   }
 
   // Clean up listener

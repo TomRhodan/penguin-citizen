@@ -6,7 +6,8 @@ use std::path::{ Path, PathBuf };
 use std::process::Command;
 use tauri::{ AppHandle, Emitter };
 
-use super::is_game_running;
+use super::launch::wineserver_cleanup_dirs;
+use super::{ launcher_or_game_running, lock_idle_prefix, star_citizen_running, PrefixLock };
 
 // ── Launcher Repair ──────────────────────────────────────────────────
 
@@ -24,10 +25,12 @@ pub struct RepairBackupInfo {
     pub created: String,
     /// Whether the game itself is still inside
     pub has_game_data: bool,
+    /// Other programs in the old Wine environment; deleted with it
+    pub other_programs: Vec<String>,
 }
 
-/// Prepares a repair: the current Wine prefix becomes a timestamped backup, and
-/// the game moves straight back to its place. After this, the frontend takes the
+/// Prepares a repair: the current Wine prefix moves to a timestamped backup, and
+/// the game straight back to its place. After this, the frontend takes the
 /// user through the normal installation wizard, which installs around the game.
 ///
 /// Nothing is moved when the wizard could not be completed: `system_check: <ids>`
@@ -42,8 +45,9 @@ pub async fn repair_installation(app: AppHandle) -> Result<String, String> {
 
     let install_path = expand_tilde(&config.install_path);
 
-    if is_game_running() {
-        return Err("Cannot repair while the game is running. Please stop it first.".into());
+    let _lock = PrefixLock::take()?;
+    if star_citizen_running() {
+        return Err("game_running: stop the RSI Launcher and the game first".into());
     }
 
     let path = install_path.clone();
@@ -53,29 +57,21 @@ pub async fn repair_installation(app: AppHandle) -> Result<String, String> {
         return Err(format!("system_check: {}", failed.join(",")));
     }
 
-    // Kill wineserver to clean up orphaned processes
-    log::info!("Repair: killing wineserver...");
-    // Use the active profile's runner from launch_working_state. If it's
-    // empty (no runner picked yet), skip wineserver cleanup — there's
-    // nothing meaningful to kill via that path.
-    let working_runner = &config.launch_working_state.runner_name;
-    let runner_name = if working_runner.is_empty() {
-        None
-    } else {
-        Some(working_runner.as_str())
-    };
-    if let Some(name) = runner_name {
-        let runner_dir = crate::runners::runner_dir(&install_path, name);
-        if let Some(wine) = resolve_wine_bin(&runner_dir) {
-            let wineserver = wine.with_file_name("wineserver");
-            if wineserver.exists() {
-                let _ = Command::new(wineserver.to_string_lossy().as_ref())
-                    .arg("-k")
-                    .env("WINEPREFIX", &install_path)
-                    .output();
-            }
-        }
+    // A launcher that hangs since an earlier app session is a reason to repair,
+    // so it is stopped here instead of asking the user to do it.
+    let mut runner_dirs = wineserver_cleanup_dirs(&install_path);
+    let active_runner = &config.launch_working_state.runner_name;
+    if !active_runner.is_empty() {
+        runner_dirs.push(crate::runners::runner_dir(&install_path, active_runner));
     }
+    let wineservers: Vec<PathBuf> = runner_dirs
+        .iter()
+        .filter_map(|dir| Some(resolve_wine_bin(dir)?.with_file_name("wineserver")))
+        .filter(|wineserver| wineserver.exists())
+        .collect();
+    let prefix = PathBuf::from(&install_path);
+    tokio::task::spawn_blocking(move || stop_wine(&wineservers, &prefix, launcher_or_game_running)).await
+        .map_err(|e| format!("Task failed: {}", e))??;
 
     // Rename prefix to backup
     let timestamp = chrono::Local::now().format("%Y%m%d_%H%M%S").to_string();
@@ -88,7 +84,7 @@ pub async fn repair_installation(app: AppHandle) -> Result<String, String> {
     let backup_name = format!("{}_repair_backup_{}", dir_name, timestamp);
     let backup_path = parent.join(&backup_name);
 
-    log::info!("Repair: renaming {} -> {}", install_dir.display(), backup_path.display());
+    log::info!("Repair: moving the prefix from {} to {}", install_dir.display(), backup_path.display());
     set_prefix_aside(&install_dir, &backup_path)?;
 
     let _ = app.emit("repair-backup-created", backup_path.to_string_lossy().to_string());
@@ -97,39 +93,64 @@ pub async fn repair_installation(app: AppHandle) -> Result<String, String> {
     Ok(backup_path.to_string_lossy().to_string())
 }
 
-/// Renames the prefix `install` to `backup` and moves the game and all files that
-/// do not belong to the installation back at once, so they never depend on the
-/// reinstall. If that fails, everything is put back.
-fn set_prefix_aside(install: &Path, backup: &Path) -> Result<(), String> {
-    std::fs::rename(install, backup).map_err(|e| format!("Failed to rename prefix to backup: {}", e))?;
-
-    let mut stay = install_dir::foreign_entries(backup);
-    if holds_game(backup) {
-        stay.push(GAME_DIR.to_string());
+/// Ends everything that runs in the prefix, and waits a few seconds until
+/// `running` is over. An error if it is not.
+fn stop_wine(wineservers: &[PathBuf], prefix: &Path, running: impl Fn() -> bool) -> Result<(), String> {
+    log::info!("Repair: stopping {} wineserver(s)", wineservers.len());
+    for wineserver in wineservers {
+        let _ = Command::new(wineserver).arg("-k").env("WINEPREFIX", prefix).output();
     }
-    let mut moved: Vec<String> = Vec::new();
-    let result = stay.into_iter().try_for_each(|entry| {
-        let target = install.join(&entry);
-        target.parent().map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::rename(backup.join(&entry), &target))
-            .map_err(|e| format!("Failed to keep {} in place: {}", target.display(), e))?;
-        moved.push(entry);
-        Ok(())
-    });
+    for _ in 0..25 {
+        if !running() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    Err("game_running: stop the RSI Launcher and the game first".into())
+}
+
+/// Moves the installation from `install` to the new folder `backup`, and the game
+/// back at once, so it never depends on the reinstall. Other files are not
+/// touched, and `install` always exists. If anything fails, all is put back.
+fn set_prefix_aside(install: &Path, backup: &Path) -> Result<(), String> {
+    std::fs::create_dir(backup).map_err(|e| format!("Failed to create {}: {}", backup.display(), e))?;
+
+    let mut moved: Vec<PathBuf> = Vec::new();
+    let result = install_dir::own_paths(install)
+        .into_iter()
+        .try_for_each(|entry| {
+            move_entry(install, backup, &entry)?;
+            moved.push(entry);
+            Ok(())
+        })
+        .and_then(|()| if holds_game(backup) { move_entry(backup, install, Path::new(GAME_DIR)) } else { Ok(()) });
 
     result.map_err(|e: String| {
-        for entry in moved.iter().rev() {
-            let _ = std::fs::rename(install.join(entry), backup.join(entry));
-        }
-        // Only the empty folders created for the game are left.
-        for dir in Path::new(GAME_DIR).ancestors().skip(1) {
+        // The game moves last, so it is still in the backup here. Only the empty
+        // folders created for it are in the way.
+        for dir in Path::new(GAME_DIR).ancestors().skip(1).filter(|dir| !dir.as_os_str().is_empty()) {
             let _ = std::fs::remove_dir(install.join(dir));
         }
-        match std::fs::rename(backup, install) {
-            Ok(()) => e,
-            Err(undo) => format!("{} Your installation, including the game, is now at {} ({})", e, backup.display(), undo),
+        let mut undo_errors = Vec::new();
+        for entry in moved.iter().rev() {
+            undo_errors.extend(move_entry(backup, install, entry).err());
+        }
+        let _ = std::fs::remove_dir(backup.join("runners"));
+        let _ = std::fs::remove_dir(backup);
+        if undo_errors.is_empty() {
+            e
+        } else {
+            format!("{} Part of your installation is now at {} ({})", e, backup.display(), undo_errors.join(", "))
         }
     })
+}
+
+/// Renames `from/entry` to `to/entry`.
+fn move_entry(from: &Path, to: &Path, entry: &Path) -> Result<(), String> {
+    let (source, target) = (from.join(entry), to.join(entry));
+    target.parent().map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| std::fs::rename(&source, &target))
+        .map_err(|e| format!("Failed to move {} to {}: {}", source.display(), target.display(), e))
 }
 
 /// Whether the game folder is in this prefix or backup. A link counts too.
@@ -137,10 +158,11 @@ fn holds_game(prefix: &Path) -> bool {
     std::fs::symlink_metadata(prefix.join(GAME_DIR)).is_ok()
 }
 
-/// Moves the game from `backup` to `install`. Never deletes anything: a folder
-/// without a game that is in the way (the launcher creates one) moves to the
-/// backup, and a downloaded game stays (`target_in_use`).
-fn restore_game(backup: &Path, install: &Path) -> Result<(), String> {
+/// Moves the game from `backup` to `install`. Never deletes a file: a folder
+/// without a game that is in the way (the launcher creates one) moves next to the
+/// installation, away from the backup the user may delete; its new place is
+/// returned. A downloaded game stays (`target_in_use`).
+fn restore_game(backup: &Path, install: &Path) -> Result<Option<PathBuf>, String> {
     let (source, target) = (backup.join(GAME_DIR), install.join(GAME_DIR));
     if crate::util::has_game_data(&install.to_string_lossy()) {
         return Err(format!("target_in_use: {} already holds a game", target.display()));
@@ -149,8 +171,10 @@ fn restore_game(backup: &Path, install: &Path) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent).map_err(failed)?;
     }
+    remove_empty_dirs(&target);
     let replaced = holds_game(install).then(|| {
-        source.with_file_name(format!("StarCitizen_replaced_{}", chrono::Local::now().format("%Y%m%d_%H%M%S")))
+        let name = install.file_name().unwrap_or_default().to_string_lossy();
+        install.with_file_name(format!("{}_replaced_{}", name, chrono::Local::now().format("%Y%m%d_%H%M%S")))
     });
     if let Some(replaced) = &replaced {
         std::fs::rename(&target, replaced).map_err(failed)?;
@@ -160,22 +184,33 @@ fn restore_game(backup: &Path, install: &Path) -> Result<(), String> {
             let _ = std::fs::rename(replaced, &target);
         }
         failed(e)
-    })
+    })?;
+    Ok(replaced)
+}
+
+/// Removes `dir` and its subfolders as far as they are empty.
+fn remove_empty_dirs(dir: &Path) {
+    if !std::fs::symlink_metadata(dir).is_ok_and(|m| m.is_dir()) {
+        return;
+    }
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        remove_empty_dirs(&entry.path());
+    }
+    let _ = std::fs::remove_dir(dir);
 }
 
 /// Moves the game out of a repair backup that still holds it: versions up to
-/// 0.6.1 parked it there until the reinstall had finished.
+/// 0.6.1 parked it there until the reinstall had finished. Returns where a newer
+/// game folder without a game went, if there was one.
 #[tauri::command]
-pub async fn restore_sc_data(backup_path: String, install_path: String) -> Result<(), String> {
+pub async fn restore_sc_data(backup_path: String, install_path: String) -> Result<Option<String>, String> {
     let install = PathBuf::from(expand_tilde(&install_path));
     let backup = PathBuf::from(&backup_path);
     check_is_backup(&backup, &install)?;
-    if is_game_running() {
-        return Err("game_running: stop the RSI Launcher and the game first".into());
-    }
-    restore_game(&backup, &install)?;
-    log::info!("Restored the game from {} to {}", backup.display(), install.display());
-    Ok(())
+    let _lock = lock_idle_prefix()?;
+    let replaced = restore_game(&backup, &install)?;
+    log::info!("Restored the game from {} to {} (replaced folder: {:?})", backup.display(), install.display(), replaced);
+    Ok(replaced.map(|p| p.to_string_lossy().into_owned()))
 }
 
 /// Checks whether a repair backup exists next to the installation directory.
@@ -185,6 +220,11 @@ pub async fn check_repair_backup(install_path: String) -> Result<Option<RepairBa
     let install = PathBuf::from(expand_tilde(&install_path));
     tokio::task::spawn_blocking(move || find_backup(&install)).await
         .map_err(|e| format!("Task failed: {}", e))
+}
+
+/// Whether a repair backup lies next to the installation directory.
+pub(crate) fn has_repair_backup(install: &Path) -> bool {
+    find_backup(install).is_some()
 }
 
 fn find_backup(install: &Path) -> Option<RepairBackupInfo> {
@@ -200,9 +240,10 @@ fn find_backup(install: &Path) -> Option<RepairBackupInfo> {
         .max()?;
     Some(RepairBackupInfo {
         size_bytes: dir_size_approx(&path),
-        path: path.to_string_lossy().into_owned(),
         created,
         has_game_data,
+        other_programs: install_dir::other_programs(&path),
+        path: path.to_string_lossy().into_owned(),
     })
 }
 
@@ -326,7 +367,8 @@ mod tests {
         let s = installed();
         std::fs::remove_dir_all(s.install.join(GAME_DIR)).unwrap();
         set_prefix_aside(&s.install, &s.backup).unwrap();
-        assert!(!s.install.exists() && s.backup.join(LAUNCHER).exists());
+        assert!(s.install.is_dir(), "without the folder the app would ask for the first setup");
+        assert!(s.backup.join(LAUNCHER).exists());
     }
 
     #[test]
@@ -367,12 +409,17 @@ mod tests {
         let s = stranded();
         write(s.install.join(GAME_DIR).join(P4K), b""); // our own placeholder
         write(s.install.join(GAME_DIR).join("LIVE/USER.cfg"), b"new settings");
-        restore_game(&s.backup, &s.install).unwrap();
+        let replaced = restore_game(&s.backup, &s.install).unwrap().unwrap();
         assert_eq!(read(s.install.join(GAME_DIR).join(P4K)), b"game");
-        // Nothing that was in the way is deleted.
-        let rsi = s.backup.join(GAME_DIR).parent().unwrap().to_path_buf();
-        let kept = std::fs::read_dir(rsi).unwrap().flatten().any(|e| read(e.path().join("LIVE/USER.cfg")) == b"new settings");
-        assert!(kept);
+        // Nothing that was in the way is deleted, not even with the old copy.
+        let path = |p: &Path| p.to_string_lossy().into_owned();
+        tauri::async_runtime::block_on(delete_repair_backup(path(&s.backup), path(&s.install), false)).unwrap();
+        assert!(!s.backup.exists());
+        assert_eq!(read(replaced.join("LIVE/USER.cfg")), b"new settings");
+
+        let s = stranded();
+        std::fs::create_dir_all(s.install.join(GAME_DIR).join("LIVE")).unwrap(); // made by the setup
+        assert_eq!(restore_game(&s.backup, &s.install).unwrap(), None, "empty folders are not worth keeping");
     }
 
     #[test]
@@ -430,5 +477,52 @@ mod tests {
         assert_eq!(read(s.backup.join("diary.txt")), b"mine");
         assert!(!s.backup.join(LAUNCHER).exists());
         assert!(find_backup(&s.install).is_none(), "nothing of the old Wine environment is left");
+    }
+
+    #[test]
+    fn repair_does_not_depend_on_other_files() {
+        use std::os::unix::ffi::OsStrExt;
+        let s = installed();
+        write(s.install.join(std::ffi::OsStr::from_bytes(b"caf\xe9.txt")), b"mine");
+        write(s.install.join("readonly/x"), b"mine");
+        write(s.install.join("runners/my-own/bin/wine"), b"mine");
+        write(s.install.join("runners/lug-1/.penguin-citizen-runner.json"), b"{}");
+        let mode = |m| std::fs::set_permissions(s.install.join("readonly"), std::fs::Permissions::from_mode(m));
+        mode(0o555).unwrap();
+        let result = set_prefix_aside(&s.install, &s.backup);
+        let _ = mode(0o755);
+        result.unwrap();
+        assert_eq!(read(s.install.join("readonly/x")), b"mine");
+        assert_eq!(read(s.install.join("runners/my-own/bin/wine")), b"mine");
+        assert!(s.backup.join("runners/lug-1").exists() && !s.install.join("runners/lug-1").exists());
+        assert_eq!(read(s.install.join(GAME_DIR).join(P4K)), b"game");
+    }
+
+    #[test]
+    fn a_backup_names_other_programs() {
+        let s = stranded();
+        write(s.backup.join("drive_c/Program Files/OtherApp/save.dat"), b"mine");
+        assert_eq!(find_backup(&s.install).unwrap().other_programs, ["OtherApp"]);
+    }
+
+    #[test]
+    fn repair_stops_a_launcher_that_hangs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut launcher = Command::new("sleep").arg("60").spawn().unwrap();
+        let wineserver = tmp.path().join("wineserver");
+        std::fs::write(&wineserver, format!("#!/bin/sh\n[ \"$1\" = -k ] && kill {}\n", launcher.id())).unwrap();
+        std::fs::set_permissions(&wineserver, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // The command line of an ended process is empty.
+        let cmdline = format!("/proc/{}/cmdline", launcher.id());
+        let running = || std::fs::read(&cmdline).is_ok_and(|c| !c.is_empty());
+        while !running() {
+            std::thread::sleep(std::time::Duration::from_millis(5)); // not started yet
+        }
+        let without = stop_wine(&[], tmp.path(), running);
+        let with = stop_wine(&[wineserver], tmp.path(), running);
+        let _ = launcher.kill();
+        let _ = launcher.wait();
+        assert!(without.unwrap_err().starts_with("game_running"));
+        with.unwrap();
     }
 }
