@@ -1,0 +1,15 @@
+{
+  "wizard.title": "Profil de lancement rapide",
+  "wizard.subtitle": "Lancez Star Citizen en environ 30 secondes.",
+  "wizard.loading": "Chargement…",
+  "wizard.runnerLabel": "Runner Wine",
+  "wizard.runnerRecommendedHint": "le plus fiable pour Star Citizen",
+  "wizard.profileNameLabel": "Nom du profil de lancement",
+  "wizard.cancel": "Annuler",
+  "wizard.saveAndDone": "Enregistrer et terminer",
+  "wizard.customize": "Personnaliser",
+  "wizard.noRunners": "Aucun runner Wine n’est encore installé. Installez-en un, puis revenez configurer votre profil.",
+  "wizard.installRecommended": "Installer un runner Wine",
+  "wizard.errors.create": "Impossible de créer le profil : ",
+  "wizard.defaultName": "Ma configuration"
+}
