@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Setup accepts an existing installation with less than 100 GB free** — The setup wizard rejected a folder with less than 100 GB of free space even when Star Citizen was already installed there, for example with LUG Helper, and the system check would have blocked the next step as well. Both now show a warning instead. A new installation still needs 100 GB. (#11)
+
 ## [0.6.1] - 2026-12-21
 
 ### Fixed

@@ -554,6 +554,21 @@ pub(crate) fn expand_tilde(p: &str) -> String {
     p.to_string()
 }
 
+/// Whether `install_path` (with `~` already expanded) holds an installation:
+/// the RSI Launcher, or a channel with a non-empty `Data.p4k`. An empty one is
+/// only the placeholder from `create_p4k_placeholders`.
+pub(crate) fn has_existing_install(install_path: &str) -> bool {
+    let rsi = Path::new(install_path).join("drive_c/Program Files/Roberts Space Industries");
+    if rsi.join("RSI Launcher/RSI Launcher.exe").is_file() {
+        return true;
+    }
+    std::fs::read_dir(rsi.join("StarCitizen")).is_ok_and(|channels| {
+        channels
+            .flatten()
+            .any(|c| std::fs::metadata(c.path().join("Data.p4k")).is_ok_and(|m| m.is_file() && m.len() > 0))
+    })
+}
+
 /// Maximum total extracted size: 50 GB. Protects against archive bombs
 /// (e.g., a 1 KB archive that expands to 1 TB).
 const MAX_EXTRACT_SIZE: u64 = 50 * 1024 * 1024 * 1024;
@@ -733,6 +748,25 @@ pub(crate) fn validate_env_var_key(key: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn existing_install_is_found_by_launcher_or_game_data() {
+        const RSI: &str = "drive_c/Program Files/Roberts Space Industries";
+        let with_file = |rel: &str, content: &[u8]| {
+            let tmp = tempfile::tempdir().unwrap();
+            let file = tmp.path().join(RSI).join(rel);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, content).unwrap();
+            has_existing_install(tmp.path().to_str().unwrap())
+        };
+        assert!(with_file("RSI Launcher/RSI Launcher.exe", b"exe"));
+        assert!(with_file("StarCitizen/LIVE/Data.p4k", b"data"));
+        assert!(with_file("StarCitizen/PTU/Data.p4k", b"data"));
+        // Our own placeholder (create_p4k_placeholders) is not a downloaded game.
+        assert!(!with_file("StarCitizen/LIVE/Data.p4k", b""));
+        assert!(!with_file("StarCitizen/LIVE/USER.cfg", b"x"));
+        assert!(!has_existing_install("/does/not/exist"));
+    }
 
     // ── expand_tilde ──
 

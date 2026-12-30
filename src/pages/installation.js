@@ -967,8 +967,12 @@ async function validatePath(path) {
     configState.pathValidation = result;
 
     if (result.valid) {
-      msgEl.className = 'path-validation-msg validation-pass';
-      msgEl.textContent = result.message;
+      // Valid without enough space: an existing installation, so only warn.
+      const lowSpace = !result.space_sufficient;
+      msgEl.className = `path-validation-msg ${lowSpace ? 'validation-warn' : 'validation-pass'}`;
+      msgEl.textContent = lowSpace
+        ? t('installation:validation.lowSpaceExisting', { free: result.free_space_gb })
+        : result.message;
     } else {
       msgEl.className = 'path-validation-msg validation-fail';
       msgEl.textContent = result.message;

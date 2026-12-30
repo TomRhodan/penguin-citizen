@@ -3,7 +3,7 @@
   "subtitle": "Linux-Launcher für Star Citizen",
   "desc.intro": "Penguin Citizen ist eine Community-Oberfläche für das Star Citizen Linux-Ökosystem. Diese App wurde mit KI-Unterstützung entwickelt und wäre ohne die folgenden Projekte nicht möglich:",
   "desc.interfaceOnly": "Penguin Citizen bietet nur eine grafische Oberfläche für diese Werkzeuge. Die eigentliche Magie passiert in den oben genannten Projekten.",
-  "desc.chooseDir": "Wähle, wo Star Citizen installiert werden soll. Dieses Verzeichnis enthält den Wine-Prefix, Runner und Spieldateien. Du brauchst mindestens <strong>100 GB</strong> freien Speicherplatz.",
+  "desc.chooseDir": "Wähle, wo Star Citizen installiert werden soll. Dieses Verzeichnis enthält den Wine-Prefix, Runner und Spieldateien. Für eine neue Installation brauchst du mindestens <strong>100 GB</strong> freien Speicherplatz.",
   "project.lugWiki": "LUG Wiki",
   "project.lugWikiDesc": "Die zentrale Ressource für Star Citizen auf Linux",
   "project.lugHelper": "LUG Helper",

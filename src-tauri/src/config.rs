@@ -669,7 +669,8 @@ fn cache_file_path() -> Option<String> {
 /// the chosen path (write permissions, free disk space, etc.).
 #[derive(Serialize, Deserialize)]
 pub struct PathValidation {
-    /// Whether the path is overall valid (writable + sufficient space)
+    /// Whether the path is overall valid (writable + sufficient space or an
+    /// existing installation)
     pub valid: bool,
     /// Whether write permissions exist on the path
     pub writable: bool,
@@ -714,7 +715,7 @@ pub struct ScanRunnersResult {
 }
 
 use crate::runners::resolve_wine_bin;
-use crate::util::{expand_tilde, validate_env_var_key};
+use crate::util::{expand_tilde, has_existing_install, validate_env_var_key};
 
 /// Finds the first existing parent directory in a path.
 ///
@@ -871,10 +872,31 @@ pub async fn create_install_directory(path: String) -> Result<(), AppError> {
         .map_err(Into::into)
 }
 
+/// Turns the facts about an install path into the validation result.
+///
+/// Too little space only rejects a new installation. With an existing one the
+/// path stays valid and `space_sufficient` is false, so the UI can warn.
+fn evaluate_install_path(
+    location: &str,
+    writable: bool,
+    free_space_gb: u64,
+    existing_install: bool,
+) -> PathValidation {
+    let space_sufficient = free_space_gb >= 100;
+    let (valid, message) = if !writable {
+        (false, format!("No write permission on {}", location))
+    } else if !space_sufficient && !existing_install {
+        (false, format!("{} GB free (100 GB required) at {}", free_space_gb, location))
+    } else {
+        (true, format!("{} GB free at {}", free_space_gb, location))
+    };
+    PathValidation { valid, writable, free_space_gb, space_sufficient, message }
+}
+
 /// Validates an installation path for write permissions and sufficient disk space.
 ///
 /// Checks the nearest existing parent directory, since the target path
-/// may not yet exist. Requires at least 100 GB of free space.
+/// may not yet exist. A new installation requires at least 100 GB of free space.
 #[tauri::command]
 pub async fn validate_install_path(path: String) -> Result<PathValidation, AppError> {
     tokio::task
@@ -894,26 +916,7 @@ pub async fn validate_install_path(path: String) -> Result<PathValidation, AppEr
             let existing_parent = find_existing_parent(&expanded);
             let writable = is_writable(&existing_parent);
             let free_space_gb = get_free_space_gb(&existing_parent);
-            let space_sufficient = free_space_gb >= 100;
-
-            let (valid, message) = if !writable {
-                (false, format!("No write permission on {}", existing_parent))
-            } else if !space_sufficient {
-                (
-                    false,
-                    format!("{} GB free (100 GB required) at {}", free_space_gb, existing_parent),
-                )
-            } else {
-                (true, format!("{} GB free at {}", free_space_gb, existing_parent))
-            };
-
-            PathValidation {
-                valid,
-                writable,
-                free_space_gb,
-                space_sufficient,
-                message,
-            }
+            evaluate_install_path(&existing_parent, writable, free_space_gb, has_existing_install(&expanded))
         }).await
         .map_err(|e| AppError::Task(e.to_string()))
 }
@@ -1659,6 +1662,26 @@ pub async fn import_lug_helper_sources() -> Result<AddRunnerSourceResult, AppErr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn new_install_needs_100_gb() {
+        let low = evaluate_install_path("/games", true, 99, false);
+        assert!(!low.valid && !low.space_sufficient);
+        let enough = evaluate_install_path("/games", true, 100, false);
+        assert!(enough.valid && enough.space_sufficient);
+    }
+
+    #[test]
+    fn existing_install_is_valid_with_little_space() {
+        let v = evaluate_install_path("/games", true, 55, true);
+        assert!(v.valid);
+        assert!(!v.space_sufficient, "the UI shows its warning from this flag");
+    }
+
+    #[test]
+    fn existing_install_still_needs_write_permission() {
+        assert!(!evaluate_install_path("/games", false, 500, true).valid);
+    }
 
     #[test]
     fn old_config_without_telemetry_keys_deserialises() {

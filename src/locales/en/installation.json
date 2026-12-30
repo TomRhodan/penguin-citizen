@@ -131,6 +131,8 @@
   "check.detail.joystickMissing": "No hidraw udev rules found. Joysticks (VKB, Virpil, Thrustmaster …) may not be detected in game.",
   "check.detail.joystickNoRule": "{{path}} exists but contains no hidraw rule.",
   "check.detail.diskspace": "{{free}} GB free at {{path}} (required: {{required}} GB)",
+  "check.detail.diskspaceExisting": "{{free}} GB free at {{path}} (recommended for updates: {{required}} GB)",
+  "validation.lowSpaceExisting": "Existing installation found. Only {{free}} GB free: this may not be enough for large updates or more game versions.",
   "fix.result.mapcountOk": "vm.max_map_count set to {{value}} (permanent)",
   "fix.result.filelimitOk": "File descriptor limit set to {{value}} (permanent, takes effect after logging in again)",
   "fix.result.joystickOk": "Joystick udev rules installed. Unplug and replug your devices for the change to take effect.",

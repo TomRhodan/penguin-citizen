@@ -35,6 +35,8 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+use crate::util::{expand_tilde, has_existing_install};
+
 /// Status result for individual system checks.
 ///
 /// Three levels: Pass (passed), Warn (warning), Fail (failed).
@@ -685,9 +687,21 @@ fn check_joystick_rules() -> CheckResult {
     }
 }
 
+/// Turns the free space into a check status. Too little space only warns when
+/// the game is already installed: a Fail would lock the install wizard.
+fn evaluate_disk_space(free_gb: u64, required_gb: u64, existing_install: bool) -> CheckStatus {
+    if free_gb >= required_gb {
+        CheckStatus::Pass
+    } else if existing_install {
+        CheckStatus::Warn
+    } else {
+        CheckStatus::Fail
+    }
+}
+
 /// Checks the available disk space at the installation path.
 ///
-/// Star Citizen requires at least 100 GB of free space.
+/// A new installation requires at least 100 GB of free space.
 /// If the specified path does not exist yet, the next existing
 /// parent directory is used to determine the free space.
 fn check_disk_space(install_path: &str) -> CheckResult {
@@ -696,7 +710,7 @@ fn check_disk_space(install_path: &str) -> CheckResult {
     let path = if install_path.is_empty() {
         get_default_install_path_inner()
     } else {
-        install_path.to_string()
+        expand_tilde(install_path)
     };
 
     // If the path does not exist yet, find the next existing parent path
@@ -704,11 +718,16 @@ fn check_disk_space(install_path: &str) -> CheckResult {
 
     let free_gb = get_free_space_gb(&check_path);
 
-    let status = if free_gb >= required_gb { CheckStatus::Pass } else { CheckStatus::Fail };
+    let status = evaluate_disk_space(free_gb, required_gb, has_existing_install(&path));
 
+    let (key, note) = if status == CheckStatus::Warn {
+        ("diskspaceExisting", "recommended for updates")
+    } else {
+        ("diskspace", "required")
+    };
     let line = DetailLine::new(
-        "diskspace",
-        format!("{} GB free at {} (required: {} GB)", free_gb, check_path, required_gb),
+        key,
+        format!("{} GB free at {} ({}: {} GB)", free_gb, check_path, note, required_gb),
         &[("free", json!(free_gb)), ("path", json!(check_path)), ("required", json!(required_gb))]
     );
 
@@ -1573,6 +1592,21 @@ mod tests {
 
     fn facts(ram: u64, swap: u64, zram: u64, zswap: bool) -> MemoryFacts {
         MemoryFacts { ram_gib: ram, swap_gib: swap, zram_gib: zram, zswap_enabled: zswap }
+    }
+
+    // --- disk space ---
+
+    #[test]
+    fn disk_space_fails_for_a_new_install() {
+        assert_eq!(evaluate_disk_space(99, 100, false), CheckStatus::Fail);
+        assert_eq!(evaluate_disk_space(100, 100, false), CheckStatus::Pass);
+    }
+
+    #[test]
+    fn disk_space_only_warns_with_an_existing_install() {
+        // A Fail would lock the install wizard although the game is already there.
+        assert_eq!(evaluate_disk_space(55, 100, true), CheckStatus::Warn);
+        assert_eq!(evaluate_disk_space(100, 100, true), CheckStatus::Pass);
     }
 
     // --- memory ---
