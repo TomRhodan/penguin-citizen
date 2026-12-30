@@ -567,6 +567,16 @@ pub fn run() {
             app.manage(deck::cockpit::CockpitControl::default());
             tauri::async_runtime::spawn(deck::cockpit::startup(app.handle().clone()));
 
+            // Free the space of a Data.p4k copy that was killed halfway.
+            tauri::async_runtime::spawn(async {
+                if let Ok(Some(cfg)) = config::load_config().await {
+                    let _ = tokio::task::spawn_blocking(move || {
+                        sc_config::p4k::remove_leftover_copies(&cfg.install_path)
+                    })
+                    .await;
+                }
+            });
+
             // Restore window state in a separate thread.
             // The short delay (200ms) is needed so the window is fully
             // created before size and position are set.

@@ -276,6 +276,11 @@ fn copy_with_progress(
 
     let mut input = fs::File::open(from).map_err(|e| e.to_string())?;
     let mut output = fs::File::create(to).map_err(|e| e.to_string())?;
+    // Marks the file as in use, see `remove_leftover`. The system drops the lock
+    // when the app ends, however it ends.
+    if let Err(e) = output.try_lock() {
+        log::warn!("Could not lock {}: {e}", to.display());
+    }
 
     let mut written: u64 = 0;
     let mut last_reported: u64 = 0;
@@ -476,6 +481,36 @@ fn temp_path(target: &Path) -> PathBuf {
     target.with_file_name("Data.p4k.copying")
 }
 
+/// Removes a temporary file that a killed app left behind. A running copy holds
+/// a lock on its file, so one from a second open app is reported, not removed.
+fn remove_leftover(temp: &Path) -> Result<(), String> {
+    let Ok(meta) = fs::symlink_metadata(temp) else {
+        return Ok(());
+    };
+    // A link has no lock of its own, and opening it would reach the real file.
+    // The lock ends with `_file`; a filesystem without locks counts as free.
+    let _file = if meta.is_file() { fs::File::open(temp).ok() } else { None };
+    if let Some(Err(fs::TryLockError::WouldBlock)) = _file.as_ref().map(fs::File::try_lock) {
+        return Err("copy_running: another Data.p4k copy is still running".to_string());
+    }
+    fs::remove_file(temp).map_err(|e| format!("Failed to remove {}: {e}", temp.display()))?;
+    log::info!("Removed unfinished copy {} ({} bytes)", temp.display(), meta.len());
+    Ok(())
+}
+
+/// Removes the unfinished `Data.p4k` copies of all versions. Runs at app start:
+/// they can be over 100 GB and nothing else would mention them.
+pub(crate) fn remove_leftover_copies(gp: &str) {
+    let Some(versions) = get_sc_base_path(gp).ok().and_then(|base| fs::read_dir(base).ok()) else {
+        return;
+    };
+    for version in versions.flatten() {
+        if let Err(e) = remove_leftover(&temp_path(&version.path().join("Data.p4k"))) {
+            log::warn!("Unfinished Data.p4k copy kept: {e}");
+        }
+    }
+}
+
 /// Copies `source` to `target` through a temporary file. Whatever goes wrong,
 /// an existing target stays as it was and the temporary file is removed.
 fn copy_p4k_inner(
@@ -488,8 +523,8 @@ fn copy_p4k_inner(
     prepare_target(source, target, replace_existing)?;
     let total = fs::metadata(source).map_err(|e| e.to_string())?.len();
     let temp = temp_path(target);
-    // Left over from a copy that was killed; it would count as used space.
-    let _ = fs::remove_file(&temp);
+    // It would count as used space.
+    remove_leftover(&temp)?;
     if let Some(free) = target.parent().and_then(free_bytes) {
         check_space(total, free)?;
     }
@@ -514,7 +549,7 @@ fn copy_p4k_inner(
 pub(super) fn link_p4k_inner(source: &Path, target: &Path, replace_existing: bool) -> Result<(), String> {
     prepare_target(source, target, replace_existing)?;
     let temp = temp_path(target);
-    let _ = fs::remove_file(&temp);
+    remove_leftover(&temp)?;
     std::os::unix::fs::symlink(source, &temp)
         .and_then(|()| fs::rename(&temp, target))
         .map_err(|e| {
@@ -810,6 +845,47 @@ mod tests {
     fn a_copy_needs_room_for_the_whole_file() {
         assert!(check_space(100, 100).is_ok());
         assert!(check_space(100, 99).unwrap_err().starts_with("no_space"));
+    }
+
+    /// An installation with a half-finished copy in PTU, as a killed app leaves it.
+    fn killed_copy(dir: &Path) -> (String, PathBuf) {
+        let sc = dir.join("drive_c/Program Files/Roberts Space Industries/StarCitizen");
+        make_p4k(&sc.join("LIVE/Data.p4k"), b"real");
+        make_p4k(&sc.join("LIVE/Data.p4k.part"), b"launcher");
+        make_p4k(&sc.join("PTU/Data.p4k"), b"old");
+        make_p4k(&sc.join("PTU/Data.p4k.copying"), b"half");
+        symlink(dir.join("not mounted"), sc.join("EPTU")).unwrap();
+        (dir.to_string_lossy().into_owned(), sc)
+    }
+
+    #[test]
+    fn a_killed_copy_is_cleaned_up_at_the_next_start() {
+        let dir = tempdir().unwrap();
+        let (gp, sc) = killed_copy(dir.path());
+        remove_leftover_copies(&gp);
+        assert!(!sc.join("PTU/Data.p4k.copying").exists());
+        assert_eq!(std::fs::read(sc.join("PTU/Data.p4k")).unwrap(), b"old");
+        assert_eq!(std::fs::read(sc.join("LIVE/Data.p4k")).unwrap(), b"real");
+        assert!(sc.join("LIVE/Data.p4k.part").exists(), "belongs to the RSI Launcher");
+    }
+
+    /// The app can be open twice; the second one must not take the file away.
+    #[test]
+    fn a_copy_running_in_another_window_is_left_alone() {
+        let dir = tempdir().unwrap();
+        let (gp, sc) = killed_copy(dir.path());
+        let (live, ptu) = (sc.join("LIVE/Data.p4k"), sc.join("PTU/Data.p4k"));
+        let mut checked = false;
+        copy_p4k_inner(&live, &ptu, true, &AtomicBool::new(false), |_, _| {
+            remove_leftover_copies(&gp);
+            assert!(sc.join("PTU/Data.p4k.copying").exists());
+            assert!(copy(&live, &ptu).unwrap_err().starts_with("copy_running"));
+            assert!(link_p4k_inner(&live, &ptu, true).unwrap_err().starts_with("copy_running"));
+            checked = true;
+        })
+        .unwrap();
+        assert!(checked);
+        assert_eq!(std::fs::read(&ptu).unwrap(), b"real");
     }
 
     /// One test for the shared flags, so parallel tests cannot disturb it.
