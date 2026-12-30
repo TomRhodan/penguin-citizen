@@ -25,7 +25,7 @@ use std::path::Path;
 /// Everything the app, Wine, winetricks or a graphics driver creates at the top
 /// of the installation folder. Something missing here is left behind by a
 /// reset; something wrong here deletes a user's file. When in doubt, leave it out.
-const OWN_ENTRIES: [&str; 18] = [
+const OWN_ENTRIES: [&str; 19] = [
     // Wine prefix
     "drive_c",
     "dosdevices",
@@ -40,6 +40,7 @@ const OWN_ENTRIES: [&str; 18] = [
     "runners",
     ".tmp",
     ".dxvk_version",
+    ".powershell_installed",
     // Shader caches: the drivers are pointed at this folder (configure_wine_env)
     "GLCache",
     "mesa_shader_cache",
@@ -117,9 +118,9 @@ mod tests {
         tmp
     }
 
-    const INSTALLED: [&str; 8] = [
+    const INSTALLED: [&str; 9] = [
         "drive_c/users/me/a.txt", "dosdevices/x", "runners/lug-1/bin/wine", "system.reg", "user.reg",
-        ".tmp/x", ".dxvk_version", "mesa_shader_cache/index",
+        ".tmp/x", ".dxvk_version", ".powershell_installed", "mesa_shader_cache/index",
     ];
 
     #[test]
