@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Restoring a backup or applying a saved profile keeps your current telemetry settings** — An older backup could turn game telemetry back on and bring back an old passphrase. The telemetry values also no longer make a saved profile look modified.
 
 ### Fixed
+- **Cancelling the Data.p4k copy dialog no longer deletes game data** — Closing the dialog before the copy started deleted the `Data.p4k` of the target version. Now nothing is touched until you click Start. A copy goes to a temporary file first and replaces the old `Data.p4k` only when it is complete, so a cancelled or failed copy leaves the old file in place. Replacing a file therefore needs room for both. Cancel now really stops a running copy; before, it went on in the background. (#16)
+- **Sharing a linked Data.p4k back to its source no longer deletes the only real copy** — If PTU's `Data.p4k` was a symlink to LIVE, sharing it from PTU to LIVE deleted the real file. Symlink, Copy and Move now refuse this and change nothing. (#17)
 - **The pairing form fits its card in Firefox** — The inputs and the button stuck out of the card and ran off narrow screens. Thanks to @MagnanGG. (#12, #13)
 - **Setup accepts an existing installation with less than 100 GB free** — The setup wizard rejected a folder with less than 100 GB of free space even when Star Citizen was already installed there, for example with LUG Helper, and the system check would have blocked the next step as well. Both now show a warning instead. A new installation still needs 100 GB. (#11)
 

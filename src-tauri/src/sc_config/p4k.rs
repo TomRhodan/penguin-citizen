@@ -1,4 +1,5 @@
 use super::*;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Reads a text file from the Data.p4k archive and returns the content as a string.
 #[tauri::command]
@@ -173,13 +174,10 @@ pub async fn create_p4k_placeholders(
 /// Sends "data-p4k-progress" events to the frontend (percent, copied bytes, speed).
 /// At the end, a "data-p4k-copy-complete" event is sent.
 ///
-/// When `replace_existing` is true and the target already has a Data.p4k,
-/// it is removed first.
-///
-/// **Partial-failure note:** When `replace_existing` is true, the existing target
-/// is removed before the new file is copied. If the copy then fails, the original
-/// target is NOT restored. Callers should ask the user to confirm the replace
-/// before invoking with `replace_existing = true`.
+/// The data goes to a temporary file first. An existing target is only replaced
+/// (`replace_existing`) once that file is complete, so a cancelled or failed
+/// copy leaves it untouched. Errors the UI translates start with a code:
+/// `same_file`, `no_space`, `copy_running`, `cancelled`.
 #[tauri::command]
 pub async fn copy_data_p4k(
     gp: String,
@@ -190,57 +188,13 @@ pub async fn copy_data_p4k(
     app_handle: tauri::AppHandle,
 ) -> Result<(), String> {
     let base = get_sc_base_path(&gp)?;
-
     let source = base.join(&source_version).join("Data.p4k");
     let target = base.join(&target_version).join("Data.p4k");
 
     if !source.exists() {
         return Err(format!("Source Data.p4k not found at {}", source.display()));
     }
-
-    let target_present = std::fs::symlink_metadata(&target).is_ok();
-    if target_present {
-        if !replace_existing {
-            return Err("Target already has Data.p4k".to_string());
-        }
-        fs::remove_file(&target)
-            .map_err(|e| format!("Failed to remove existing target: {}", e))?;
-    }
-
-    // Get file size for progress calculation
-    let metadata = fs::metadata(&source).map_err(|e| e.to_string())?;
-    let total_size = metadata.len();
-
-    // Create parent dir if needed
-    if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-
-    // Copy with progress using tokio (runs in background thread)
-    let source_clone = source.clone();
-    let target_clone = target.clone();
-    let target_version_for_emit = target_version.clone();
-    let app_handle_clone = app_handle.clone();
-    let start_time = std::time::Instant::now();
-
-    tokio::task::spawn_blocking(move || {
-        copy_with_progress(&source_clone, &target_clone, total_size, move |copied, total| {
-            let elapsed = start_time.elapsed().as_secs_f64();
-            let speed_bps = if elapsed > 0.0 { (copied as f64 / elapsed) as u64 } else { 0 };
-            let percent = (copied as f64 / total as f64 * 100.0) as u32;
-            log::debug!("Emitting progress: {} bytes", copied);
-            let _ = app_handle_clone.emit("data-p4k-progress", serde_json::json!({
-                "version": target_version_for_emit,
-                "percent": percent,
-                "copied_bytes": copied,
-                "total_bytes": total,
-                "speed_bps": speed_bps
-            }));
-        })
-    })
-    .await
-    .map_err(|e| format!("Task error: {}", e))??;
-
+    copy_in_background(source, target, replace_existing, target_version.clone(), app_handle.clone()).await?;
     log::info!("Copied Data.p4k from {} to {}", source_version, target_version);
 
     // Emit completion event
@@ -253,23 +207,75 @@ pub async fn copy_data_p4k(
     Ok(())
 }
 
+/// Runs the copy on a blocking thread and emits its progress for `version`.
+async fn copy_in_background(
+    source: PathBuf,
+    target: PathBuf,
+    replace_existing: bool,
+    version: String,
+    app_handle: tauri::AppHandle,
+) -> Result<(), String> {
+    let running = RunningCopy::start()?;
+    let start_time = std::time::Instant::now();
+    tokio::task::spawn_blocking(move || {
+        // Held by the thread itself: abort waits until the files are cleaned up.
+        let _running = running;
+        copy_p4k_inner(&source, &target, replace_existing, &COPY_CANCEL, |copied, total| {
+            let elapsed = start_time.elapsed().as_secs_f64();
+            let speed_bps = if elapsed > 0.0 { (copied as f64 / elapsed) as u64 } else { 0 };
+            let percent = (copied as f64 / total as f64 * 100.0) as u32;
+            let _ = app_handle.emit("data-p4k-progress", serde_json::json!({
+                "version": version,
+                "percent": percent,
+                "copied_bytes": copied,
+                "total_bytes": total,
+                "speed_bps": speed_bps
+            }));
+        })
+    })
+    .await
+    .map_err(|e| format!("Task error: {}", e))?
+}
+
+/// Set to stop the running copy; checked before every chunk.
+static COPY_CANCEL: AtomicBool = AtomicBool::new(false);
+/// Whether a copy is running. Only one may run at a time.
+static COPY_RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Marks a copy as running until it is dropped.
+struct RunningCopy;
+
+impl RunningCopy {
+    fn start() -> Result<Self, String> {
+        if COPY_RUNNING.swap(true, Ordering::SeqCst) {
+            return Err("copy_running: another Data.p4k copy is still running".to_string());
+        }
+        COPY_CANCEL.store(false, Ordering::SeqCst);
+        Ok(Self)
+    }
+}
+
+impl Drop for RunningCopy {
+    fn drop(&mut self) {
+        COPY_RUNNING.store(false, Ordering::SeqCst);
+    }
+}
+
 /// Copies a file with progress tracking (synchronous, for spawn_blocking).
 /// Reads in 8MB chunks and reports progress every 10MB via the callback.
-fn copy_with_progress<F>(from: &Path, to: &Path, total_size: u64, mut progress_callback: F) -> Result<u64, String>
-where
-    F: FnMut(u64, u64) + Send,
-{
-    use std::io::{BufReader, BufWriter, Read, Write};
+/// Stops with `cancelled` as soon as `cancel` is set. The data is on disk when
+/// this returns `Ok`.
+fn copy_with_progress(
+    from: &Path,
+    to: &Path,
+    total_size: u64,
+    cancel: &AtomicBool,
+    mut progress_callback: impl FnMut(u64, u64),
+) -> Result<u64, String> {
+    use std::io::{Read, Write};
 
-    let input = BufReader::new(
-        fs::File::open(from).map_err(|e| e.to_string())?
-    );
-    let mut input: Box<dyn Read> = Box::new(input);
-
-    let output = BufWriter::new(
-        fs::File::create(to).map_err(|e| e.to_string())?
-    );
-    let mut output: Box<dyn Write> = Box::new(output);
+    let mut input = fs::File::open(from).map_err(|e| e.to_string())?;
+    let mut output = fs::File::create(to).map_err(|e| e.to_string())?;
 
     let mut written: u64 = 0;
     let mut last_reported: u64 = 0;
@@ -277,6 +283,9 @@ where
     let mut buffer = vec![0u8; 8 * 1024 * 1024]; // 8MB buffer on heap
 
     loop {
+        if cancel.load(Ordering::SeqCst) {
+            return Err("cancelled".to_string());
+        }
         let bytes_read = input.read(&mut buffer).map_err(|e| e.to_string())?;
         if bytes_read == 0 {
             break;
@@ -291,40 +300,24 @@ where
         }
     }
 
-    output.flush().map_err(|e| e.to_string())?;
+    output.sync_all().map_err(|e| e.to_string())?;
     progress_callback(written, total_size);
 
     Ok(written)
 }
 
-/// Aborts an ongoing copy by deleting the incomplete file.
+/// Stops the running copy and returns once it has removed its temporary file.
+/// Never touches a `Data.p4k`; without a running copy it does nothing.
 #[tauri::command]
-pub async fn abort_copy_data_p4k(gp: String, version: String) -> Result<(), String> {
-    let exp = expand_tilde(&gp);
-
-    let base_paths: Vec<PathBuf> = vec![
-        Path::new(&exp).join("drive_c/Program Files/Roberts Space Industries/StarCitizen"),
-        Path::new(&exp).join("StarCitizen"),
-        Path::new(&exp).to_path_buf()
-    ];
-
-    let mut base = None;
-    for p in &base_paths {
-        if p.exists() && p.is_dir() {
-            base = Some(p.clone());
-            break;
+pub async fn abort_copy_data_p4k() -> Result<(), String> {
+    for _ in 0..600 {
+        if !COPY_RUNNING.load(Ordering::SeqCst) {
+            return Ok(());
         }
+        COPY_CANCEL.store(true, Ordering::SeqCst);
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
-
-    let base = base.ok_or_else(|| "StarCitizen directory not found".to_string())?;
-    let target = base.join(&version).join("Data.p4k");
-
-    if target.exists() {
-        fs::remove_file(&target).map_err(|e| e.to_string())?;
-        log::info!("Aborted copy - removed partial Data.p4k for {}", version);
-    }
-
-    Ok(())
+    Err("The copy did not stop in time".to_string())
 }
 
 /// Moves Data.p4k from a source version to a target version.
@@ -333,14 +326,8 @@ pub async fn abort_copy_data_p4k(gp: String, version: String) -> Result<(), Stri
 /// Cross-filesystem case: falls back to copy-with-progress (emits the same
 /// `data-p4k-progress` events as `copy_data_p4k`), then deletes the source.
 ///
-/// When `replace_existing` is true and the target already has a Data.p4k,
-/// it is removed first.
-///
-/// **Partial-failure note:** When `replace_existing` is true, the existing
-/// target is removed before the move/copy is attempted. If the operation
-/// then fails, the original target is NOT restored. Callers should ask
-/// the user to confirm the replace before invoking with
-/// `replace_existing = true`.
+/// An existing target is replaced only when `replace_existing` is true, and
+/// only in the last step: if anything fails before, it stays as it was.
 #[tauri::command]
 pub async fn move_data_p4k(
     gp: String,
@@ -371,31 +358,13 @@ pub async fn move_data_p4k(
         MoveOutcome::CrossFilesystem => {
             log::info!("Cross-fs move from {} to {}: falling back to copy+delete", source_version, target_version);
 
-            let metadata = fs::metadata(&source).map_err(|e| e.to_string())?;
-            let total_size = metadata.len();
-
-            let source_clone = source.clone();
-            let target_clone = target.clone();
-            let target_version_for_emit = target_version.clone();
-            let app_handle_clone = app_handle.clone();
-            let start_time = std::time::Instant::now();
-
-            tokio::task::spawn_blocking(move || {
-                copy_with_progress(&source_clone, &target_clone, total_size, move |copied, total| {
-                    let elapsed = start_time.elapsed().as_secs_f64();
-                    let speed_bps = if elapsed > 0.0 { (copied as f64 / elapsed) as u64 } else { 0 };
-                    let percent = (copied as f64 / total as f64 * 100.0) as u32;
-                    let _ = app_handle_clone.emit("data-p4k-progress", serde_json::json!({
-                        "version": target_version_for_emit,
-                        "percent": percent,
-                        "copied_bytes": copied,
-                        "total_bytes": total,
-                        "speed_bps": speed_bps
-                    }));
-                })
-            })
-            .await
-            .map_err(|e| format!("Task error: {}", e))??;
+            copy_in_background(
+                source.clone(),
+                target,
+                replace_existing,
+                target_version.clone(),
+                app_handle.clone(),
+            ).await?;
 
             // Copy succeeded — now remove source. If this fails, we have a copy at
             // target and the original at source: surface the error so user knows.
@@ -434,42 +403,144 @@ pub enum MoveOutcome {
 /// The source is left intact when this returns `CrossFilesystem` — the caller
 /// is responsible for deleting it after a successful copy.
 ///
-/// **Partial-failure note (`replace_existing = true`):** The existing target is
-/// removed before the rename is attempted. If `rename` then fails with a
-/// non-EXDEV error, the target slot will be empty and the source will be
-/// intact. Callers should present a confirmation dialog before setting
-/// `replace_existing = true`.
+/// With `replace_existing = true` the rename itself replaces the target, so
+/// source and target are both intact when this fails or returns `CrossFilesystem`.
 pub fn move_data_p4k_inner(
     source: &Path,
     target: &Path,
     replace_existing: bool,
 ) -> Result<MoveOutcome, String> {
-    // Use symlink_metadata so symlinks are detected without following them
-    if std::fs::symlink_metadata(source).is_err() {
+    // Follows links: a dead link must not replace a real file.
+    if !source.exists() {
         return Err(format!("Source Data.p4k not found at {}", source.display()));
     }
-
-    let target_present = std::fs::symlink_metadata(target).is_ok();
-    if target_present {
-        if !replace_existing {
-            return Err("Target already has Data.p4k".to_string());
-        }
-        fs::remove_file(target)
-            .map_err(|e| format!("Failed to remove existing target: {}", e))?;
-    }
-
-    if let Some(parent) = target.parent() {
-        if !parent.exists() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Failed to create target parent: {}", e))?;
-        }
-    }
+    prepare_target(source, target, replace_existing)?;
 
     match fs::rename(source, target) {
         Ok(()) => Ok(MoveOutcome::Renamed),
         // EXDEV: cross-device rename not permitted
         Err(e) if e.raw_os_error() == Some(libc::EXDEV) => Ok(MoveOutcome::CrossFilesystem),
         Err(e) => Err(format!("Failed to move Data.p4k: {}", e)),
+    }
+}
+
+/// Checks that `target` may be written from `source` and creates its folder.
+/// Deletes nothing.
+fn prepare_target(source: &Path, target: &Path, replace_existing: bool) -> Result<(), String> {
+    // symlink_metadata so a link counts as present too
+    if fs::symlink_metadata(target).is_ok() {
+        if source_runs_through(source, target) {
+            return Err("same_file: source and target use the same Data.p4k".to_string());
+        }
+        if !replace_existing {
+            return Err("Target already has Data.p4k".to_string());
+        }
+    }
+    match target.parent() {
+        Some(parent) => fs::create_dir_all(parent).map_err(|e| format!("Failed to create target parent: {}", e)),
+        None => Ok(()),
+    }
+}
+
+/// Whether `source` is `target` or reaches its data through it (a chain of
+/// links). Replacing `target` would then destroy the source as well.
+///
+/// The other direction is fine: a `target` that merely links to `source` can be
+/// replaced without losing data.
+fn source_runs_through(source: &Path, target: &Path) -> bool {
+    // The file's own location, with links resolved in its folder but not in itself.
+    let place = |p: &Path| Some(fs::canonicalize(p.parent()?).ok()?.join(p.file_name()?));
+    let Some(target) = place(target) else {
+        return false;
+    };
+    let mut hop = place(source);
+    // Same limit as the kernel; a longer chain would not open anyway.
+    for _ in 0..40 {
+        let Some(current) = hop else {
+            return false;
+        };
+        if current == target {
+            return true;
+        }
+        let Ok(next) = fs::read_link(&current) else {
+            return false;
+        };
+        hop = current.parent().and_then(|dir| place(&dir.join(next)));
+    }
+    false
+}
+
+/// Where new content is prepared, next to the target so the final rename is
+/// atomic. Not `.part`: that name belongs to the RSI Launcher.
+fn temp_path(target: &Path) -> PathBuf {
+    target.with_file_name("Data.p4k.copying")
+}
+
+/// Copies `source` to `target` through a temporary file. Whatever goes wrong,
+/// an existing target stays as it was and the temporary file is removed.
+fn copy_p4k_inner(
+    source: &Path,
+    target: &Path,
+    replace_existing: bool,
+    cancel: &AtomicBool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    prepare_target(source, target, replace_existing)?;
+    let total = fs::metadata(source).map_err(|e| e.to_string())?.len();
+    let temp = temp_path(target);
+    // Left over from a copy that was killed; it would count as used space.
+    let _ = fs::remove_file(&temp);
+    if let Some(free) = target.parent().and_then(free_bytes) {
+        check_space(total, free)?;
+    }
+
+    let result = copy_with_progress(source, &temp, total, cancel, progress).and_then(|written| {
+        if cancel.load(Ordering::SeqCst) {
+            return Err("cancelled".to_string());
+        }
+        if written != total {
+            return Err(format!("Copy is incomplete: {written} of {total} bytes"));
+        }
+        fs::rename(&temp, target).map_err(|e| format!("Failed to put the copy in place: {}", e))
+    });
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
+}
+
+/// Makes `target` a symlink to `source`. An existing target is replaced only
+/// after the link was created.
+pub(super) fn link_p4k_inner(source: &Path, target: &Path, replace_existing: bool) -> Result<(), String> {
+    prepare_target(source, target, replace_existing)?;
+    let temp = temp_path(target);
+    let _ = fs::remove_file(&temp);
+    std::os::unix::fs::symlink(source, &temp)
+        .and_then(|()| fs::rename(&temp, target))
+        .map_err(|e| {
+            let _ = fs::remove_file(&temp);
+            format!("Failed to create symlink: {}", e)
+        })
+}
+
+/// Rejects a copy that does not fit. The old file is kept until the new one is
+/// complete, so its space does not count.
+fn check_space(needed: u64, free: u64) -> Result<(), String> {
+    if free < needed {
+        return Err(format!("no_space: {needed} bytes needed, {free} bytes free"));
+    }
+    Ok(())
+}
+
+/// Bytes available to the user on the filesystem of `dir`; `None` if unknown.
+fn free_bytes(dir: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `path` is a valid NUL-terminated string and `stat` is only read
+    // after statvfs reported success.
+    unsafe {
+        let mut stat: libc::statvfs = std::mem::zeroed();
+        (libc::statvfs(path.as_ptr(), &mut stat) == 0).then(|| stat.f_bavail * stat.f_frsize)
     }
 }
 
@@ -618,5 +689,157 @@ mod tests {
         assert!(std::fs::symlink_metadata(&dst).unwrap().file_type().is_symlink(), "target is symlink");
         assert!(real.exists(), "underlying file untouched");
         assert_eq!(std::fs::read(&dst).unwrap(), b"underlying", "symlink resolves");
+    }
+
+    // ── Never lose the only real copy (#16, #17) ──
+
+    use std::os::unix::fs::symlink;
+
+    /// LIVE holds the real file, PTU links to it, EPTU links to PTU.
+    fn linked_versions(dir: &Path) -> (PathBuf, PathBuf, PathBuf) {
+        let [live, ptu, eptu] = ["LIVE", "PTU", "EPTU"].map(|v| dir.join(v).join("Data.p4k"));
+        make_p4k(&live, b"real");
+        for p in [&ptu, &eptu] {
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        }
+        symlink(&live, &ptu).unwrap();
+        symlink(&ptu, &eptu).unwrap();
+        (live, ptu, eptu)
+    }
+
+    fn copy(source: &Path, target: &Path) -> Result<(), String> {
+        copy_p4k_inner(source, target, true, &AtomicBool::new(false), |_, _| {})
+    }
+
+    fn is_link(p: &Path) -> bool {
+        std::fs::symlink_metadata(p).unwrap().file_type().is_symlink()
+    }
+
+    fn only_data_p4k_in(dir: &Path) -> bool {
+        std::fs::read_dir(dir).unwrap().flatten().all(|e| e.file_name() == "Data.p4k")
+    }
+
+    #[test]
+    fn a_link_is_never_shared_back_to_its_source() {
+        type Op = fn(&Path, &Path) -> Result<(), String>;
+        let ops: [(&str, Op); 3] = [
+            ("copy", copy),
+            ("link", |s, t| link_p4k_inner(s, t, true)),
+            ("move", |s, t| move_data_p4k_inner(s, t, true).map(|_| ())),
+        ];
+        for (name, op) in ops {
+            let dir = tempdir().unwrap();
+            let (live, ptu, eptu) = linked_versions(dir.path());
+            for (source, target) in [(&ptu, &live), (&eptu, &live), (&eptu, &ptu), (&live, &live)] {
+                let err = op(source, target).expect_err(name);
+                assert!(err.starts_with("same_file"), "{name}: {err}");
+            }
+            assert!(!is_link(&live), "{name}");
+            for p in [&live, &ptu, &eptu] {
+                assert_eq!(std::fs::read(p).unwrap(), b"real", "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_linked_version_folder_counts_as_the_same_file() {
+        let dir = tempdir().unwrap();
+        let live = dir.path().join("LIVE/Data.p4k");
+        make_p4k(&live, b"real");
+        symlink(dir.path().join("LIVE"), dir.path().join("PTU")).unwrap();
+        assert!(copy(&dir.path().join("PTU/Data.p4k"), &live).is_err());
+        assert_eq!(std::fs::read(&live).unwrap(), b"real");
+    }
+
+    #[test]
+    fn a_link_can_become_an_independent_copy() {
+        let dir = tempdir().unwrap();
+        let (live, ptu, _) = linked_versions(dir.path());
+        copy(&live, &ptu).unwrap();
+        assert!(!is_link(&ptu) && !is_link(&live));
+        assert_eq!(std::fs::read(&ptu).unwrap(), b"real");
+        assert!(only_data_p4k_in(ptu.parent().unwrap()));
+    }
+
+    #[test]
+    fn moving_the_real_file_over_its_link_works() {
+        let dir = tempdir().unwrap();
+        let (live, ptu, _) = linked_versions(dir.path());
+        move_data_p4k_inner(&live, &ptu, true).unwrap();
+        assert!(!live.exists() && !is_link(&ptu));
+        assert_eq!(std::fs::read(&ptu).unwrap(), b"real");
+    }
+
+    #[test]
+    fn a_dead_link_never_replaces_a_real_file() {
+        let dir = tempdir().unwrap();
+        let (live, ptu) = (dir.path().join("LIVE/Data.p4k"), dir.path().join("PTU/Data.p4k"));
+        make_p4k(&live, b"real");
+        std::fs::create_dir_all(ptu.parent().unwrap()).unwrap();
+        symlink(dir.path().join("gone"), &ptu).unwrap();
+        assert!(move_data_p4k_inner(&ptu, &live, true).is_err());
+        assert_eq!(std::fs::read(&live).unwrap(), b"real");
+    }
+
+    #[test]
+    fn a_cancelled_copy_keeps_the_old_file() {
+        let dir = tempdir().unwrap();
+        let (src, dst) = (dir.path().join("LIVE/Data.p4k"), dir.path().join("PTU/Data.p4k"));
+        make_p4k(&src, b"new");
+        make_p4k(&dst, b"old");
+        // Cancelled at the very last moment: after everything was written.
+        let cancel = AtomicBool::new(false);
+        let err = copy_p4k_inner(&src, &dst, true, &cancel, |_, _| cancel.store(true, Ordering::SeqCst)).unwrap_err();
+        assert_eq!(err, "cancelled");
+        assert_eq!(std::fs::read(&dst).unwrap(), b"old");
+        assert!(only_data_p4k_in(dst.parent().unwrap()), "the temporary file is gone");
+    }
+
+    #[test]
+    fn a_failed_copy_keeps_the_old_file() {
+        let dir = tempdir().unwrap();
+        let (src, dst) = (dir.path().join("LIVE/Data.p4k"), dir.path().join("PTU/Data.p4k"));
+        std::fs::create_dir_all(&src).unwrap(); // reading a folder fails
+        make_p4k(&dst, b"old");
+        assert!(copy(&src, &dst).is_err());
+        assert_eq!(std::fs::read(&dst).unwrap(), b"old");
+        assert!(only_data_p4k_in(dst.parent().unwrap()));
+    }
+
+    #[test]
+    fn a_copy_needs_room_for_the_whole_file() {
+        assert!(check_space(100, 100).is_ok());
+        assert!(check_space(100, 99).unwrap_err().starts_with("no_space"));
+    }
+
+    /// One test for the shared flags, so parallel tests cannot disturb it.
+    #[tokio::test]
+    async fn abort_stops_a_running_copy_and_nothing_else() {
+        // Nothing runs: nothing happens.
+        abort_copy_data_p4k().await.unwrap();
+
+        let dir = tempdir().unwrap();
+        let (src, dst) = (dir.path().join("LIVE/Data.p4k"), dir.path().join("PTU/Data.p4k"));
+        make_p4k(&src, b"new");
+        make_p4k(&dst, b"old");
+        let running = RunningCopy::start().unwrap();
+        assert!(RunningCopy::start().is_err_and(|e| e.starts_with("copy_running")));
+        let (s, d) = (src.clone(), dst.clone());
+        let copy = std::thread::spawn(move || {
+            let _running = running;
+            // Stands for a long copy: it only goes on once the abort arrived.
+            copy_p4k_inner(&s, &d, true, &COPY_CANCEL, |_, _| {
+                while !COPY_CANCEL.load(Ordering::SeqCst) {
+                    std::thread::yield_now();
+                }
+            })
+        });
+        abort_copy_data_p4k().await.unwrap();
+        assert!(only_data_p4k_in(dst.parent().unwrap()), "cleaned up before abort returns");
+        assert_eq!(copy.join().unwrap().unwrap_err(), "cancelled");
+        assert_eq!(std::fs::read(&dst).unwrap(), b"old");
+        // A cancelled copy does not cancel the next one.
+        let _next = RunningCopy::start().unwrap();
+        assert!(!COPY_CANCEL.load(Ordering::SeqCst));
     }
 }

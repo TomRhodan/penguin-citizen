@@ -73,7 +73,7 @@
             <li><strong>Copy</strong> - an independent full copy. It needs the full 100 GB or more again. A progress window shows speed and remaining time; <strong>Cancel</strong> stops it and deletes the half-copied file. If you close the app during a copy, it warns you.</li>
             <li><strong>Move</strong> - moves the file to the target. This version is then empty.</li>
           </ul>
-          <p>If the target already has a <code>Data.p4k</code>, the app asks <strong>Overwrite Data.p4k in target?</strong> and shows the size and date of the existing file. This sharing is ideal when HOTFIX and LIVE should reuse the same data.</p>
+          <p>If the target already has a <code>Data.p4k</code>, the app asks <strong>Overwrite Data.p4k in target?</strong> and shows the size and date of the existing file. A copy keeps the old file until the new one is complete, so the disk needs room for both; otherwise the copy does not start. If the selected file is itself only a symlink to the file in the target, the app refuses, because the original would be lost. This sharing is ideal when HOTFIX and LIVE should reuse the same data.</p>
 
           <h2>RSI Launcher hangs at "calculating disk space"</h2>
           <p>If the RSI Launcher stops with error 3004, 3005, 5006 or 5008, the button <strong>Create placeholder files</strong> usually gets it past that phase. It creates empty <code>Data.p4k</code> placeholders. A download you already have is <strong>never</strong> touched. You get "Placeholder files created for …" and then retry the update or verify in the RSI Launcher. If everything is already in place, it says "Nothing to do".</p>

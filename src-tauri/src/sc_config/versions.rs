@@ -507,13 +507,8 @@ pub async fn create_sc_version(gp: String, version: String) -> Result<(), String
 /// Saves disk space when multiple versions use the same P4K file.
 /// Only supported on Unix/Linux.
 ///
-/// When `replace_existing` is true and the target already has a Data.p4k,
-/// it is removed first (works for both regular files and existing symlinks).
-///
-/// **Partial-failure note:** When `replace_existing` is true, the existing target
-/// is removed before the new symlink is created. If the symlink creation then
-/// fails, the original target is NOT restored. Callers should ask the user to
-/// confirm the replace before invoking with `replace_existing = true`.
+/// An existing target is only replaced when `replace_existing` is true, and never
+/// when the source is a link to it (`same_file`): that would delete the real file.
 #[tauri::command]
 pub async fn link_data_p4k(
     gp: String,
@@ -528,32 +523,9 @@ pub async fn link_data_p4k(
     if !source.exists() {
         return Err(format!("Source Data.p4k not found in {}", src_version));
     }
-    // symlink_metadata so we detect symlinks too (exists() follows symlinks)
-    let target_present = std::fs::symlink_metadata(&target).is_ok();
-    if target_present {
-        if !replace_existing {
-            return Err(format!("Destination already has Data.p4k in {}", dst_version));
-        }
-        fs::remove_file(&target)
-            .map_err(|e| format!("Failed to remove existing target: {}", e))?;
-    }
-
-    if let Some(parent) = target.parent() {
-        if !parent.exists() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-    }
-
-    #[cfg(unix)]
-    {
-        std::os::unix::fs::symlink(&source, &target).map_err(|e| format!("Failed to create symlink: {}", e))?;
-        log::info!("Created symlink for Data.p4k from {} to {}", src_version, dst_version);
-        Ok(())
-    }
-    #[cfg(windows)]
-    {
-        Err("Symlinking not yet supported on Windows".to_string())
-    }
+    super::p4k::link_p4k_inner(&source, &target, replace_existing)?;
+    log::info!("Created symlink for Data.p4k from {} to {}", src_version, dst_version);
+    Ok(())
 }
 
 /// Lists other SC version folders that contain importable profile/control/character data.

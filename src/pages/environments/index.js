@@ -1171,10 +1171,7 @@ async function initCloseBlocker() {
 
         if (confirmed) {
           try {
-            await invoke('abort_copy_data_p4k', {
-              gp: config.install_path,
-              version: copyingVersion.version
-            });
+            await invoke('abort_copy_data_p4k');
             showNotification(t('environments:notification.copyCancelledAndDeleted'), 'info');
           } catch (e) {
             console.error('Failed to abort copy:', e);

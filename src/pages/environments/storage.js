@@ -31,6 +31,7 @@ import { listen } from '@tauri-apps/api/event';
 import { t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
 import { confirm, showNotification } from '../../utils/dialogs.js';
+import { logError } from '../../utils/error-handler.js';
 import { getState, setState } from './state.js';
 import { debugLog, formatFileSize } from './utils.js';
 
@@ -447,6 +448,26 @@ export async function showDataP4kCopyDropdown(targetVersion, event) {
 // ── Data.p4k Copy Progress ──
 
 /**
+ * Translates the coded errors of the Data.p4k commands (see p4k.rs);
+ * any other error is shown as it is.
+ * @param {string} err - Error from the backend
+ * @returns {string}
+ */
+function p4kErrorText(err) {
+  const text = String(err);
+  const space = /^no_space: (\d+) bytes needed, (\d+) bytes free/.exec(text);
+  if (space) {
+    return t('environments:dataP4k.error.noSpace', {
+      needed: formatFileSize(Number(space[1])),
+      free: formatFileSize(Number(space[2])),
+    });
+  }
+  if (text.startsWith('same_file')) return t('environments:dataP4k.error.sameFile');
+  if (text.startsWith('copy_running')) return t('environments:dataP4k.error.copyRunning');
+  return text;
+}
+
+/**
  * Shows a modal window with progress bar, speed, and ETA
  * for the Data.p4k file copy operation (~100+ GB).
  * Supports cancellation during copying.
@@ -542,26 +563,30 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
 
   let currentCopied = 0;
 
-  // Close handlers
+  // Set while the backend copies. Before that, closing the dialog
+  // must not touch any file.
+  let copying = false;
+  let cancelRequested = false;
+
   const closeModal = async () => {
-    if (unlisten) {
-      unlisten();
-      unlisten = null;
+    if (!copying) {
+      modal.remove();
+      return;
     }
-    // If copying, send cancel
-    const { config: currentConfig } = getState();
-    try {
-      await invoke('abort_copy_data_p4k', {
-        gp: currentConfig.install_path,
-        version: targetVersion
-      });
-    } catch (e) { /* ignore */ }
-    modal.remove();
-    setState({ copyingVersion: null });
-    // Reload to reset state
-    const scVersionsUpdated = await invoke('detect_sc_versions', { gp: currentConfig.install_path });
-    setState({ scVersions: scVersionsUpdated });
-    if (callbacks.renderEnvironments) callbacks.renderEnvironments(document.getElementById('content'));
+    if (cancelRequested) return;
+    cancelRequested = true;
+    modal.querySelector('#btn-modal-close').disabled = true;
+    modal.querySelector('#btn-copy-cancel').disabled = true;
+    // The start handler closes the dialog when the copy has stopped. Repeated,
+    // because the copy may not have begun yet when the first abort arrives.
+    while (copying) {
+      try {
+        await invoke('abort_copy_data_p4k');
+      } catch (e) {
+        logError(e, 'environments:abort_copy_data_p4k');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
   };
 
   modal.querySelector('#btn-modal-close').addEventListener('click', closeModal);
@@ -596,6 +621,13 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
       }
     });
 
+    // Closed while the listener was being registered: nothing has started yet.
+    if (!modal.isConnected) {
+      unlisten();
+      return;
+    }
+    copying = true;
+
     // Set copying state
     setState({ copyingVersion: { version: targetVersion, startTime: Date.now() } });
 
@@ -611,6 +643,7 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
         targetVersion,
         replaceExisting
       });
+      copying = false;
 
       // Success
       showNotification(t('environments:notification.dataP4kCopied'), 'success');
@@ -626,10 +659,11 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
       if (callbacks.renderEnvironments) callbacks.renderEnvironments(document.getElementById('content'));
 
     } catch (e) {
-      if (e.includes('cancelled') || e.includes('aborted')) {
+      copying = false;
+      if (e === 'cancelled') {
         showNotification(t('environments:notification.copyCancelled'), 'info');
       } else {
-        showNotification(`Error: ${e}`, 'error');
+        showNotification(t('environments:notification.copyFailed', { error: p4kErrorText(e) }), 'error');
       }
       if (unlisten) {
         unlisten();
@@ -694,7 +728,7 @@ export async function linkDataP4k(sourceVersion, targetVersion, replaceExisting,
     setState({ scVersions: scVersionsUpdated });
     if (callbacks.renderEnvironments) callbacks.renderEnvironments(document.getElementById('content'));
   } catch (err) {
-    showNotification(t('environments:notification.symlinkFailed', { error: err }), 'error');
+    showNotification(t('environments:notification.symlinkFailed', { error: p4kErrorText(err) }), 'error');
   }
 }
 
@@ -747,7 +781,7 @@ export async function moveDataP4k(sourceVersion, targetVersion, replaceExisting,
     setState({ scVersions: scVersionsUpdated });
     if (callbacks.renderEnvironments) callbacks.renderEnvironments(document.getElementById('content'));
   } catch (err) {
-    showNotification(t('environments:notification.moveFailed', { error: err }), 'error');
+    showNotification(t('environments:notification.moveFailed', { error: p4kErrorText(err) }), 'error');
   }
 }
 
