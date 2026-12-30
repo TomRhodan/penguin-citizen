@@ -984,8 +984,11 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
 }
 .deck-pair[hidden] { display: none; }
 
+/* minmax(0, 1fr): Firefox counts the code input's letter-spacing in its default
+   width, so an auto column would grow wider than the card. */
 .deck-pair__card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-gap: 14px;
   gap: 14px;
   width: min(440px, 100%);
@@ -1003,6 +1006,7 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
 .deck-pair__text { margin: 0; color: var(--steel); }
 .deck-pair__field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-gap: 6px;
   gap: 6px;
   color: var(--steel);
@@ -1013,6 +1017,8 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
   letter-spacing: 0.1em;
 }
 .deck-pair__field input {
+  width: 100%;
+  min-width: 0;
   min-height: var(--touch);
   padding: 0 14px;
   border: 1px solid var(--rule-strong);
