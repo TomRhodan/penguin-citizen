@@ -7,29 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 - **French translation** — The app and the tablet page are now available in French, and "Auto (System)" picks it on a French system. Thanks to @MagnanGG. (#20)
-- **Turn off game telemetry and reset its setup with one button** — Settings → Cockpit has a new button "Turn off and reset…". It turns Tablet & Cockpit off for every launch profile, removes all paired devices and removes the passphrase from Penguin Citizen and the game settings of every channel. Thanks to @MagnanGG. (#14, #15)
+- **Turn off game telemetry and reset its setup with one button** — Settings → Cockpit has a new button "Turn off and reset…". It turns Tablet & Cockpit off for every launch profile, removes all paired devices and removes the passphrase from Penguin Citizen and the game settings of every channel. If a drive with game settings is not mounted, it says so instead of leaving the passphrase there unnoticed. Thanks to @MagnanGG. (#14, #15)
+- **Get the game back after an interrupted repair** — If a repair by version 0.6.1 or older left the game in the backup, the app says so, and Help & diagnostics offers to get it back. A newer game folder in its place is kept next to the installation, and the app says where. (#18)
 
 ### Changed
 - **Restoring a backup or applying a saved profile keeps your current telemetry settings** — An older backup could turn game telemetry back on and bring back an old passphrase. The telemetry values also no longer make a saved profile look modified.
+- **Repair, Reset and Install wait for their turn** — They no longer run at the same time. Reset does not start while the launcher or the game is running, even after an app restart. Repair does not start while the game is running, and stops a launcher that hangs by itself.
 
 ### Fixed
-- **A game left in a repair backup can always be reached** — If the installation folder was missing, the app started the first setup, which hides Help and with it "Get the game back". Now the folder is created again and the app starts normally. (#18)
-- **Getting the game back no longer endangers newer settings** — A newer game folder without game data moved into the backup and was deleted with it. It now goes next to the installation, and the app says where. (#18)
-- **Repair only moves what belongs to the installation** — Other files are not touched at all, so unusual names or permissions no longer stop it. Runners from other launchers in a shared `runners` folder are kept, by Reset as well. The PowerShell marker of the app no longer counts as somebody else's file; thanks to @MagnanGG. (#18, #19, #21)
-- **Warning about other programs in the same Wine environment** — Reset and deleting an old copy name them before they are deleted, and setup suggests another folder. (#19)
-- **Repair, Reset and "Get the game back" wait for their turn** — They no longer start during an installation, or while the game still runs from before an app restart. Repair stops a launcher that hangs by itself.
+- **Reset and repair no longer touch other files in the installation folder** — If the chosen folder held other files, e.g. `~/Games`, Reset Application deleted them too. Now it only deletes what the app, Wine and the graphics drivers created there, and the confirmation shows the folder and names what is kept. Runners from other launchers in a shared `runners` folder are kept as well; so are runners downloaded with versions before 0.5.14, because they carry no marker yet. Repair leaves all these files in place. Setup suggests a subfolder when the chosen folder already holds other files. Thanks to @MagnanGG. (#19, #21)
+- **Warning about other programs in the same Wine environment** — They are part of the Wine environment and are deleted with it. Reset and deleting an old copy now name them first, and setup suggests another folder. (#19)
+- **A repair no longer strands the game in a backup** — Repair moved the whole installation, game included, to a backup and only brought the game back after the reinstall. If the reinstall could not finish or the app was closed, the game stayed there and Help offered to delete it. Now the game goes straight back to its place, so setup can be interrupted and continued. Repair first checks that setup can finish, and it also works for adopted installations. Deleting a backup that still holds the game needs its own confirmation. (#18)
 - **Setup after a repair asks for a runner again** — The old runner stayed selected although it was gone, and the installation failed.
-- **Loading a profile says when files are missing** — It reported success even if `attributes.xml` could not be restored. The profile is then not marked as active, so an update cannot overwrite it with a mix.
-- **Resetting the Cockpit removes the passphrase everywhere** — It missed channel folders without a game, folders on a drive that is not mounted, and an old copy in the app's own settings.
-- **Reset and repair no longer touch other files in the installation folder** — If the chosen folder held other files, e.g. `~/Games`, Reset Application deleted them too. Now it only deletes what the app, Wine and the graphics drivers created there, and the confirmation shows the folder and names what is kept. Repair leaves other files in place instead of moving them into the backup, and deleting an old backup keeps them. Setup suggests a subfolder when the chosen folder already holds other files. (#19)
-- **Confirmation dialogs keep their line breaks** — Messages with several paragraphs were shown as one block.
-- **A repair no longer strands the game in a backup** — Repair moved the whole installation, game included, to a backup and only brought the game back after the reinstall. If the reinstall could not finish or the app was closed, the game stayed there and Help offered to delete it. Now the game goes straight back to its place, so setup can be interrupted and continued. Repair first checks that setup can finish, and it also works for adopted installations. If an earlier repair left the game in a backup, the app says so and offers to get it back; deleting such a backup needs its own confirmation. (#18)
 - **Cancelling the Data.p4k copy dialog no longer deletes game data** — Closing the dialog before the copy started deleted the `Data.p4k` of the target version. Now nothing is touched until you click Start. A copy goes to a temporary file first and replaces the old `Data.p4k` only when it is complete, so a cancelled or failed copy leaves the old file in place. Replacing a file therefore needs room for both. Cancel now really stops a running copy; before, it went on in the background. If the app is killed during a copy, the unfinished `Data.p4k.copying` is removed at the next start. (#16)
 - **Sharing a linked Data.p4k back to its source no longer deletes the only real copy** — If PTU's `Data.p4k` was a symlink to LIVE, sharing it from PTU to LIVE deleted the real file. Symlink, Copy and Move now refuse this and change nothing. (#17)
-- **The pairing form fits its card in Firefox** — The inputs and the button stuck out of the card and ran off narrow screens. Thanks to @MagnanGG. (#12, #13)
 - **Setup accepts an existing installation with less than 100 GB free** — The setup wizard rejected a folder with less than 100 GB of free space even when Star Citizen was already installed there, for example with LUG Helper, and the system check would have blocked the next step as well. Both now show a warning instead. A new installation still needs 100 GB. (#11)
+- **Loading a profile says when files are missing** — It reported success even if `attributes.xml` could not be restored. The profile is then not marked as active, so an update cannot overwrite it with a mix.
+- **The pairing form fits its card in Firefox** — The inputs and the button stuck out of the card and ran off narrow screens. Thanks to @MagnanGG. (#12, #13)
+- **Confirmation dialogs keep their line breaks** — Messages with several paragraphs were shown as one block.
+
+### Security
+- Updated `zbus` and `zvariant` for RUSTSEC-2026-0724, RUSTSEC-2026-0740 and RUSTSEC-2026-0741.
+
+### Build
+- **481 backend tests passing**, `cargo clippy --tests --all-targets -- -D warnings` clean.
 
 ## [0.6.1] - 2026-12-21
 
