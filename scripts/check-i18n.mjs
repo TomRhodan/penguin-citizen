@@ -3,7 +3,7 @@
  * check-i18n.mjs
  *
  * Verifies that every static translation key used in the frontend exists in
- * both locales (de and en), that both locales define the same keys, and that
+ * all locales (de, en and fr), that they define the same keys, and that
  * no German text hides in `defaultValue` fallbacks or uses ae/oe/ue spellings.
  *
  * Static keys: t('ns:key'), t("ns:key"), data-i18n="ns:key",

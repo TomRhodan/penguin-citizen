@@ -340,6 +340,7 @@
   "notification.updateTitle": "Mettre à jour la sauvegarde",
   "notification.revertConfirm": "Abandonner toutes les modifications faites dans le jeu et réécrire la sauvegarde dans ses fichiers ?",
   "notification.revertTitle": "Restaurer la sauvegarde",
+  "notification.profileIncomplete": "Tout n’a pas été écrit dans le jeu. Il manque : {{names}}",
   "notification.profileReverted": "Sauvegarde réécrite dans le jeu",
   "notification.revertFailed": "Échec de la restauration : {{error}}",
   "notification.profileApplied": "Sauvegarde écrite dans le jeu",

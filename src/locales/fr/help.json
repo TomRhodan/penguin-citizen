@@ -67,6 +67,10 @@
   "repair.error.gameRunning": "Fermez d’abord le RSI Launcher et le jeu.",
   "repair.error.containsGame": "La copie contient encore le jeu. Rien n’a été supprimé.",
   "repair.otherFilesKept": "Suppression terminée. D’autres fichiers ont été conservés dans {{path}} : {{names}}",
+  "repair.openReplaced": "Ouvrir le dossier",
+  "repair.replacedKept": "Le dossier d’installation contenait déjà un dossier de jeu plus récent, sans données de jeu. Il n’a pas été supprimé et se trouve maintenant dans {{path}}. Si vous y avez enregistré de nouveaux réglages, vous pouvez les recopier à la main.",
+  "repair.otherPrograms": "Attention : elle contient aussi d’autres programmes, qui seront également supprimés : {{names}}",
+  "repair.error.installRunning": "Une installation ou une réparation est déjà en cours. Attendez qu’elle soit terminée.",
   "repair.deleteConfirm": "Supprimer définitivement la copie de l’ancien environnement Wine ? Cette action est irréversible.",
   "repair.deleteOldCopy": "Supprimer l’ancienne copie"
 }

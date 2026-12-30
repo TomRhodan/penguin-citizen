@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **French translation** — The app and the tablet page are now available in French, and "Auto (System)" picks it on a French system. Thanks to @MagnanGG. (#20)
 - **Turn off game telemetry and reset its setup with one button** — Settings → Cockpit has a new button "Turn off and reset…". It turns Tablet & Cockpit off for every launch profile, removes all paired devices and removes the passphrase from Penguin Citizen and the game settings of every channel. Thanks to @MagnanGG. (#14, #15)
 
 ### Changed
@@ -16,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **A game left in a repair backup can always be reached** — If the installation folder was missing, the app started the first setup, which hides Help and with it "Get the game back". Now the folder is created again and the app starts normally. (#18)
 - **Getting the game back no longer endangers newer settings** — A newer game folder without game data moved into the backup and was deleted with it. It now goes next to the installation, and the app says where. (#18)
-- **Repair only moves what belongs to the installation** — Other files are not touched at all, so unusual names or permissions no longer stop it. Runners from other launchers in a shared `runners` folder are kept, by Reset as well. (#18, #19)
+- **Repair only moves what belongs to the installation** — Other files are not touched at all, so unusual names or permissions no longer stop it. Runners from other launchers in a shared `runners` folder are kept, by Reset as well. The PowerShell marker of the app no longer counts as somebody else's file; thanks to @MagnanGG. (#18, #19, #21)
 - **Warning about other programs in the same Wine environment** — Reset and deleting an old copy name them before they are deleted, and setup suggests another folder. (#19)
 - **Repair, Reset and "Get the game back" wait for their turn** — They no longer start during an installation, or while the game still runs from before an app restart. Repair stops a launcher that hangs by itself.
 - **Setup after a repair asks for a runner again** — The old runner stayed selected although it was gone, and the installation failed.

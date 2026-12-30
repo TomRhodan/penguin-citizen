@@ -38,6 +38,7 @@
   "reset.confirmMsg": "Voulez-vous vraiment continuer ? Toute l’installation, le préfixe Wine et les fichiers du jeu seront supprimés. Cette action est irréversible.",
   "reset.confirmPath": "Dossier : {{path}}",
   "reset.confirmKept": "Les autres fichiers de ce dossier sont conservés : {{names}}",
+  "reset.confirmPrograms": "Attention : cet environnement Wine contient aussi d’autres programmes, qui seront également supprimés : {{names}}",
   "reset.confirmTitle": "Réinitialiser l’application",
   "reset.confirmOk": "Oui, tout supprimer",
   "notification.saved": "Paramètres enregistrés",
