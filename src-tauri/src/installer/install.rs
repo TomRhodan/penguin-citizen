@@ -55,22 +55,7 @@ pub async fn run_installation(app: AppHandle, config: AppConfig) -> Result<(), S
 
     let install_path = expand_tilde(&config.install_path);
     // In quick mode the RSI Launcher download is skipped (phases 4/5)
-    let skip_launcher = config.install_mode == "quick";
-
-    // In quick mode, verify that the RSI Launcher already exists
-    if skip_launcher {
-        let launcher_exe = Path::new(&install_path)
-            .join("drive_c")
-            .join("Program Files")
-            .join("Roberts Space Industries")
-            .join("RSI Launcher")
-            .join("RSI Launcher.exe");
-        if !launcher_exe.exists() {
-            return Err(
-                "Quick Install selected but RSI Launcher not found. Please use Full Installation.".into()
-            );
-        }
-    }
+    let skip_launcher = skips_launcher(&config.install_mode, &install_path);
 
     // Installation runs Wine via the active profile's runner. We don't honor
     // the global fallback here — installation is a deliberate setup step,
@@ -888,6 +873,16 @@ pub async fn run_installation(app: AppHandle, config: AppConfig) -> Result<(), S
     Ok(())
 }
 
+/// Whether the existing RSI Launcher is kept instead of installing it. Quick mode
+/// comes from adopting an installation; its launcher can be gone by now, e.g.
+/// after a repair, and is then installed as usual.
+fn skips_launcher(install_mode: &str, install_path: &str) -> bool {
+    install_mode == "quick" &&
+        Path::new(install_path)
+            .join("drive_c/Program Files/Roberts Space Industries/RSI Launcher/RSI Launcher.exe")
+            .exists()
+}
+
 /// Cancels the running installation.
 /// Sets the global cancellation flag that is checked at multiple points in the
 /// installation process. The installation will terminate cleanly at the next checkpoint.
@@ -1136,5 +1131,17 @@ mod tests {
 
         let err = verify_sha512_base64(&path, "QUJD").unwrap_err();
         assert!(err.contains("Checksum mismatch"), "unexpected error: {}", err);
+    }
+
+    #[test]
+    fn quick_mode_installs_a_missing_launcher() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().to_str().unwrap();
+        assert!(!skips_launcher("quick", path), "a repair has just moved it away");
+        let exe = tmp.path().join("drive_c/Program Files/Roberts Space Industries/RSI Launcher/RSI Launcher.exe");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(exe, "x").unwrap();
+        assert!(skips_launcher("quick", path));
+        assert!(!skips_launcher("full", path));
     }
 }

@@ -100,11 +100,13 @@
           <p>Nutze die Reparatur, wenn der RSI Launcher nicht mehr startet oder die Wine-Umgebung beschädigt ist. Drücke <strong>Installation reparieren</strong>, lies den Dialog und bestätige mit <strong>Reparieren</strong>. Das passiert:</p>
           <ul>
             <li>Die App legt eine frische Wine-Umgebung an und installiert den RSI Launcher neu. Dafür führt sie dich durch die Seiten der <a href="installation.html">Einrichtung</a>, was einige Minuten dauert.</li>
-            <li>Deine Spieldaten (LIVE, PTU …) werden übernommen, nichts wird neu heruntergeladen.</li>
+            <li>Deine Spieldaten (LIVE, PTU …) bleiben im Installationsordner, nichts wird neu heruntergeladen. Du kannst die Einrichtung auch unterbrechen und später fortsetzen.</li>
             <li>Die alte Wine-Umgebung bleibt als Kopie liegen, bis du sie löschst.</li>
           </ul>
+          <p>Vorher läuft die Systemprüfung. Würde ein Punkt die Neuinstallation aufhalten, nennt die App ihn und verändert nichts.</p>
           <p><strong>Spielordner öffnen</strong> zeigt deinen Installationsordner im Dateimanager.</p>
           <p>Solange die Kopie der alten Wine-Umgebung existiert, erscheint in diesem Abschnitt ein Hinweis mit Pfad und Größe. Läuft das Spiel wieder, entfernst du sie mit <strong>Alte Kopie löschen</strong>, um den Platz freizugeben. Das lässt sich nicht rückgängig machen, deshalb wirst du vorher gefragt.</p>
+          <p>Bis Version 0.6.1 konnte eine unterbrochene Reparatur das Spiel in dieser Kopie liegen lassen. Dann weist die App darauf hin, und <strong>Spiel zurückholen</strong> verschiebt es wieder in den Installationsordner.</p>
 
           <h2>Anzeige</h2>
           <p>Dieser Abschnitt ist nur für Probleme mit dem Penguin-Citizen-Fenster selbst gedacht, etwa ein leeres oder flackerndes Fenster. Er ändert nichts, sondern zeigt, wie die App ihr Fenster zeichnet: deinen <strong>Grafikkarten-Hersteller</strong>, ob du in einer <strong>Wayland-Sitzung</strong> bist und ob die <strong>Darstellungs-Korrektur</strong> <strong>Aktiv</strong> oder <strong>Inaktiv</strong> ist, dazu den <strong>Grund</strong>. Die App schaltet die Korrektur selbst ein, wo sie bekanntermaßen nötig ist, etwa bei einer NVIDIA-Karte unter Wayland. Meldest du ein Anzeigeproblem, helfen diese vier Zeilen am meisten.</p>

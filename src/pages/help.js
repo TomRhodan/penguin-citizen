@@ -32,7 +32,7 @@ import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml, escapeAttr } from '../utils.js';
 import { t } from '../i18n.js';
 import { go } from '../utils/nav.js';
-import { setRepairMode } from './installation.js';
+import { resetWizard } from './installation.js';
 import { checkDetailText, fixMessageText } from '../utils/system-check.js';
 
 /** @type {HTMLElement|null} */
@@ -262,6 +262,20 @@ async function deleteShader(version, cacheType, btn) {
 
 // ── Repair ───────────────────────────────────────────────────
 
+/** Translates the coded errors of repair.rs; any other error is shown as it is. */
+function repairErrorText(err) {
+  const text = String(err);
+  const checks = /^system_check: (.+)$/.exec(text);
+  if (checks) {
+    const names = checks[1].split(',').map((id) => t(`installation:check.${id}.name`)).join(', ');
+    return t('help:repair.error.systemCheck', { checks: names });
+  }
+  if (text.startsWith('target_in_use')) return t('help:repair.error.targetInUse');
+  if (text.startsWith('game_running')) return t('help:repair.error.gameRunning');
+  if (text.startsWith('contains_game')) return t('help:repair.error.containsGame');
+  return text;
+}
+
 async function loadRepair() {
   const el = body('repair');
   if (!el) return;
@@ -278,8 +292,9 @@ async function loadRepair() {
   const backupHtml = backup ? `
     <div class="note note-attention help-backup">
       <span class="pin pin-attention"></span>
-      <span>${escapeHtml(t('help:repair.oldCopyBanner', { path: backup.path, size: fmtBytes(backup.size_bytes) }))}</span>
-      <button class="btn btn-secondary btn-sm" id="help-del-backup">${escapeHtml(t('help:repair.deleteOldCopy'))}</button>
+      <span>${escapeHtml(t(backup.has_game_data ? 'help:repair.gameInCopyBanner' : 'help:repair.oldCopyBanner', { path: backup.path, size: fmtBytes(backup.size_bytes) }))}</span>
+      ${backup.has_game_data ? `<button class="btn btn-primary btn-sm" id="help-restore-game">${escapeHtml(t('help:repair.restoreGame'))}</button>` : ''}
+      <button class="btn btn-secondary btn-sm" id="help-del-backup">${escapeHtml(t(backup.has_game_data ? 'help:repair.deleteWithGame' : 'help:repair.deleteOldCopy'))}</button>
     </div>` : '';
 
   el.innerHTML = `
@@ -305,27 +320,41 @@ async function loadRepair() {
     if (!ok) return;
     btn.disabled = true;
     try {
-      const backupPath = await invoke('repair_installation');
-      setRepairMode(backupPath);
+      await invoke('repair_installation');
+      resetWizard();
       go('installation');
     } catch (err) {
       btn.disabled = false;
-      showNotification(t('help:repair.failed', { error: String(err) }), 'error');
+      showNotification(t('help:repair.failed', { error: repairErrorText(err) }), 'error');
+    }
+  });
+  el.querySelector('#help-restore-game')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await invoke('restore_sc_data', { backupPath: backup.path, installPath: config.install_path });
+      showNotification(t('help:repair.gameRestored'), 'success');
+      loadRepair();
+    } catch (err) {
+      btn.disabled = false;
+      showNotification(repairErrorText(err), 'error');
     }
   });
   el.querySelector('#help-del-backup')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
-    const ok = await confirm(t('help:repair.deleteConfirm'), {
-      title: t('help:repair.deleteOldCopy'), kind: 'danger', okLabel: t('common:action.delete'),
+    const ok = await confirm(t(backup.has_game_data ? 'help:repair.deleteWithGameConfirm' : 'help:repair.deleteConfirm'), {
+      title: t(backup.has_game_data ? 'help:repair.deleteWithGame' : 'help:repair.deleteOldCopy'), kind: 'danger', okLabel: t('common:action.delete'),
     });
     if (!ok) return;
     btn.disabled = true;
     try {
-      await invoke('delete_repair_backup', { backupPath: backup.path, installPath: config.install_path });
+      await invoke('delete_repair_backup', {
+        backupPath: backup.path, installPath: config.install_path, includeGame: !!backup.has_game_data,
+      });
       loadRepair();
     } catch (err) {
       btn.disabled = false;
-      showNotification(String(err), 'error');
+      showNotification(repairErrorText(err), 'error');
     }
   });
 }

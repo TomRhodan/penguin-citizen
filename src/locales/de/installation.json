@@ -107,6 +107,8 @@
   "phase.download": "RSI Launcher herunterladen",
   "phase.install": "RSI Launcher installieren",
   "phase.launch": "RSI Launcher starten",
+  "backupNote.text": "Eine frühere Reparatur hat dein Spiel in {{path}} liegen lassen. Hol es zurück, bevor du neu installierst, sonst lädst du es noch einmal herunter.",
+  "backupNote.action": "Zur Reparatur",
   "phase.repairPrepare": "Wine-Prozesse beenden",
   "phase.repairRename": "Aktuelle Installation sichern",
   "phase.repairReinstall": "Neuinstallation (frisch)",

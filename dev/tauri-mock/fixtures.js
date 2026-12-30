@@ -231,8 +231,9 @@ export const fixtures = {
   fix_joystick_rules: (_a, s) => (s === 'problems'
     ? { success: false, message: 'Authentication cancelled', message_key: 'cancelled' }
     : { success: true, message: 'Joystick udev rules installed.', message_key: 'joystickOk' }),
-  check_repair_backup: (_a, s) => (s === 'problems' ? { path: '/home/pilot/Games/star-citizen_repair_backup_20261219', size_bytes: 3_400_000_000 } : null),
+  check_repair_backup: (_a, s) => (s === 'problems' ? { path: '/home/pilot/Games/star-citizen_repair_backup_20261219', size_bytes: 151_600_000_000, has_game_data: true } : null),
   delete_repair_backup: null,
+  restore_sc_data: null,
 
   validate_install_path: { valid: true, writable: true, free_space_gb: 412, space_sufficient: true, message: 'Pfad ist gültig. 412 GB frei.' },
   // ── Wine & DXVK page ──

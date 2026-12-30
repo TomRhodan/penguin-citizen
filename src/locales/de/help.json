@@ -57,6 +57,15 @@
   "shader.deleteFailed": "Shader-Cache konnte nicht gelöscht werden: {{error}}",
   "repair.oldCopyBanner": "Eine Kopie der alten Wine-Umgebung liegt unter {{path}} ({{size}}). Wenn alles funktioniert, kannst du sie löschen.",
   "repair.confirmMessage": "Dies legt eine frische Wine-Umgebung an und installiert den RSI Launcher neu. Deine Star-Citizen-Spieldaten (LIVE, PTU usw.) werden übernommen. Die alte Wine-Umgebung bleibt als Kopie liegen, bis du sie löschst.\n\nDer Vorgang dauert einige Minuten.",
+  "repair.gameInCopyBanner": "Dein Spiel liegt noch in der Kopie der alten Wine-Umgebung unter {{path}} ({{size}}). Hol es zurück, bevor du die Kopie löschst.",
+  "repair.restoreGame": "Spiel zurückholen",
+  "repair.gameRestored": "Das Spiel ist wieder in deinem Installationsordner.",
+  "repair.deleteWithGame": "Kopie samt Spiel löschen",
+  "repair.deleteWithGameConfirm": "In dieser Kopie liegen noch deine Spieldaten und Spieleinstellungen. Kopie und Spiel endgültig löschen? Du müsstest das Spiel danach neu herunterladen.",
+  "repair.error.systemCheck": "Diese Prüfungen würden die Neuinstallation aufhalten: {{checks}}. Behebe sie zuerst unter Systemprüfung. Es wurde nichts verändert.",
+  "repair.error.targetInUse": "Im Installationsordner liegt bereits ein Spiel. Es wurde nichts verändert.",
+  "repair.error.gameRunning": "Beende zuerst den RSI Launcher und das Spiel.",
+  "repair.error.containsGame": "In der Kopie liegt noch das Spiel. Es wurde nichts gelöscht.",
   "repair.deleteConfirm": "Die Kopie der alten Wine-Umgebung endgültig löschen? Das lässt sich nicht rückgängig machen.",
   "repair.deleteOldCopy": "Alte Kopie löschen"
 }

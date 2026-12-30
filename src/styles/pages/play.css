@@ -641,5 +641,6 @@
 
 .help-backup { align-items: center; }
 .help-backup > span:nth-child(2) { flex: 1; }
+#install-backup-note { margin-bottom: 20px; }
 
 .opt-main .spec-row { grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) auto; }

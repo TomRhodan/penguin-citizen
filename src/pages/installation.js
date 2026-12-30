@@ -35,6 +35,7 @@ import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { confirm } from '../utils/dialogs.js';
 import { router } from '../router.js';
+import { logError } from '../utils/error-handler.js';
 import { escapeHtml } from '../utils.js';
 import { t } from '../i18n.js';
 import { checkDetailText, fixMessageText } from '../utils/system-check.js';
@@ -55,18 +56,23 @@ function getCheckItems() {
   ];
 }
 
-// --- Repair mode ---
-
-/** @type {string|null} When set, holds the backup path from repair_installation. Null = normal mode. */
-let repairBackupPath = null;
-
 /**
- * Sets repair mode. Pass the backup path to activate, or null to deactivate.
- * Called from the dashboard after repair_installation renames the prefix.
- * @param {string|null} backupPath
+ * Starts the wizard from the beginning. Called after repair_installation: an
+ * installation finished earlier in this session would otherwise count as done.
  */
-export function setRepairMode(backupPath) {
-  repairBackupPath = backupPath;
+export function resetWizard() {
+  currentStep = 1;
+  hasRun = false;
+  systemCheckPassed = false;
+  lastCheckResult = null;
+  configState.pathValidation = null;
+  installPhase = null;
+  installLog = [];
+  pendingLogLines = [];
+  installError = null;
+  currentPhaseId = null;
+  currentPercent = 0;
+  completedPhases.clear();
 }
 
 // --- Wizard state ---
@@ -229,6 +235,7 @@ export async function renderInstallation(container) {
   }
 
   renderCurrentStep(container);
+  showGameInBackupNote(container);
 
   // If no install path is set, load the default from the backend
   if (!configState.installPath) {
@@ -236,6 +243,33 @@ export async function renderInstallation(container) {
       configState.installPath = path;
     }).catch(e => console.error('Failed to load default install path:', e));
   }
+}
+
+/**
+ * Points to Help when a repair by version 0.6.1 or older left the game in its
+ * backup: setting up again without it would download the whole game.
+ *
+ * @param {HTMLElement} container - The container element
+ */
+async function showGameInBackupNote(container) {
+  if (!configState.installPath) return;
+  let backup = null;
+  try {
+    backup = await invoke('check_repair_backup', { installPath: configState.installPath });
+  } catch (e) {
+    logError(e, 'installation:check_repair_backup');
+  }
+  const wizard = container.querySelector('.wizard');
+  if (!backup?.has_game_data || !wizard || container.querySelector('#install-backup-note')) return;
+  const note = document.createElement('div');
+  note.id = 'install-backup-note';
+  note.className = 'note note-attention help-backup';
+  note.innerHTML = `
+    <span class="pin pin-attention"></span>
+    <span>${escapeHtml(t('installation:backupNote.text', { path: backup.path }))}</span>
+    <button class="btn btn-secondary btn-sm">${escapeHtml(t('installation:backupNote.action'))}</button>`;
+  note.querySelector('button').addEventListener('click', () => router.navigate('help', { section: 'repair' }));
+  wizard.before(note);
 }
 
 /**
@@ -1667,19 +1701,6 @@ async function onInstallComplete() {
   if (currentPhaseId) completedPhases.add(currentPhaseId);
   getInstallPhases().forEach(p => completedPhases.add(p.id));
   currentPhaseId = null;
-
-  // If in repair mode, restore Star Citizen game data from the backup
-  if (repairBackupPath) {
-    try {
-      await invoke('restore_sc_data', {
-        backupPath: repairBackupPath,
-        installPath: configState.installPath,
-      });
-    } catch (e) {
-      console.warn('Failed to restore SC data:', e);
-    }
-    repairBackupPath = null;
-  }
 
   router.updateSidebar(true);
   router.navigate('launch');

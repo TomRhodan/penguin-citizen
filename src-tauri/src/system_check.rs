@@ -35,7 +35,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use crate::util::{expand_tilde, has_existing_install};
+use crate::util::{expand_tilde, has_existing_install, has_game_data};
 
 /// Status result for individual system checks.
 ///
@@ -704,7 +704,9 @@ fn evaluate_disk_space(free_gb: u64, required_gb: u64, existing_install: bool) -
 /// A new installation requires at least 100 GB of free space.
 /// If the specified path does not exist yet, the next existing
 /// parent directory is used to determine the free space.
-fn check_disk_space(install_path: &str) -> CheckResult {
+///
+/// `installed` tells whether the path already holds an installation.
+fn check_disk_space(install_path: &str, installed: fn(&str) -> bool) -> CheckResult {
     let required_gb: u64 = 100;
 
     let path = if install_path.is_empty() {
@@ -718,7 +720,7 @@ fn check_disk_space(install_path: &str) -> CheckResult {
 
     let free_gb = get_free_space_gb(&check_path);
 
-    let status = evaluate_disk_space(free_gb, required_gb, has_existing_install(&path));
+    let status = evaluate_disk_space(free_gb, required_gb, installed(&path));
 
     let (key, note) = if status == CheckStatus::Warn {
         ("diskspaceExisting", "recommended for updates")
@@ -1251,15 +1253,7 @@ fn strip_ansi(s: &str) -> String {
 pub async fn run_system_check(install_path: String) -> Result<SystemCheckResult, String> {
     tokio::task
         ::spawn_blocking(move || {
-            let checks = vec![
-                check_memory(),
-                check_avx(),
-                check_mapcount(),
-                check_filelimit(),
-                check_vulkan(),
-                check_joystick_rules(),
-                check_disk_space(&install_path)
-            ];
+            let checks = all_checks(&install_path, has_existing_install);
 
             // Calculate overall status: all_passed if no Fail, has_warnings if at least one Warn
             let all_passed = checks.iter().all(|c| c.status != CheckStatus::Fail);
@@ -1272,6 +1266,28 @@ pub async fn run_system_check(install_path: String) -> Result<SystemCheckResult,
             }
         }).await
         .map_err(|e| format!("Task failed: {}", e))
+}
+
+fn all_checks(install_path: &str, installed: fn(&str) -> bool) -> Vec<CheckResult> {
+    vec![
+        check_memory(),
+        check_avx(),
+        check_mapcount(),
+        check_filelimit(),
+        check_vulkan(),
+        check_joystick_rules(),
+        check_disk_space(install_path, installed)
+    ]
+}
+
+/// IDs of the checks that would stop the setup wizard after a repair has moved
+/// the prefix away. The launcher is gone by then, only the game still counts.
+pub(crate) fn failed_checks_for_repair(install_path: &str) -> Vec<String> {
+    all_checks(install_path, has_game_data)
+        .into_iter()
+        .filter(|c| c.status == CheckStatus::Fail)
+        .map(|c| c.id)
+        .collect()
 }
 
 /// Runs a root shell command through pkexec and turns the outcome into a

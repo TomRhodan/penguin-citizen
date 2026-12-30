@@ -562,7 +562,13 @@ pub(crate) fn has_existing_install(install_path: &str) -> bool {
     if rsi.join("RSI Launcher/RSI Launcher.exe").is_file() {
         return true;
     }
-    std::fs::read_dir(rsi.join("StarCitizen")).is_ok_and(|channels| {
+    has_game_data(install_path)
+}
+
+/// Whether a channel in `install_path` has a non-empty `Data.p4k`.
+pub(crate) fn has_game_data(install_path: &str) -> bool {
+    let game = Path::new(install_path).join("drive_c/Program Files/Roberts Space Industries/StarCitizen");
+    std::fs::read_dir(game).is_ok_and(|channels| {
         channels
             .flatten()
             .any(|c| std::fs::metadata(c.path().join("Data.p4k")).is_ok_and(|m| m.is_file() && m.len() > 0))
