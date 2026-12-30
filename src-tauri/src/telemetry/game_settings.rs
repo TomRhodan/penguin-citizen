@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use super::user_cfg::{disable_telemetry_line, list_channels, upsert_telemetry_lines, write_user_cfg};
+use super::user_cfg::{clear_telemetry_lines, disable_telemetry_line, list_channels, upsert_telemetry_lines, write_user_cfg};
 use crate::sc_config::versions::{merge_attributes_file, MergeOutcome};
 use crate::sc_config::{parse_attributes_str, sc_base_dir};
 
@@ -19,7 +19,10 @@ const ATTR_ACTIONS: &str = "GameTelemetryTriggerActions";
 /// passphrase must not leak into logs.
 pub enum GameTelemetry<'a> {
     On { passphrase: &'a str, actions: bool },
+    /// Off, but the passphrase and actions values stay in the files.
     Off,
+    /// Off, with the passphrase and actions values removed.
+    Cleared,
 }
 
 /// Result of writing one channel. Not `Debug` for the same reason.
@@ -53,6 +56,13 @@ pub fn apply_to_channel(install_path: &str, channel: &str, t: &GameTelemetry) ->
         GameTelemetry::Off => (
             write_user_cfg(install_path, channel, false, disable_telemetry_line),
             attributes_path(install_path, channel).and_then(|p| merge_attributes_file(&p, &[(ATTR_ENABLED, "0")])),
+        ),
+        // An empty passphrase counts as none (see `channel_passphrases`).
+        GameTelemetry::Cleared => (
+            write_user_cfg(install_path, channel, false, clear_telemetry_lines),
+            attributes_path(install_path, channel).and_then(|p| {
+                merge_attributes_file(&p, &[(ATTR_ENABLED, "0"), (ATTR_PASSPHRASE, ""), (ATTR_ACTIONS, "0")])
+            }),
         ),
     };
     ChannelWrite { channel: channel.to_string(), user_cfg, attributes }
@@ -181,6 +191,26 @@ mod tests {
         let c = fs::read_to_string(sc.join("LIVE/USER.cfg")).unwrap();
         assert!(c.contains("server.game.telemetry.enabled = 0"));
         assert!(c.contains("server.game.telemetry.passphrase = keep"));
+    }
+
+    #[test]
+    fn cleared_removes_passphrase_and_actions_everywhere() {
+        let (tmp, sc) = install();
+        let live = put_attrs(&sc, "LIVE", ATTRS);
+        fs::write(sc.join("LIVE/USER.cfg"), "r_VSync = 0\n").unwrap();
+        let ip = tmp.path().to_str().unwrap();
+        apply_to_all_channels(ip, &GameTelemetry::On { passphrase: "secret", actions: true });
+        for w in apply_to_all_channels(ip, &GameTelemetry::Cleared) {
+            assert!(w.user_cfg.is_ok() && w.attributes.is_ok());
+        }
+        assert_eq!(attr(&live, "GameTelemetryEnabled").as_deref(), Some("0"));
+        assert_eq!(attr(&live, "GameTelemetryPassphrase").as_deref(), Some(""));
+        assert_eq!(attr(&live, "GameTelemetryTriggerActions").as_deref(), Some("0"));
+        assert_eq!(attr(&live, "GameTelemetryDebugInfo").as_deref(), Some("1"));
+        let c = fs::read_to_string(sc.join("LIVE/USER.cfg")).unwrap();
+        assert_eq!(c, "r_VSync = 0\nserver.game.telemetry.enabled = 0\n");
+        // The setup wizard finds nothing to adopt afterwards.
+        assert_eq!(adopt_passphrase(&channel_passphrases(ip)), None);
     }
 
     #[test]

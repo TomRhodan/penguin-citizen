@@ -18,8 +18,8 @@
 
 /**
  * Settings tab "Cockpit": game telemetry status, the active profile's switch
- * (read-only here, it is changed on the Starten page), the setup and Cockpit
- * window buttons, and the "Tablet & Cockpit" card (server, pairing, devices).
+ * (read-only here, it is changed on the Starten page), the setup, Cockpit
+ * window and reset buttons, and the "Tablet & Cockpit" card (server, pairing, devices).
  *
  * State comes from `cockpit_get_state`, kept live by the `cockpit-state` and
  * `telemetry-status` events.
@@ -29,7 +29,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { showNotification } from '../../utils/dialogs.js';
+import { confirm, showNotification } from '../../utils/dialogs.js';
 import { logError } from '../../utils/error-handler.js';
 import { t } from '../../i18n.js';
 import { deckErrorText } from './deck-util.js';
@@ -60,6 +60,7 @@ function skeletonHtml() {
         <div class="setting-row cockpit-settings__buttons">
           <button class="btn btn-secondary" id="cockpit-setup">${t('cockpit:button.setup')}</button>
           <button class="btn btn-ghost" id="cockpit-window">${t('cockpit:button.window')}</button>
+          <button class="btn btn-danger" id="cockpit-reset" hidden>${t('cockpit:button.reset')}</button>
         </div>
       </div>
     </div>
@@ -84,6 +85,7 @@ export function renderCockpitTab(container, _params = {}) {
     telemetry: $('cockpit-telemetry'),
     setup: $('cockpit-setup'),
     window: $('cockpit-window'),
+    reset: $('cockpit-reset'),
   };
 
   let alive = true;
@@ -108,6 +110,7 @@ export function renderCockpitTab(container, _params = {}) {
       : t('cockpit:profile.notSetUp');
     el.link.hidden = !usable;
     el.pending.hidden = !(usable && s.pending_restart);
+    el.reset.hidden = !s.setup_done || s.demo;
     setTelemetry(s.telemetry);
   }
 
@@ -133,6 +136,29 @@ export function renderCockpitTab(container, _params = {}) {
     } catch (e) {
       showNotification(t('cockpit:windowFailed', { error: deckErrorText(e) }), 'error');
     }
+  });
+
+  el.reset.addEventListener('click', async () => {
+    const ok = await confirm(t('cockpit:reset.confirm'), {
+      title: t('cockpit:reset.title'),
+      kind: 'danger',
+      okLabel: t('cockpit:reset.ok'),
+    });
+    if (!ok || !alive) return;
+    el.reset.disabled = true;
+    try {
+      applyState(await invoke('cockpit_reset'));
+      showNotification(t('cockpit:reset.done'), 'success');
+    } catch (e) {
+      logError(e, 'settings:cockpit_reset');
+      showNotification(deckErrorText(e), 'error');
+    } finally {
+      el.reset.disabled = false;
+    }
+    if (!alive) return;
+    // The card reads its state on render: this updates the actions switch and the devices.
+    cleanupCard();
+    cleanupCard = renderDeckCard(mount);
   });
 
   // The listeners are registered BEFORE the state is read; an event seen first wins.
@@ -166,7 +192,7 @@ export function renderCockpitTab(container, _params = {}) {
   })();
 
   const mount = $('deck-card-mount');
-  const cleanupCard = renderDeckCard(mount);
+  let cleanupCard = renderDeckCard(mount);
 
   return function cleanupCockpitTab() {
     alive = false;

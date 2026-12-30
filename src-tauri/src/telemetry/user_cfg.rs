@@ -145,6 +145,18 @@ pub fn disable_telemetry_line(content: &str) -> String {
     result
 }
 
+/// Like [`disable_telemetry_line`], and also removes the passphrase and actions lines.
+pub fn clear_telemetry_lines(content: &str) -> String {
+    let kept: String = content
+        .split_inclusive('\n')
+        .filter(|line| {
+            let key = line.split('=').next().unwrap_or("").trim().to_ascii_lowercase();
+            !(line.contains('=') && (key == KEY_PASSPHRASE || key == KEY_ACTIONS))
+        })
+        .collect();
+    disable_telemetry_line(&kept)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -195,6 +207,14 @@ mod tests {
         assert!(out.contains("a = 1\r\n"));
         assert_eq!(disable_telemetry_line(&out), out);
         assert_eq!(disable_telemetry_line("").trim(), "server.game.telemetry.enabled = 0");
+    }
+
+    #[test]
+    fn clear_removes_passphrase_and_actions_only() {
+        let inp = "a = 1\r\nSERVER.GAME.TELEMETRY.PASSPHRASE=secret\r\nserver.game.telemetry.enabled = 1\r\nserver.game.telemetry.trigger.actions.enabled = 1\r\nb = 2\r\n";
+        let out = clear_telemetry_lines(inp);
+        assert_eq!(out, "a = 1\r\nserver.game.telemetry.enabled = 0\r\nb = 2\r\n");
+        assert_eq!(clear_telemetry_lines(&out), out);
     }
 
     const ACTIONS_ON: &str = "server.game.telemetry.trigger.actions.enabled = 1";

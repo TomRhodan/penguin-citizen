@@ -387,6 +387,17 @@ async fn revoked_device_socket_closes_within_1s() {
     );
 }
 
+#[tokio::test]
+async fn revoke_all_closes_live_sockets_and_forgets_devices() {
+    let rig = Rig::new().await;
+    let mut ws = rig.authed().await;
+    assert_eq!(rig.hub.revoke_all_devices(), Ok(()));
+    assert_eq!(recv_type(&mut ws, "revoked").await, json!({"type": "revoked"}));
+    assert_closes(&mut ws, Duration::from_secs(1)).await;
+    assert!(rig.store.get().devices.is_empty());
+    assert_eq!(rig.hub.revoke_all_devices(), Ok(()), "no devices left is fine");
+}
+
 /// Queues presses behind a held gateway turn, ends the session with `end`, then
 /// releases the gateway: nothing may reach the game.
 async fn queued_presses_after(end: impl AsyncFnOnce(&Rig, Ws)) {

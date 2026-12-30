@@ -194,6 +194,11 @@ export const fixtures = {
     telemetry: s === 'running' ? 'connected' : 'waiting', deck,
   }),
   cockpit_set_profile_enabled: null,
+  cockpit_reset: (_a, s) => (s === 'running' ? new Error('game_running') : {
+    setup_done: false, demo: false, profile_id: 'p-default', profile_name: 'Default Wayland',
+    enabled: false, actions_enabled: false, game_running: false, pending_restart: false,
+    telemetry: 'off', deck: { ...deck, devices: [] },
+  }),
   deck_get_state: deck,
   deck_firewall_status: { active: false, tool: 'ufw', port_open: true },
   load_active_profiles: { LIVE: 'Default', PTU: 'Default' },
