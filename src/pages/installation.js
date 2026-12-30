@@ -37,6 +37,7 @@ import { confirm } from '../utils/dialogs.js';
 import { router } from '../router.js';
 import { logError } from '../utils/error-handler.js';
 import { escapeHtml } from '../utils.js';
+import { appendSubfolderHint } from '../utils/install-path.js';
 import { t } from '../i18n.js';
 import { checkDetailText, fixMessageText } from '../utils/system-check.js';
 
@@ -1007,6 +1008,10 @@ async function validatePath(path) {
       msgEl.textContent = lowSpace
         ? t('installation:validation.lowSpaceExisting', { free: result.free_space_gb })
         : result.message;
+      appendSubfolderHint(msgEl, result, (suggested) => {
+        document.getElementById('install-path-input').value = suggested;
+        validatePath(suggested);
+      });
     } else {
       msgEl.className = 'path-validation-msg validation-fail';
       msgEl.textContent = result.message;

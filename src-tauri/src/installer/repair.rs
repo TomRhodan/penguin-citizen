@@ -1,3 +1,4 @@
+use crate::install_dir;
 use crate::runners::resolve_wine_bin;
 use crate::util::expand_tilde;
 use serde::{ Deserialize, Serialize };
@@ -96,15 +97,31 @@ pub async fn repair_installation(app: AppHandle) -> Result<String, String> {
     Ok(backup_path.to_string_lossy().to_string())
 }
 
-/// Renames the prefix `install` to `backup` and moves the game back at once, so
-/// it never depends on the reinstall. If that fails, everything is put back.
+/// Renames the prefix `install` to `backup` and moves the game and all files that
+/// do not belong to the installation back at once, so they never depend on the
+/// reinstall. If that fails, everything is put back.
 fn set_prefix_aside(install: &Path, backup: &Path) -> Result<(), String> {
     std::fs::rename(install, backup).map_err(|e| format!("Failed to rename prefix to backup: {}", e))?;
-    if !holds_game(backup) {
-        return Ok(());
+
+    let mut stay = install_dir::foreign_entries(backup);
+    if holds_game(backup) {
+        stay.push(GAME_DIR.to_string());
     }
-    restore_game(backup, install).map_err(|e| {
-        // Only the empty folders created for the game can be here.
+    let mut moved: Vec<String> = Vec::new();
+    let result = stay.into_iter().try_for_each(|entry| {
+        let target = install.join(&entry);
+        target.parent().map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::rename(backup.join(&entry), &target))
+            .map_err(|e| format!("Failed to keep {} in place: {}", target.display(), e))?;
+        moved.push(entry);
+        Ok(())
+    });
+
+    result.map_err(|e: String| {
+        for entry in moved.iter().rev() {
+            let _ = std::fs::rename(install.join(entry), backup.join(entry));
+        }
+        // Only the empty folders created for the game are left.
         for dir in Path::new(GAME_DIR).ancestors().skip(1) {
             let _ = std::fs::remove_dir(install.join(dir));
         }
@@ -174,7 +191,8 @@ fn find_backup(install: &Path) -> Option<RepairBackupInfo> {
     let prefix = format!("{}_repair_backup_", install.file_name()?.to_string_lossy());
     let (has_game_data, created, path) = std::fs::read_dir(install.parent()?).ok()?
         .flatten()
-        .filter(|entry| entry.path().is_dir())
+        // Without anything of ours, only other files are left: not a backup anymore.
+        .filter(|entry| entry.path().is_dir() && install_dir::has_own_entries(&entry.path()))
         .filter_map(|entry| {
             let created = entry.file_name().to_string_lossy().strip_prefix(&prefix)?.to_string();
             Some((holds_game(&entry.path()), created, entry.path()))
@@ -188,19 +206,23 @@ fn find_backup(install: &Path) -> Option<RepairBackupInfo> {
     })
 }
 
-/// Deletes a repair backup directory after validation. One that still holds the
-/// game is only deleted with `include_game` (`contains_game` otherwise).
+/// Deletes the old installation in a repair backup after validation. One that
+/// still holds the game is only deleted with `include_game` (`contains_game`
+/// otherwise). Other files, moved there by versions up to 0.6.1, are kept;
+/// returns their names.
 #[tauri::command]
-pub async fn delete_repair_backup(backup_path: String, install_path: String, include_game: bool) -> Result<(), String> {
+pub async fn delete_repair_backup(backup_path: String, install_path: String, include_game: bool) -> Result<Vec<String>, String> {
     let install = PathBuf::from(expand_tilde(&install_path));
     let backup = PathBuf::from(&backup_path);
     check_deletable(&backup, &install, include_game)?;
 
     log::info!("Deleting repair backup: {} (game included: {})", backup.display(), holds_game(&backup));
-    tokio::fs::remove_dir_all(&backup).await
-        .map_err(|e| format!("Failed to delete backup: {}", e))?;
-
-    Ok(())
+    tokio::task::spawn_blocking(move || {
+        install_dir::remove_installation(&backup)?;
+        Ok(install_dir::foreign_entries_to_mention(&backup))
+    }).await
+        .map_err(|e| format!("Task failed: {}", e))?
+        .map_err(|e: std::io::Error| format!("Failed to delete backup: {}", e))
 }
 
 fn check_deletable(backup: &Path, install: &Path, include_game: bool) -> Result<(), String> {
@@ -382,5 +404,31 @@ mod tests {
         restore_game(&s.backup, &s.install).unwrap();
         check_deletable(&s.backup, &s.install, false).unwrap();
         assert!(check_deletable(&s.install, &s.install, true).is_err(), "not a backup");
+    }
+
+    #[test]
+    fn repair_leaves_other_files_where_they_are() {
+        let s = installed();
+        write(s.install.join("diary.txt"), b"mine");
+        write(s.install.join("photos/1.jpg"), b"mine");
+        set_prefix_aside(&s.install, &s.backup).unwrap();
+        for file in ["diary.txt", "photos/1.jpg"] {
+            assert_eq!(read(s.install.join(file)), b"mine");
+            assert!(!s.backup.join(file).exists());
+        }
+        assert_eq!(read(s.install.join(GAME_DIR).join(P4K)), b"game");
+        assert_eq!(read(s.backup.join(LAUNCHER)), b"old launcher");
+    }
+
+    #[test]
+    fn deleting_an_old_backup_keeps_other_files() {
+        let s = stranded(); // 0.6.1 moved everything into the backup
+        write(s.backup.join("diary.txt"), b"mine");
+        let path = |p: &Path| p.to_string_lossy().into_owned();
+        let kept = tauri::async_runtime::block_on(delete_repair_backup(path(&s.backup), path(&s.install), true)).unwrap();
+        assert_eq!(kept, ["diary.txt"]);
+        assert_eq!(read(s.backup.join("diary.txt")), b"mine");
+        assert!(!s.backup.join(LAUNCHER).exists());
+        assert!(find_backup(&s.install).is_none(), "nothing of the old Wine environment is left");
     }
 }

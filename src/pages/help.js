@@ -30,6 +30,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml, escapeAttr } from '../utils.js';
+import { nameList } from '../utils/install-path.js';
 import { t } from '../i18n.js';
 import { go } from '../utils/nav.js';
 import { resetWizard } from './installation.js';
@@ -348,9 +349,12 @@ async function loadRepair() {
     if (!ok) return;
     btn.disabled = true;
     try {
-      await invoke('delete_repair_backup', {
+      const kept = await invoke('delete_repair_backup', {
         backupPath: backup.path, installPath: config.install_path, includeGame: !!backup.has_game_data,
       });
+      if (kept?.length) {
+        showNotification(t('help:repair.otherFilesKept', { path: backup.path, names: nameList(kept) }), 'info');
+      }
       loadRepair();
     } catch (err) {
       btn.disabled = false;

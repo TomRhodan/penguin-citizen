@@ -680,6 +680,10 @@ pub struct PathValidation {
     pub space_sufficient: bool,
     /// Human-readable message for the UI display
     pub message: String,
+    /// Files and folders at the path that do not belong to an installation
+    pub foreign_entries: Vec<String>,
+    /// Subfolder to use instead when the path holds only such files
+    pub suggested_path: Option<String>,
 }
 
 /// Information about a detected runner in the local installation directory.
@@ -890,7 +894,15 @@ fn evaluate_install_path(
     } else {
         (true, format!("{} GB free at {}", free_space_gb, location))
     };
-    PathValidation { valid, writable, free_space_gb, space_sufficient, message }
+    PathValidation {
+        valid,
+        writable,
+        free_space_gb,
+        space_sufficient,
+        message,
+        foreign_entries: Vec::new(),
+        suggested_path: None,
+    }
 }
 
 /// Validates an installation path for write permissions and sufficient disk space.
@@ -910,13 +922,19 @@ pub async fn validate_install_path(path: String) -> Result<PathValidation, AppEr
                     free_space_gb: 0,
                     space_sufficient: false,
                     message: "Path cannot be empty".into(),
+                    foreign_entries: Vec::new(),
+                    suggested_path: None,
                 };
             }
 
             let existing_parent = find_existing_parent(&expanded);
             let writable = is_writable(&existing_parent);
             let free_space_gb = get_free_space_gb(&existing_parent);
-            evaluate_install_path(&existing_parent, writable, free_space_gb, has_existing_install(&expanded))
+            PathValidation {
+                foreign_entries: crate::install_dir::foreign_entries_to_mention(Path::new(&expanded)),
+                suggested_path: crate::install_dir::suggested_subfolder(&path),
+                ..evaluate_install_path(&existing_parent, writable, free_space_gb, has_existing_install(&expanded))
+            }
         }).await
         .map_err(|e| AppError::Task(e.to_string()))
 }
@@ -1232,8 +1250,8 @@ pub async fn load_config() -> Result<Option<AppConfig>, AppError> {
 
 /// Resets the entire application to its initial state.
 ///
-/// Deletes the installation directory (including runners, Wine prefix, game data),
-/// the configuration file, and the cache. However, the GitHub token is preserved
+/// Deletes the installation (runners, Wine prefix, game data) but no other files
+/// in the installation directory, the configuration file, and the cache. However, the GitHub token is preserved
 /// since it must be manually entered and should not be lost.
 #[tauri::command]
 pub async fn reset_app() -> Result<(), AppError> {
@@ -1252,12 +1270,11 @@ pub async fn reset_app() -> Result<(), AppError> {
         .unwrap_or_default();
     let github_token = existing.as_ref().and_then(|c| c.github_token.clone());
 
-    // Completely delete the installation directory (runners, prefix, game data)
+    // Delete the installation (runners, prefix, game data)
     if !install_path.is_empty() {
-        let p = Path::new(&install_path);
-        if p.exists() {
-            fs::remove_dir_all(p)?;
-        }
+        tokio::task::spawn_blocking(move || crate::install_dir::remove_installation(Path::new(&install_path)))
+            .await
+            .map_err(|e| AppError::Task(e.to_string()))??;
     }
 
     // Remove configuration file

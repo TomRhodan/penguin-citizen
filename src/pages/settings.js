@@ -32,6 +32,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml } from '../utils.js';
+import { logError } from '../utils/error-handler.js';
+import { nameList } from '../utils/install-path.js';
 import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateStaticHtml } from '../i18n.js';
 import { renderCockpitTab } from './settings/cockpit-tab.js';
 
@@ -407,8 +409,19 @@ function attachSettingsEventListeners() {
 
   // Reset button: Shows confirmation dialog, then deletes everything and reloads the page
   document.getElementById('btn-reset-app')?.addEventListener('click', async () => {
+    const path = config?.install_path;
+    let message = t('settings:reset.confirmMsg');
+    if (path) {
+      message += `\n\n${t('settings:reset.confirmPath', { path })}`;
+      try {
+        const { foreign_entries: kept } = await invoke('validate_install_path', { path });
+        if (kept?.length) message += `\n\n${t('settings:reset.confirmKept', { names: nameList(kept) })}`;
+      } catch (e) {
+        logError(e, 'settings:validate_install_path');
+      }
+    }
     const confirmed = await confirm(
-      t('settings:reset.confirmMsg'),
+      message,
       { title: t('settings:reset.confirmTitle'), kind: 'danger', okLabel: t('settings:reset.confirmOk') }
     );
 

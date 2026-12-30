@@ -66,6 +66,7 @@
   "repair.error.targetInUse": "Im Installationsordner liegt bereits ein Spiel. Es wurde nichts verändert.",
   "repair.error.gameRunning": "Beende zuerst den RSI Launcher und das Spiel.",
   "repair.error.containsGame": "In der Kopie liegt noch das Spiel. Es wurde nichts gelöscht.",
+  "repair.otherFilesKept": "Gelöscht. Andere Dateien wurden behalten und liegen in {{path}}: {{names}}",
   "repair.deleteConfirm": "Die Kopie der alten Wine-Umgebung endgültig löschen? Das lässt sich nicht rückgängig machen.",
   "repair.deleteOldCopy": "Alte Kopie löschen"
 }

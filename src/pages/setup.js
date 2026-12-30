@@ -32,6 +32,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import madeByCommunityUrl from '../assets/logos/MadeByTheCommunity_White.png';
 import { escapeHtml } from '../utils.js';
+import { appendSubfolderHint } from '../utils/install-path.js';
 import { t } from '../i18n.js';
 
 /** @type {string} Default installation path (suggested by the backend) */
@@ -346,6 +347,11 @@ async function validateSetupPath() {
       msgEl.textContent = lowSpace
         ? t('installation:validation.lowSpaceExisting', { free: result.free_space_gb })
         : result.message;
+      appendSubfolderHint(msgEl, result, (path) => {
+        currentPath = path;
+        document.getElementById('setup-path-input').value = path;
+        validateSetupPath();
+      });
       continueBtn.disabled = false;
       if (continueHint) continueHint.style.display = 'none';
     } else {

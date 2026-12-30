@@ -66,6 +66,7 @@
   "repair.error.targetInUse": "The installation folder already holds a game. Nothing was changed.",
   "repair.error.gameRunning": "Stop the RSI Launcher and the game first.",
   "repair.error.containsGame": "The copy still holds the game. Nothing was deleted.",
+  "repair.otherFilesKept": "Deleted. Other files were kept in {{path}}: {{names}}",
   "repair.deleteConfirm": "Permanently delete the copy of the old Wine environment? This cannot be undone.",
   "repair.deleteOldCopy": "Delete old copy"
 }

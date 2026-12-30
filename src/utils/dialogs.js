@@ -27,6 +27,11 @@
 import { escapeHtml } from '../utils.js';
 import { t } from '../i18n.js';
 
+/** Escapes a message and keeps its line breaks (escapeHtml turns them into spaces). */
+function multilineHtml(message) {
+  return String(message ?? '').split('\n').map(escapeHtml).join('<br>');
+}
+
 /**
  * Displays a custom confirmation dialog.
  *
@@ -77,7 +82,7 @@ export function confirm(message, options = {}) {
           </div>
         </div>
         <div class="modal-body">
-          <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
+          <p>${multilineHtml(message)}</p>
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" id="modal-cancel">${escapeHtml(cancelLabel)}</button>
@@ -174,7 +179,7 @@ export function confirmApplyTarget(envName, options = {}) {
           </div>
         </div>
         <div class="modal-body">
-          <p class="apply-target-message">${escapeHtml(message).replace(/\n/g, '<br>')}</p>
+          <p class="apply-target-message">${multilineHtml(message)}</p>
           <div class="apply-target-env">${escapeHtml(envName)}</div>
           ${skipScope ? `
             <label class="apply-target-skip">
@@ -268,7 +273,7 @@ export function prompt(message, options = {}) {
           </div>
         </div>
         <div class="modal-body">
-          <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
+          <p>${multilineHtml(message)}</p>
           <input type="text" class="input modal-prompt-input" id="modal-prompt-input"
                  value="${escapeHtml(defaultValue)}" placeholder="${escapeHtml(placeholder)}"
                  style="width: 100%; margin-top: 8px;" />

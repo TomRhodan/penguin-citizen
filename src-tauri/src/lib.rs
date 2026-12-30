@@ -58,6 +58,7 @@ mod util;
 mod config;
 mod dashboard;
 mod dxvk;
+mod install_dir;
 mod installer;
 mod blueprints;
 mod localization;
