@@ -61,6 +61,7 @@ function buildResources() {
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English' },
   { code: 'de', name: 'Deutsch' },
+  { code: 'fr', name: 'Français' },
 ];
 
 /**
@@ -122,7 +123,7 @@ export function t(key, options) {
 /**
  * Changes the active language and updates the HTML lang attribute.
  *
- * @param {string} lang - Language code (e.g. 'en', 'de')
+ * @param {string} lang - Language code (e.g. 'en', 'de', 'fr')
  */
 export async function changeLanguage(lang) {
   await i18next.changeLanguage(lang);

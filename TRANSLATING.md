@@ -22,6 +22,8 @@ src/locales/
     deck.json            # Tablet control (served to the tablet, not loaded by the app)
   de/                    # German
     ... (same structure)
+  fr/                    # French
+    ... (same structure)
 ```
 
 ## Adding a New Language

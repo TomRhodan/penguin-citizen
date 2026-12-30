@@ -5,8 +5,8 @@
 //    locales/en/deck.json: the layout's label_key/title_key, and one text per
 //    PressStatus, TelemetryStatus and AuthFailure variant (read from the Rust
 //    enums, so a new variant without a text fails here), the group titles, the
-//    row labels of lamps/tanks and the deck.short.* labels. Both files have the
-//    same keys.
+//    row labels of lamps/tanks and the deck.short.* labels. The French file has
+//    the same keys.
 // 2. A smoke test of the pure view helpers (blocks.js, model.js) with sample
 //    protocol data. No DOM needed.
 
@@ -16,6 +16,7 @@ import { strict as assert } from 'node:assert';
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const de = JSON.parse(read('src/locales/de/deck.json'));
 const en = JSON.parse(read('src/locales/en/deck.json'));
+const fr = JSON.parse(read('src/locales/fr/deck.json'));
 const layout = JSON.parse(read('src-tauri/src/deck/default_layout.json'));
 
 /** snake_case names of a Rust enum's unit variants. */
@@ -44,7 +45,7 @@ for (const page of layout.pages) {
 }
 const layoutKeys = needed.size;
 // Block labels the layout no longer uses are dead text.
-for (const dict of [de, en]) {
+for (const dict of [de, en, fr]) {
   for (const key of Object.keys(dict)) {
     if (key.startsWith('deck.block.') && !needed.has(key)) {
       console.error(`deck.block key not used by the layout: ${key}`);
@@ -72,7 +73,7 @@ for (const page of layout.pages) {
 assert.ok(shortFields.has('hull') && shortFields.has('shield_front'), 'layout has tanks and shield blocks');
 for (const f of shortFields) needed.add(`deck.short.${f}`);
 // No dead short labels either.
-for (const dict of [de, en]) {
+for (const dict of [de, en, fr]) {
   for (const key of Object.keys(dict)) {
     if (key.startsWith('deck.short.') && !shortFields.has(key.slice('deck.short.'.length))) {
       console.error(`deck.short key not used by the layout: ${key}`);
@@ -87,18 +88,22 @@ const problems = [];
 for (const key of needed) {
   if (!(key in de)) problems.push(`missing in de: ${key}`);
   if (!(key in en)) problems.push(`missing in en: ${key}`);
+  if (!(key in fr)) problems.push(`missing in fr: ${key}`);
 }
 for (const key of Object.keys(de)) if (!(key in en)) problems.push(`only in de: ${key}`);
 for (const key of Object.keys(en)) if (!(key in de)) problems.push(`only in en: ${key}`);
-for (const [lang, dict] of [['de', de], ['en', en]]) {
+for (const key of Object.keys(fr)) if (!(key in en)) problems.push(`only in fr: ${key}`);
+for (const key of Object.keys(en)) if (!(key in fr)) problems.push(`only in en, not in fr: ${key}`);
+for (const [lang, dict] of [['de', de], ['en', en], ['fr', fr]]) {
   for (const [key, text] of Object.entries(dict)) if (!String(text).trim()) problems.push(`empty in ${lang}: ${key}`);
 }
 
 // 3. The settings card "Tablet & Handy" (src/pages/settings/deck-card.js): every
 //    error code the deck commands can return, every ProxyCheck variant and every
-//    literal `settings:deck.*` key in the card has a text in settings.json (de, en).
+//    literal `settings:deck.*` key in the card has a text in settings.json (de, en, fr).
 const sde = JSON.parse(read('src/locales/de/settings.json'));
 const sen = JSON.parse(read('src/locales/en/settings.json'));
+const sfr = JSON.parse(read('src/locales/fr/settings.json'));
 const cmdSrc = read('src-tauri/src/deck/commands.rs');
 const netSrc = read('src-tauri/src/deck/net.rs');
 const codes = new Set();
@@ -120,42 +125,50 @@ for (const m of ['deck-card', 'deck-pairing', 'deck-util'].map((f) => read(`src/
 for (const key of settingsNeeded) {
   if (!(key in sde)) problems.push(`missing in settings de: ${key}`);
   if (!(key in sen)) problems.push(`missing in settings en: ${key}`);
+  if (!(key in sfr)) problems.push(`missing in settings fr: ${key}`);
 }
 const deckKeys = (dict) => Object.keys(dict).filter((key) => key.startsWith('deck.'));
 for (const key of deckKeys(sde)) if (!(key in sen)) problems.push(`settings only in de: ${key}`);
 for (const key of deckKeys(sen)) if (!(key in sde)) problems.push(`settings only in en: ${key}`);
+for (const key of deckKeys(sfr)) if (!(key in sen)) problems.push(`settings only in fr: ${key}`);
+for (const key of deckKeys(sen)) if (!(key in sfr)) problems.push(`settings only in en, not in fr: ${key}`);
 for (const key of deckKeys(sde)) if (!settingsNeeded.has(key)) problems.push(`settings key not used by the card: ${key}`);
-for (const [lang, dict] of [['de', sde], ['en', sen]]) {
+for (const [lang, dict] of [['de', sde], ['en', sen], ['fr', sfr]]) {
   for (const key of deckKeys(dict)) {
     if (!String(dict[key]).trim()) problems.push(`empty in settings ${lang}: ${key}`);
     if (/stardeck/i.test(dict[key])) problems.push(`"StarDeck" in settings ${lang}: ${key}`);
   }
 }
 
-// 4. The Cockpit namespace (src/locales/*/cockpit.json): same keys in de and en.
+// 4. The Cockpit namespace (src/locales/*/cockpit.json): same keys in de, en and fr.
 const cde = JSON.parse(read('src/locales/de/cockpit.json'));
 const cen = JSON.parse(read('src/locales/en/cockpit.json'));
+const cfr = JSON.parse(read('src/locales/fr/cockpit.json'));
 for (const key of Object.keys(cde)) if (!(key in cen)) problems.push(`cockpit only in de: ${key}`);
 for (const key of Object.keys(cen)) if (!(key in cde)) problems.push(`cockpit only in en: ${key}`);
-for (const [lang, dict] of [['de', cde], ['en', cen]]) {
+for (const key of Object.keys(cfr)) if (!(key in cen)) problems.push(`cockpit only in fr: ${key}`);
+for (const key of Object.keys(cen)) if (!(key in cfr)) problems.push(`cockpit only in en, not in fr: ${key}`);
+for (const [lang, dict] of [['de', cde], ['en', cen], ['fr', cfr]]) {
   for (const [key, text] of Object.entries(dict)) if (!String(text).trim()) problems.push(`empty in cockpit ${lang}: ${key}`);
 }
 // Every backend error code of the cockpit commands has a text (the codes the UI maps).
 for (const c of ['setup_required', 'game_running', 'no_install', 'no_channels', 'demo_mode', 'settings_save_failed', 'apply_failed', 'no_profile']) {
   if (!(`error.${c}` in cde)) problems.push(`missing in cockpit de: error.${c}`);
   if (!(`error.${c}` in cen)) problems.push(`missing in cockpit en: error.${c}`);
+  if (!(`error.${c}` in cfr)) problems.push(`missing in cockpit fr: error.${c}`);
 }
 for (const v of variants('src-tauri/src/telemetry/status.rs', 'TelemetryStatus')) {
   if (!(`telemetry.status.${v}` in cde)) problems.push(`missing in cockpit de: telemetry.status.${v}`);
   if (!(`telemetry.status.${v}` in cen)) problems.push(`missing in cockpit en: telemetry.status.${v}`);
+  if (!(`telemetry.status.${v}` in cfr)) problems.push(`missing in cockpit fr: telemetry.status.${v}`);
 }
 
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`i18n: ${needed.size} keys present in de and en (${layoutKeys} from the layout)`);
-console.log(`settings card: ${settingsNeeded.size} keys present in de and en (${codes.size} error codes)`);
+console.log(`i18n: ${needed.size} keys present in de, en and fr (${layoutKeys} from the layout)`);
+console.log(`settings card: ${settingsNeeded.size} keys present in de, en and fr (${codes.size} error codes)`);
 
 // ---------------------------------------------------------------------------
 // Smoke test of the view helpers
@@ -399,7 +412,7 @@ assert.deepEqual(iv.items.map((i) => [i.field, i.label, i.lamp, i.flashing]), [
   ['gear', 'T(deck.block.gear)', 'unknown', false],
 ]);
 assert.deepEqual(iv.items.map((i) => i.text), ['T(deck.lamp.major)', 'DEPLOYED'], 'lamp list words: translated level, raw text for unknown states');
-for (const dict of [de, en]) for (const l of ['nominal', 'minor', 'major', 'off', 'unknown']) assert.ok(dict[`deck.lamp.${l}`], `deck.lamp.${l}`);
+for (const dict of [de, en, fr]) for (const l of ['nominal', 'minor', 'major', 'off', 'unknown']) assert.ok(dict[`deck.lamp.${l}`], `deck.lamp.${l}`);
 assert.deepEqual(instrumentView(block('value', { field: 'speed', style: 'text' }), env()), { text: '120.0 km/h' });
 assert.deepEqual(instrumentView(block('value', { field: 'location', style: 'text' }), env({ values: wire() })), { text: '' }, 'NO_DATA text -> no-data');
 assert.deepEqual(instrumentView(block('value', { field: 'location', style: 'text' }), env({ values: wire({ location: { text: '---', value: null, state: null } }) })), { text: '' }, 'zero sentinel text -> no-data');
@@ -442,8 +455,8 @@ assert.deepEqual([iv.known, iv.text], [false, 'INACTIVE']);
 iv = instrumentView(block('trigger', { field: 'operator_mode', action: 'x', style: 'segmented' }), env({ values: wire() }));
 assert.deepEqual([iv.known, iv.text], [false, ''], 'NO_DATA mode -> no-data fallback');
 
-// every MODE_OPTIONS / QT word has a text in de and en
-for (const dict of [de, en]) {
+// every MODE_OPTIONS / QT word has a text in de, en and fr
+for (const dict of [de, en, fr]) {
   for (const o of [...MODE_OPTIONS.master_mode, ...MODE_OPTIONS.operator_mode]) assert.ok(dict[`deck.mode.${o}`], `deck.mode.${o}`);
   for (const m of Object.keys(QT_MODES)) assert.ok(dict[`deck.qt.${m.toLowerCase()}`], `deck.qt.${m.toLowerCase()}`);
   for (const k of ['eta', 'spool', 'calib']) assert.ok(dict[`deck.qt.${k}`], `deck.qt.${k}`);
