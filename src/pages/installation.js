@@ -37,7 +37,8 @@ import { confirm } from '../utils/dialogs.js';
 import { router } from '../router.js';
 import { logError } from '../utils/error-handler.js';
 import { escapeHtml } from '../utils.js';
-import { appendSubfolderHint, busyErrorText } from '../utils/install-path.js';
+import { formatBytes } from '../utils/format.js';
+import { appendSubfolderHint, busyErrorText, pathValidationText } from '../utils/install-path.js';
 import { t } from '../i18n.js';
 import { checkDetailText, fixMessageText } from '../utils/system-check.js';
 
@@ -893,7 +894,7 @@ function renderMonitorDropdown() {
       <span class="toggle-hint monitor-hint-row">
         <span class="monitor-env-name">WAYLANDDRV_PRIMARY_MONITOR</span>
         <span class="monitor-select-container ${!enabled ? 'disabled' : ''}" id="monitor-select-container">
-          <select class="input monitor-select-input" id="monitor-select" ${!enabled ? 'disabled' : ''} aria-label="Wayland monitor">
+          <select class="input monitor-select-input" id="monitor-select" ${!enabled ? 'disabled' : ''} aria-label="${t('installation:label.waylandMonitor')}">
             <option value="">${t('installation:label.detecting')}</option>
           </select>
         </span>
@@ -917,13 +918,13 @@ function updateMonitorDropdown() {
   if (detectedMonitors.length > 0) {
     // Monitors detected: Show dropdown with all monitors
     const options = detectedMonitors.map(m => {
-      const label = `${m.name}${m.resolution ? ' (' + m.resolution : ''}${m.primary ? ', primary)' : m.resolution ? ')' : ''}`;
+      const label = `${m.name}${m.resolution ? ' (' + m.resolution : ''}${m.primary ? `, ${t('installation:label.monitorPrimary')})` : m.resolution ? ')' : ''}`;
       const selected = currentValue === m.name ? 'selected' : '';
       return `<option value="${escapeHtml(m.name)}" ${selected}>${escapeHtml(label)}</option>`;
     }).join('');
 
     container.innerHTML = `
-      <select class="input monitor-select-input" id="monitor-select" ${!enabled ? 'disabled' : ''} aria-label="Wayland monitor">
+      <select class="input monitor-select-input" id="monitor-select" ${!enabled ? 'disabled' : ''} aria-label="${t('installation:label.waylandMonitor')}">
         ${options}
       </select>
     `;
@@ -934,7 +935,7 @@ function updateMonitorDropdown() {
              value="${escapeHtml(currentValue)}"
              placeholder="${t('installation:label.monitorPlaceholder')}"
              ${!enabled ? 'disabled' : ''}
-             aria-label="Wayland monitor name" />
+             aria-label="${t('installation:label.waylandMonitor')}" />
     `;
   }
 
@@ -1007,14 +1008,14 @@ async function validatePath(path) {
       msgEl.className = `path-validation-msg ${lowSpace ? 'validation-warn' : 'validation-pass'}`;
       msgEl.textContent = lowSpace
         ? t('installation:validation.lowSpaceExisting', { free: result.free_space_gb })
-        : result.message;
+        : pathValidationText(result);
       appendSubfolderHint(msgEl, result, (suggested) => {
         document.getElementById('install-path-input').value = suggested;
         validatePath(suggested);
       });
     } else {
       msgEl.className = 'path-validation-msg validation-fail';
-      msgEl.textContent = result.message;
+      msgEl.textContent = pathValidationText(result);
     }
 
     updateNextButton();
@@ -1071,7 +1072,7 @@ async function renderRunnerSection() {
     }).join('');
 
     html += `
-      <select class="input" id="runner-select" aria-label="Wine runner">
+      <select class="input" id="runner-select" aria-label="${t('installation:label.selectRunner')}">
         <option value="">${t('installation:label.selectRunner')}</option>
         ${options}
       </select>
@@ -1208,7 +1209,7 @@ function renderAvailableRunnersList() {
         <span class="runner-item-name">${escapeHtml(r.name)}</span>
         <span class="runner-item-meta">
           <span class="runner-source-badge">${escapeHtml(r.source)}</span>
-          <span class="runner-item-size">${formatSize(r.size_bytes)}</span>
+          <span class="runner-item-size">${formatBytes(r.size_bytes)}</span>
         </span>
       </div>
       ${r.installed
@@ -1265,7 +1266,7 @@ async function installRunner(runner) {
       if (p.phase === 'downloading') {
         fill.classList.remove('extracting');
         fill.style.width = `${p.percent.toFixed(1)}%`;
-        status.textContent = t('installation:status.downloading', { downloaded: formatSize(p.bytes_downloaded), total: formatSize(p.total_bytes) });
+        status.textContent = t('installation:status.downloading', { downloaded: formatBytes(p.bytes_downloaded), total: formatBytes(p.total_bytes) });
       } else if (p.phase === 'extracting') {
         fill.style.width = '100%';
         fill.classList.add('extracting');
@@ -1319,20 +1320,6 @@ async function installRunner(runner) {
   // Update runner section and Next button
   renderRunnerSection();
   updateNextButton();
-}
-
-/**
- * Formats a file size in bytes into a human-readable representation.
- *
- * @param {number} bytes - Size in bytes
- * @returns {string} Formatted size (e.g. "42.5 MB")
- */
-function formatSize(bytes) {
-  if (bytes === 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  const val = bytes / Math.pow(1024, i);
-  return `${val.toFixed(i > 0 ? 1 : 0)} ${units[i]}`;
 }
 
 /**

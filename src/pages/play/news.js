@@ -27,6 +27,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { escapeHtml, escapeAttr } from '../../utils.js';
 import { t } from '../../i18n.js';
+import { formatTimeAgo } from '../../utils/format.js';
 import { S } from './state.js';
 
 const cache = {
@@ -166,7 +167,7 @@ function renderNews(el, items) {
     <li>
       <a class="news-item" href="#" data-url="${escapeAttr(item.link)}">
         <span class="news-title">${escapeHtml(item.title)}</span>
-        <span class="news-meta">${item.category ? `${escapeHtml(item.category)} · ` : ''}${escapeHtml(item.relative_time || '')}</span>
+        <span class="news-meta">${item.category ? `${escapeHtml(item.category)} · ` : ''}${escapeHtml(formatTimeAgo(item.published) || item.relative_time || '')}</span>
       </a>
     </li>`).join('')}</ul>`;
   el.querySelectorAll('.news-item').forEach((a) => a.addEventListener('click', (e) => {

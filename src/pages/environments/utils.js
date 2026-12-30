@@ -15,6 +15,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { t } from '../../i18n.js';
+import { formatDay } from '../../utils/format.js';
 
 // ── Debug Logging ──
 
@@ -86,18 +87,6 @@ export function renderHint(id, html) {
 // ── Formatting Helpers ──
 
 /**
- * Formats bytes to human-readable file size.
- * @param {number} bytes
- * @returns {string} e.g., "4.2 GB"
- */
-export function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(1)} MB`;
-  return `${(bytes / 1073741824).toFixed(1)} GB`;
-}
-
-/**
  * Formats ISO date string to localized display format.
  * @param {string} dateStr - ISO date string
  * @returns {string} Formatted date
@@ -105,8 +94,7 @@ export function formatFileSize(bytes) {
 export function formatCommitDate(dateStr) {
   if (!dateStr) return '—';
   try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return formatDay(dateStr, { year: 'numeric', month: 'short', day: 'numeric' });
   } catch { return dateStr; }
 }
 

@@ -15,7 +15,7 @@
  */
 
 import { invoke } from '@tauri-apps/api/core';
-import { t } from '../../i18n.js';
+import { t, getCurrentLanguage } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
 import { getState, setState } from './state.js';
 import { DEFAULT_SETTINGS, parseUserCfg, getSettingLabels, settingLabel } from './usercfg.js';
@@ -310,7 +310,7 @@ export function renderCompareTab() {
   const showTuning = filter === 'tuning' || filter === 'all';
 
   const loadedAt = s.liveSettingsLoadedAt
-    ? new Date(s.liveSettingsLoadedAt).toLocaleTimeString()
+    ? new Date(s.liveSettingsLoadedAt).toLocaleTimeString(getCurrentLanguage())
     : '—';
 
   return `
@@ -412,9 +412,9 @@ function renderTuningTable(rows) {
             <thead>
               <tr>
                 <th>${t('environments:compare.colTag', { defaultValue: 'Options tag' })}</th>
-                <th>Invert</th>
-                <th>Exponent</th>
-                <th>Sensitivity</th>
+                <th>${t('environments:tuning.inversion')}</th>
+                <th>${t('environments:tuning.exponent')}</th>
+                <th>${t('environments:tuning.sensitivity')}</th>
                 <th>${t('environments:compare.colDefault', { defaultValue: 'Default?' })}</th>
               </tr>
             </thead>
@@ -438,11 +438,11 @@ function renderTuningTable(rows) {
 
 function statusIcon(status) {
   switch (status) {
-    case 'match': return `<span class="status-icon match" title="App and SC match">✓</span>`;
-    case 'diff': return `<span class="status-icon diff" title="App and SC differ">⚠</span>`;
-    case 'only-in-sc': return `<span class="status-icon only-sc" title="Only in SC">SC</span>`;
-    case 'only-in-app': return `<span class="status-icon only-app" title="Only in App">APP</span>`;
-    case 'unset': return `<span class="status-icon unset" title="Unset">·</span>`;
+    case 'match': return `<span class="status-icon match" title="${t('environments:compare.status.match')}">✓</span>`;
+    case 'diff': return `<span class="status-icon diff" title="${t('environments:compare.status.diff')}">⚠</span>`;
+    case 'only-in-sc': return `<span class="status-icon only-sc" title="${t('environments:compare.status.onlyInSc')}">SC</span>`;
+    case 'only-in-app': return `<span class="status-icon only-app" title="${t('environments:compare.status.onlyInApp')}">APP</span>`;
+    case 'unset': return `<span class="status-icon unset" title="${t('environments:compare.status.unset')}">·</span>`;
     default: return status;
   }
 }

@@ -26,5 +26,9 @@
   "action.delete": "Supprimer",
   "status.loading": "Chargement…",
   "status.saved": "Enregistré",
-  "status.checking": "Vérification…"
+  "status.checking": "Vérification…",
+  "size.b": "{{n}} o",
+  "size.kb": "{{n}} Ko",
+  "size.mb": "{{n}} Mo",
+  "size.gb": "{{n}} Go"
 }

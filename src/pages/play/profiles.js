@@ -30,6 +30,7 @@ import { confirm as dialogConfirm, prompt as dialogPrompt, showNotification } fr
 import { escapeHtml, runnerOptionLabel } from '../../utils.js';
 import { t } from '../../i18n.js';
 import { showProfileWizard } from '../profile-wizard.js';
+import { formatDay } from '../../utils/format.js';
 import { go } from '../../utils/nav.js';
 import { S, isDirty, switchProfile, reloadConfig, loadRunners } from './state.js';
 
@@ -40,7 +41,7 @@ function fmtDate(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toLocaleDateString();
+  return formatDay(d);
 }
 
 function rowHtml(p, activeId, only) {

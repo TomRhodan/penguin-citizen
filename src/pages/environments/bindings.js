@@ -484,7 +484,7 @@ export function renderBindingsCollapsible() {
           <input type="text" class="input binding-search" id="binding-search"
                  placeholder="${t('environments:binding.searchPlaceholder')}"
                  value="${escapeHtml(s.bindingFilter)}"
-                 aria-label="Search bindings" />
+                 aria-label="${t('environments:binding.searchPlaceholder')}" />
           <div class="bindings-filter-bar">
             <label class="filter-toggle" title="${t('environments:binding.customizedOnly')}">
               <span class="toggle-switch">
@@ -851,7 +851,7 @@ export async function openBindingEditor(actionName, category, currentInput, defa
             <input type="text" class="capture-input" id="binding-input-field"
                    value="${stripDevicePrefix(currentInput) || ''}"
                    placeholder="${t('environments:binding.editor.waitingForInput')}" readonly
-                   aria-label="Captured input">
+                   aria-label="${t('environments:binding.editor.capturedInput')}">
           </div>
         </div>
         <div class="binding-editor-device">

@@ -26,5 +26,9 @@
   "action.delete": "Delete",
   "status.loading": "Loading …",
   "status.saved": "Saved",
-  "status.checking": "Checking …"
+  "status.checking": "Checking …",
+  "size.b": "{{n}} B",
+  "size.kb": "{{n}} KB",
+  "size.mb": "{{n}} MB",
+  "size.gb": "{{n}} GB"
 }

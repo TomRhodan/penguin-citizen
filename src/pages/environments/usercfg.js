@@ -1246,7 +1246,7 @@ export function renderSettingControl(key, setting) {
             <input type="number" class="usercfg-res-input" data-key="r_width" value="${w}" min="640" max="7680" aria-label="${t('environments:cfg.resWidth')}" />
             <span class="usercfg-res-sep">×</span>
             <input type="number" class="usercfg-res-input" data-key="r_height" value="${h}" min="480" max="4320" aria-label="${t('environments:cfg.resHeight')}" />
-            <select class="usercfg-res-preset" data-key="_resolution" aria-label="Resolution preset">
+            <select class="usercfg-res-preset" data-key="_resolution" aria-label="${t('environments:cfg.resPreset')}">
               <option value="" ${!presetMatch ? 'selected' : ''}>${t('environments:cfg.custom')}</option>
               ${presetOptions}
             </select>
@@ -1599,7 +1599,7 @@ export function updateResolutionHighlight() {
     if (label && !label.querySelector('.usercfg-default')) {
       const helpBtn = label.querySelector('.usercfg-help-btn');
       const helpHtml = helpBtn ? helpBtn.outerHTML : '';
-      label.innerHTML = `${helpHtml}Resolution <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: '1920 × 1080' })})</span>`;
+      label.innerHTML = `${helpHtml}${settingLabel('_resolution')} <span class="usercfg-default">(${t('environments:cfg.defaultPrefix', { value: '1920 × 1080' })})</span>`;
     }
     if (controlWrap && !controlWrap.querySelector('.usercfg-reset')) {
       const btn = document.createElement('button');

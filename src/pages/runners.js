@@ -39,6 +39,7 @@ import { escapeHtml } from '../utils.js';
 import { t, getCurrentLanguage } from '../i18n.js';
 import { prompt as customPrompt, showNotification, confirm } from '../utils/dialogs.js';
 import { logError } from '../utils/error-handler.js';
+import { formatBytes, formatDateTime } from '../utils/format.js';
 import { go } from '../utils/nav.js';
 
 /**
@@ -802,7 +803,7 @@ function renderRunnerDetailLine(runnerName) {
   const parts = [];
 
   if (d.size_bytes > 0) {
-    parts.push(`<span class="installed-runner-detail">${formatSize(d.size_bytes)}</span>`);
+    parts.push(`<span class="installed-runner-detail">${formatBytes(d.size_bytes)}</span>`);
   }
   if (d.wine_version) {
     parts.push(`<span class="installed-runner-detail">${escapeHtml(d.wine_version)}</span>`);
@@ -963,7 +964,7 @@ function renderDownloadRunnersContent() {
               <span class="runner-item-name" style="white-space: normal !important; word-break: break-word !important; overflow: visible !important;">${escapeHtml(r.name)}</span>
               <span class="runner-item-meta">
                 <span class="runner-source-badge">${escapeHtml(r.source)}</span>
-                <span class="runner-item-size">${formatSize(r.size_bytes)}</span>
+                <span class="runner-item-size">${formatBytes(r.size_bytes)}</span>
                 ${r.published_at ? `<span class="runner-item-date">${formatDate(r.published_at)}</span>` : ''}
               </span>
             </div>
@@ -1020,7 +1021,7 @@ function renderDxvkReleasesContent() {
             <div class="runner-item-info">
               <span class="runner-item-name">${escapeHtml(r.version)}</span>
               <span class="runner-item-meta">
-                <span class="runner-item-size">${formatSize(r.size_bytes)}</span>
+                <span class="runner-item-size">${formatBytes(r.size_bytes)}</span>
               </span>
             </div>
             ${isCurrent
@@ -1182,7 +1183,7 @@ function renderLogList() {
               <span class="prefix-tool-log-path" data-tooltip="${escapeHtml(log.path)}">${escapeHtml(log.path)}</span>
             </div>
             ${log.exists
-              ? `<span class="prefix-tool-log-meta">${formatSize(log.size_bytes)}${log.modified ? ' · ' + formatDate(log.modified * 1000) : ''}</span>
+              ? `<span class="prefix-tool-log-meta">${formatBytes(log.size_bytes)}${log.modified ? ' · ' + formatDate(log.modified * 1000) : ''}</span>
                  <button class="btn btn-secondary btn-sm btn-install btn-open-log" data-path="${escapeHtml(log.path)}">${t('runners:button.openLog')}</button>`
               : `<span class="prefix-tool-log-meta">${t('runners:label.logMissing')}</span>`
             }
@@ -1790,7 +1791,7 @@ async function installRunner(runner, container) {
         // Download phase: Update progress bar and size display
         fill.classList.remove('extracting');
         fill.style.width = `${p.percent.toFixed(1)}%`;
-        status.textContent = t('runners:status.downloading', { downloaded: formatSize(p.bytes_downloaded), total: formatSize(p.total_bytes) });
+        status.textContent = t('runners:status.downloading', { downloaded: formatBytes(p.bytes_downloaded), total: formatBytes(p.total_bytes) });
       } else if (p.phase === 'extracting') {
         // Extraction phase: Pulsing progress bar
         fill.style.width = '100%';
@@ -2232,20 +2233,6 @@ function scrollPrefixLog() {
 // --- Helper functions ---
 
 /**
- * Formats a file size in bytes into a human-readable representation (KB, MB, GB).
- *
- * @param {number} bytes - The size in bytes
- * @returns {string} Formatted size (e.g. "42.5 MB")
- */
-function formatSize(bytes) {
-  if (bytes === 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  const val = bytes / Math.pow(1024, i);
-  return `${val.toFixed(i > 0 ? 1 : 0)} ${units[i]}`;
-}
-
-/**
  * Formats a Unix timestamp into a human-readable date/time format.
  *
  * @param {number} timestamp - Unix timestamp in seconds
@@ -2253,8 +2240,7 @@ function formatSize(bytes) {
  */
 function formatCacheTime(timestamp) {
   if (!timestamp) return t('runners:label.cachedNever');
-  const date = new Date(timestamp * 1000);
-  return date.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+  return formatDateTime(timestamp * 1000, { dateStyle: 'short', timeStyle: 'short' });
 }
 
 /**
