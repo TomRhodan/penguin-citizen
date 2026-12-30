@@ -182,7 +182,8 @@ fn commit_settings(
     true
 }
 
-async fn install_path() -> Option<String> {
+/// The configured install folder with `~` expanded; `None` when none is set.
+pub(super) async fn install_path() -> Option<String> {
     match config::load_config().await {
         Ok(Some(cfg)) if !cfg.install_path.trim().is_empty() => Some(expand_tilde(&cfg.install_path)),
         _ => None,

@@ -430,6 +430,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.cockpit-settings__buttons .btn[hidden] { display: none; }
 
 .cockpit-link {
   color: var(--accent);

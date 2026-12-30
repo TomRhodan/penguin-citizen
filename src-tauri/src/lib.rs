@@ -602,6 +602,7 @@ pub fn run() {
                 deck::cockpit::cockpit_set_profile_enabled,
                 deck::wizard::cockpit_wizard_check,
                 deck::wizard::cockpit_wizard_apply,
+                deck::reset::cockpit_reset,
                 deck::commands::deck_get_state,
                 deck::commands::deck_set_actions_enabled,
                 deck::commands::deck_set_network,

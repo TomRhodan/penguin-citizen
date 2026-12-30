@@ -182,6 +182,19 @@ impl DeckHub {
         Ok(removed)
     }
 
+    /// Removes every paired device and closes their live sessions.
+    pub fn revoke_all_devices(&self) -> Result<(), String> {
+        let removed = self.inner.settings.update(|s| std::mem::take(&mut s.devices))?;
+        if !removed.is_empty() {
+            log::info!("deck: all {} device(s) revoked", removed.len());
+            for device in removed {
+                let _ = self.inner.revoked.send(device.id);
+            }
+            self.inner.event(HubEvent::DevicesChanged);
+        }
+        Ok(())
+    }
+
     /// Renames a paired device (sanitised like a name sent at pairing). Returns whether it existed.
     pub fn rename_device(&self, device_id: &str, name: &str) -> Result<bool, String> {
         let name = device_name_from(name);
