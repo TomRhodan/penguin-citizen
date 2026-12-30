@@ -1,0 +1,13 @@
+{
+  "confirm.defaultTitle": "Confirmer",
+  "confirm.defaultOk": "Confirmer",
+  "confirm.defaultCancel": "Annuler",
+  "prompt.defaultTitle": "Saisie",
+  "prompt.defaultOk": "OK",
+  "prompt.defaultCancel": "Annuler",
+  "diff.noChanges": "Aucune différence trouvée.",
+  "applyTarget.defaultTitle": "Confirmer la version du jeu cible",
+  "applyTarget.defaultMessage": "Ces modifications seront écrites dans les fichiers du jeu « {{env}} ».",
+  "applyTarget.defaultOk": "Écrire dans {{env}}",
+  "applyTarget.skipSession": "Ne plus demander pendant cette session"
+}

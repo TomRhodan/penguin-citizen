@@ -19,7 +19,7 @@ import { join, relative } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 const SRC = join(ROOT, 'src');
 const LOCALES = join(SRC, 'locales');
-const LANGS = ['de', 'en'];
+const LANGS = ['de', 'en', 'fr'];
 const DEFAULT_NS = 'common';
 
 // Directories whose files do not use the app's i18next instance.
@@ -93,9 +93,12 @@ for (const lang of ['de']) {
 
 // Same key set in every language.
 for (const ns of new Set(LANGS.flatMap((l) => Object.keys(locales[l])))) {
-  const [a, b] = LANGS.map((l) => new Set(Object.keys(locales[l][ns] || {})));
-  for (const k of a) if (!b.has(k)) errors.push(`${ns}:${k} exists in de but not in en`);
-  for (const k of b) if (!a.has(k)) errors.push(`${ns}:${k} exists in en but not in de`);
+  const en = new Set(Object.keys(locales.en[ns] || {}));
+  for (const lang of LANGS.filter((l) => l !== 'en')) {
+    const other = new Set(Object.keys(locales[lang][ns] || {}));
+    for (const k of other) if (!en.has(k)) errors.push(`${ns}:${k} exists in ${lang} but not in en`);
+    for (const k of en) if (!other.has(k)) errors.push(`${ns}:${k} exists in en but not in ${lang}`);
+  }
 }
 
 const T_CALL = /\bt\(\s*(['"`])((?:(?!\1).)+)\1\s*(,\s*\{[^)]*?defaultValue:\s*(['"`])((?:(?!\4).)*)\4)?/g;
