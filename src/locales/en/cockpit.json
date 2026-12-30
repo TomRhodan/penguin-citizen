@@ -29,7 +29,7 @@
   "error.no_profile": "There is no active launch profile.",
   "error.reset_incomplete": "Tablet & Cockpit is off and all devices were removed, but not every game settings file could be changed. Check that the game drive is available, then try again.",
   "reset.title": "Turn off and reset game telemetry",
-  "reset.confirm": "This turns Tablet & Cockpit off for every launch profile, removes all paired devices, and removes the passphrase from Penguin Citizen and the game settings. Other tools that use this passphrase (e.g. StarDeck on a Stream Deck) lose access. Your game, keybindings and launch profiles are kept.",
+  "reset.confirm": "This turns Tablet & Cockpit off for every launch profile, removes all paired devices, and removes the passphrase from Penguin Citizen and the game settings. Other tools that use this passphrase (e.g. StarDeck on a Stream Deck) lose access. Your game, keybindings and launch profiles are kept. Older backups may still contain the passphrase, but restoring one does not bring it back.",
   "reset.ok": "Turn off and reset",
   "reset.done": "Game telemetry is off and the setup was reset.",
   "wizard.title": "Set up Tablet & Cockpit",

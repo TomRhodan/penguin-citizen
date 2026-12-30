@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Turn off game telemetry and reset its setup with one button** — Settings → Cockpit has a new button "Turn off and reset…". It turns Tablet & Cockpit off for every launch profile, removes all paired devices and removes the passphrase from Penguin Citizen and the game settings of every channel. Thanks to @MagnanGG. (#14, #15)
+
+### Changed
+- **Restoring a backup or applying a saved profile keeps your current telemetry settings** — An older backup could turn game telemetry back on and bring back an old passphrase. The telemetry values also no longer make a saved profile look modified.
+
 ### Fixed
+- **The pairing form fits its card in Firefox** — The inputs and the button stuck out of the card and ran off narrow screens. Thanks to @MagnanGG. (#12, #13)
 - **Setup accepts an existing installation with less than 100 GB free** — The setup wizard rejected a folder with less than 100 GB of free space even when Star Citizen was already installed there, for example with LUG Helper, and the system check would have blocked the next step as well. Both now show a warning instead. A new installation still needs 100 GB. (#11)
 
 ## [0.6.1] - 2026-12-21

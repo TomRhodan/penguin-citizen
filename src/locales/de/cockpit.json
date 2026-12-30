@@ -29,7 +29,7 @@
   "error.no_profile": "Es gibt kein aktives Startprofil.",
   "error.reset_incomplete": "Tablet & Cockpit ist aus und alle Geräte wurden entfernt, aber nicht alle Spieleinstellungen konnten geändert werden. Prüfe, ob das Laufwerk mit dem Spiel verfügbar ist, und versuche es noch einmal.",
   "reset.title": "Spiel-Telemetrie ausschalten und zurücksetzen",
-  "reset.confirm": "Das schaltet Tablet & Cockpit für alle Startprofile aus, entfernt alle gekoppelten Geräte und löscht die Passphrase aus Penguin Citizen und den Spieleinstellungen. Andere Programme, die diese Passphrase benutzen (z. B. StarDeck auf dem Stream Deck), verlieren den Zugriff. Dein Spiel, deine Tastenbelegungen und Startprofile bleiben erhalten.",
+  "reset.confirm": "Das schaltet Tablet & Cockpit für alle Startprofile aus, entfernt alle gekoppelten Geräte und löscht die Passphrase aus Penguin Citizen und den Spieleinstellungen. Andere Programme, die diese Passphrase benutzen (z. B. StarDeck auf dem Stream Deck), verlieren den Zugriff. Dein Spiel, deine Tastenbelegungen und Startprofile bleiben erhalten. Ältere Backups können die Passphrase noch enthalten; beim Wiederherstellen wird sie nicht übernommen.",
   "reset.ok": "Ausschalten und zurücksetzen",
   "reset.done": "Die Spiel-Telemetrie ist aus und die Einrichtung wurde zurückgesetzt.",
   "wizard.title": "Tablet & Cockpit einrichten",

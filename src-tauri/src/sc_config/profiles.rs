@@ -1,4 +1,5 @@
 use super::*;
+use crate::telemetry::game_settings::{equal_except_telemetry, restore_attributes};
 
 /// Creates a manual backup of the default profile with a user-defined label.
 #[tauri::command]
@@ -110,6 +111,25 @@ pub async fn backup_profile(
 
     Ok(info)
 }
+/// Copies the base profile files of a backup into the live profile folder.
+/// The live telemetry settings are kept (see `restore_attributes`).
+pub(super) fn restore_base_files(bdir: &Path, pdir: &Path) {
+    for f in &["actionmaps.xml", "attributes.xml", "profile.xml"] {
+        let (src, dest) = (bdir.join(f), pdir.join(f));
+        if !src.exists() {
+            continue;
+        }
+        let result = if *f == "attributes.xml" {
+            restore_attributes(&src, &dest)
+        } else {
+            fs::copy(&src, &dest).map(|_| ()).map_err(|e| e.to_string())
+        };
+        if let Err(e) = result {
+            log::warn!("Failed to restore {}: {}", f, e);
+        }
+    }
+}
+
 /// Restores a profile from a previously created backup.
 /// Copies all profile files, controls/mappings, and custom characters
 /// from the backup folder back into the SC directory.
@@ -121,13 +141,7 @@ pub async fn restore_profile(gp: String, v: String, bid: String) -> Result<(), S
     let user_base = get_sc_base_path(&expanded)?.join(&v).join("user/client/0");
     let pdir = user_base.join("Profiles/default");
     fs::create_dir_all(&pdir).map_err(|e| format!("Failed to create profile dir: {}", e))?;
-    for f in &["actionmaps.xml", "attributes.xml", "profile.xml"] {
-        if bdir.join(f).exists() {
-            if let Err(e) = fs::copy(bdir.join(f), pdir.join(f)) {
-                log::warn!("Failed to restore {}: {}", f, e);
-            }
-        }
-    }
+    restore_base_files(&bdir, &pdir);
 
     // Restore Controls/Mappings
     if bdir.join("controls_mappings").is_dir() {
@@ -1063,6 +1077,10 @@ pub async fn check_profile_status(gp: String, v: String, bid: String) -> Result<
                     "modified"
                 }
             }
+            // Telemetry values are not part of a profile: a restore keeps the
+            // live ones and the launch hook rewrites them.
+            Some(_) if file == "attributes.xml"
+                && equal_except_telemetry(&bdir.join(file), &user_base.join("Profiles/default").join(file)) => "unchanged",
             Some(_) => { all_match = false; "modified" },
             None => { all_match = false; "deleted" },
         };
@@ -1468,4 +1486,26 @@ pub async fn update_backup_from_sc(
 
     log::info!("Updated profile {} from current SC files", bid);
     Ok(())
+}
+
+#[cfg(test)]
+mod restore_tests {
+    use super::*;
+
+    #[test]
+    fn a_restored_backup_does_not_bring_telemetry_back() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (bdir, pdir) = (tmp.path().join("backup"), tmp.path().join("live"));
+        fs::create_dir_all(&bdir).unwrap();
+        fs::create_dir_all(&pdir).unwrap();
+        fs::write(bdir.join("actionmaps.xml"), "<ActionMaps/>").unwrap();
+        fs::write(
+            bdir.join("attributes.xml"),
+            "<Attributes Version=\"35\">\n <Attr name=\"GameTelemetryPassphrase\" value=\"old\"/>\n</Attributes>\n",
+        ).unwrap();
+        restore_base_files(&bdir, &pdir);
+        assert_eq!(fs::read_to_string(pdir.join("actionmaps.xml")).unwrap(), "<ActionMaps/>");
+        let restored = fs::read_to_string(pdir.join("attributes.xml")).unwrap();
+        assert!(!restored.contains("old"), "{restored}");
+    }
 }

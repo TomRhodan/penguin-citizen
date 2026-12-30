@@ -195,11 +195,7 @@ pub async fn import_profile(gp: String, v: String, sp: String) -> Result<(), Str
         return Err("Source path must be absolute".into());
     }
     fs::create_dir_all(&dest).map_err(|e| e.to_string())?;
-    for f in &["actionmaps.xml", "attributes.xml", "profile.xml"] {
-        if src.join(f).exists() {
-            fs::copy(src.join(f), dest.join(f)).ok();
-        }
-    }
+    super::profiles::restore_base_files(src, &dest);
     Ok(())
 }
 /// Reads and parses the attributes.xml from the default profile.
@@ -281,11 +277,28 @@ pub(crate) fn merge_attributes_file(path: &Path, changes: &[(&str, &str)]) -> Re
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(MergeOutcome::Missing),
         Err(e) => return Err(format!("read {}: {e}", path.display())),
     };
+    let c = merge_attributes_str(&original, changes)?;
+    if c == original {
+        return Ok(MergeOutcome::Unchanged);
+    }
+    write_attributes_atomic(path, &c)?;
+    Ok(MergeOutcome::Written)
+}
+
+/// Replaces `path` with `content` through a temporary file.
+pub(crate) fn write_attributes_atomic(path: &Path, content: &str) -> Result<(), String> {
+    let tmp = path.with_extension("xml.tmp");
+    fs::write(&tmp, content).map_err(|e| format!("write {}: {e}", tmp.display()))?;
+    fs::rename(&tmp, path).map_err(|e| format!("rename {}: {e}", path.display()))
+}
+
+/// The text part of [`merge_attributes_file`].
+pub(crate) fn merge_attributes_str(original: &str, changes: &[(&str, &str)]) -> Result<String, String> {
     if !original.contains("<Attributes") {
         return Err("unparsable".into());
     }
     let eol = if original.contains("\r\n") { "\r\n" } else { "\n" };
-    let mut c = original.clone();
+    let mut c = original.to_string();
     for (name, value) in changes {
         if let Some((vs, ve)) = find_attr_value_range(&c, name)? {
             if unescape_xml_attr(&c[vs..ve]) != *value {
@@ -311,13 +324,7 @@ pub(crate) fn merge_attributes_file(path: &Path, changes: &[(&str, &str)]) -> Re
             c.push_str(&format!("</Attributes>{eol}"));
         }
     }
-    if c == original {
-        return Ok(MergeOutcome::Unchanged);
-    }
-    let tmp = path.with_extension("xml.tmp");
-    fs::write(&tmp, &c).map_err(|e| format!("write {}: {e}", tmp.display()))?;
-    fs::rename(&tmp, path).map_err(|e| format!("rename {}: {e}", path.display()))?;
-    Ok(MergeOutcome::Written)
+    Ok(c)
 }
 
 /// Returns all attributes from attributes.xml as a flat key-value map.
