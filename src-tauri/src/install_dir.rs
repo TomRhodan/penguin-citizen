@@ -205,9 +205,9 @@ mod tests {
         tmp
     }
 
-    const INSTALLED: [&str; 8] = [
+    const INSTALLED: [&str; 9] = [
         "drive_c/users/me/a.txt", "dosdevices/x", "runners/lug-1/.penguin-citizen-runner.json", "system.reg", "user.reg",
-        ".tmp/x", ".dxvk_version", "mesa_shader_cache/index",
+        ".tmp/x", ".dxvk_version", ".powershell_installed", "mesa_shader_cache/index",
     ];
 
     #[test]
