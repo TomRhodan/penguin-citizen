@@ -299,6 +299,11 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
             return Err("Game is already running".into());
         }
     }
+    // Killing the old wineserver below would also end a game that was started
+    // outside this app session.
+    if star_citizen_running() {
+        return Err("Star Citizen is already running. Quit the game first.".into());
+    }
 
     let install_path = expand_tilde(&config.install_path);
     let working = &config.launch_working_state;
@@ -616,7 +621,7 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
     let _ = app.emit("launch-started", "RSI Launcher process started");
 
     // Store PID and installation path so stop_game can terminate the process
-    *GAME_PID.lock().unwrap_or_else(|e| e.into_inner()) = Some((pid, install_path.clone()));
+    *GAME_PID.lock().unwrap_or_else(|e| e.into_inner()) = Some((Some(pid), install_path.clone()));
 
     // Monitor the session in the background - when it ends, the thread sends a
     // "launch-exited" event to the frontend.
@@ -635,6 +640,9 @@ pub async fn launch_game(app: AppHandle, config: AppConfig) -> Result<(), String
     std::thread::spawn(move || {
         let status = child.wait();
         let code = status.ok().and_then(|s| s.code());
+        if let Some((tracked, _)) = GAME_PID.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            *tracked = None;
+        }
 
         let session_alive = wineserver_session_alive(&wineserver_wait, &prefix_for_wait);
         if session_alive {
@@ -680,20 +688,19 @@ pub async fn stop_game(app: AppHandle) -> Result<(), String> {
     };
 
     let _ = app.emit("launch-log", "");
-    let _ = app.emit("launch-log", &format!("> Stopping game process (PID: {})...", pid));
+    let _ = app.emit("launch-log", "> Stopping game...");
 
-    // Verify the PID still belongs to a Wine-related process before killing.
-    // This guards against PID reuse by the OS after the process has already exited.
-    let pid_i32 = pid as i32;
-    let comm = std::fs::read_to_string(format!("/proc/{}/comm", pid)).unwrap_or_default();
-    let comm = comm.trim();
-    if !comm.is_empty() {
-        // SAFETY: PID verified to still exist via /proc
-        unsafe { libc::kill(pid_i32, libc::SIGTERM); }
+    if let Some(pid) = pid {
+        // SAFETY: plain libc call. The PID is only tracked until the process has
+        // ended, so it cannot belong to another program.
+        unsafe { libc::kill(pid as i32, libc::SIGTERM); }
 
         // Wait 2 seconds, then SIGKILL if the process is still alive
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-        unsafe { libc::kill(pid_i32, libc::SIGKILL); }
+        if tracked_pid() == Some(pid) {
+            // SAFETY: as above
+            unsafe { libc::kill(pid as i32, libc::SIGKILL); }
+        }
     }
 
     // Kill all wineservers in all runner directories
@@ -731,7 +738,9 @@ pub fn cleanup_child_processes() {
 
     if let Some((pid, install_path)) = game_info {
         // SIGKILL - no graceful shutdown needed during app exit
-        let _ = Command::new("kill").arg("-9").arg(pid.to_string()).output();
+        if let Some(pid) = pid {
+            let _ = Command::new("kill").arg("-9").arg(pid.to_string()).output();
+        }
 
         // Kill all wineservers to clean up Wine process trees
         for dir in wineserver_cleanup_dirs(&install_path) {
@@ -746,6 +755,11 @@ pub fn cleanup_child_processes() {
             }
         }
     }
+}
+
+/// PID of the process started by this app, as long as that process runs.
+fn tracked_pid() -> Option<u32> {
+    GAME_PID.lock().ok().and_then(|guard| guard.as_ref().and_then(|(pid, _)| *pid))
 }
 
 /// Checks whether a game process is currently running.
