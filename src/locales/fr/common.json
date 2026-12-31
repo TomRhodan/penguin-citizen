@@ -27,6 +27,8 @@
   "status.loading": "Chargement…",
   "status.saved": "Enregistré",
   "status.checking": "Vérification…",
+  "update.available": "disponible",
+  "update.open": "Ouvrir la page de cette version",
   "size.b": "{{n}} o",
   "size.kb": "{{n}} Ko",
   "size.mb": "{{n}} Mo",

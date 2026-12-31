@@ -44,6 +44,7 @@ sha2 = "0.10"
 similar = "2"
 base64 = "0.22"
 getrandom = "0.3"
+semver = "1"
 notify = "6"
 # Remote Deck LAN server (HTTP + WebSocket).
 axum = { version = "0.8", features = ["ws"] }

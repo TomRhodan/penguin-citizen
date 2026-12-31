@@ -3069,6 +3069,7 @@ dependencies = [
  "sc-telemetry-client",
  "sc-telemetry-mock",
  "sc-telemetry-proto",
+ "semver",
  "serde",
  "serde_json",
  "sha2",
