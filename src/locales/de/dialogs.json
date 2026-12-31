@@ -6,6 +6,7 @@
   "prompt.defaultTitle": "Eingabe",
   "prompt.defaultOk": "OK",
   "prompt.defaultCancel": "Abbrechen",
+  "closeRunning.message": "Wenn du Penguin Citizen schließt, werden auch der RSI Launcher und Star Citizen beendet.",
 
   "diff.noChanges": "Keine Unterschiede gefunden.",
   "applyTarget.defaultTitle": "Ziel-Spielversion bestätigen",
