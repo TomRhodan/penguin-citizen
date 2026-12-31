@@ -5,6 +5,8 @@
   "prompt.defaultTitle": "Saisie",
   "prompt.defaultOk": "OK",
   "prompt.defaultCancel": "Annuler",
+  "closeRunning.message": "Fermer Penguin Citizen arrête aussi le RSI Launcher et Star Citizen.",
+
   "diff.noChanges": "Aucune différence trouvée.",
   "applyTarget.defaultTitle": "Confirmer la version du jeu cible",
   "applyTarget.defaultMessage": "Ces modifications seront écrites dans les fichiers du jeu « {{env}} ».",

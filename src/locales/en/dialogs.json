@@ -7,6 +7,8 @@
   "prompt.defaultOk": "OK",
   "prompt.defaultCancel": "Cancel",
 
+  "closeRunning.message": "Closing Penguin Citizen also quits the RSI Launcher and Star Citizen.",
+
   "diff.noChanges": "No differences found.",
   "applyTarget.defaultTitle": "Confirm target game version",
   "applyTarget.defaultMessage": "These changes will be written to the \"{{env}}\" game files.",

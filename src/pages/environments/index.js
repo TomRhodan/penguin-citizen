@@ -1164,10 +1164,11 @@ async function initCloseBlocker() {
     const appWindow = getCurrentWindow();
 
     appWindow.onCloseRequested(async (event) => {
+      // Without this, Tauri destroys the window after this handler, even if the
+      // backend keeps it open. The backend ends the app when it may close.
+      event.preventDefault();
       const { copyingVersion, config } = getState();
       if (copyingVersion) {
-        event.preventDefault();
-
         const confirmed = await confirm(
           t('environments:closeBlocker.copyInProgress', { version: copyingVersion.version }),
           { title: t('environments:closeBlocker.title'), kind: 'warning', okLabel: t('environments:closeBlocker.okLabel'), cancelLabel: t('environments:closeBlocker.cancelLabel') }
