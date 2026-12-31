@@ -228,6 +228,11 @@ pub async fn install_dxvk(
     version: String,
     base_path: String
 ) -> Result<(), String> {
+    // Replacing the DLLs under a running game can crash it. The lock's messages
+    // start with a code for the frontend, which is not needed here.
+    let _lock = crate::installer::lock_idle_prefix()
+        .map_err(|e| e.split_once(": ").map_or(e.clone(), |(_, text)| text.to_string()))?;
+
     let expanded = expand_tilde(&base_path);
     let prefix = Path::new(&expanded);
     let tmp_dir = prefix.join(".tmp");
@@ -321,6 +326,11 @@ pub async fn install_dxvk(
         extract_dir.clone()
     };
 
+    if let Err(e) = check_dxvk_dir(&dxvk_dir) {
+        let _ = tokio::fs::remove_dir_all(&tmp_dir).await;
+        return Err(e);
+    }
+
     // Copy x64 DLLs to system32 (for 64-bit Windows applications)
     let sys32 = prefix.join("drive_c").join("windows").join("system32");
     let x64_dir = dxvk_dir.join("x64");
@@ -329,9 +339,7 @@ pub async fn install_dxvk(
         ::create_dir_all(&sys32).await
         .map_err(|e| format!("Failed to create system32: {}", e))?;
 
-    if x64_dir.is_dir() {
-        copy_dlls(&x64_dir, &sys32)?;
-    }
+    copy_dlls(&x64_dir, &sys32)?;
 
     // Copy x32 DLLs to syswow64 (for 32-bit applications in 64-bit Wine prefix)
     let syswow64 = prefix.join("drive_c").join("windows").join("syswow64");
@@ -341,9 +349,7 @@ pub async fn install_dxvk(
         ::create_dir_all(&syswow64).await
         .map_err(|e| format!("Failed to create syswow64: {}", e))?;
 
-    if x32_dir.is_dir() {
-        copy_dlls(&x32_dir, &syswow64)?;
-    }
+    copy_dlls(&x32_dir, &syswow64)?;
 
     emit("installing", 90.0, "Writing version marker...");
 
@@ -357,6 +363,18 @@ pub async fn install_dxvk(
 
     emit("complete", 100.0, "DXVK installed successfully!");
 
+    Ok(())
+}
+
+/// Checks that an unpacked archive holds the DLLs for 64 and 32 bit. Without
+/// this, an archive with another layout would copy nothing and still count as
+/// installed.
+fn check_dxvk_dir(dxvk_dir: &Path) -> Result<(), String> {
+    for file in ["x64/d3d11.dll", "x64/dxgi.dll", "x32/d3d11.dll", "x32/dxgi.dll"] {
+        if !dxvk_dir.join(file).is_file() {
+            return Err(format!("Unexpected DXVK archive: {} is missing", file));
+        }
+    }
     Ok(())
 }
 
@@ -376,4 +394,22 @@ fn copy_dlls(src_dir: &Path, dest_dir: &Path) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_archive_without_the_dlls_is_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        for dir in ["x64", "x32"] {
+            std::fs::create_dir(tmp.path().join(dir)).unwrap();
+            std::fs::write(tmp.path().join(dir).join("d3d11.dll"), "").unwrap();
+            std::fs::write(tmp.path().join(dir).join("dxgi.dll"), "").unwrap();
+        }
+        assert!(check_dxvk_dir(tmp.path()).is_ok());
+        std::fs::remove_file(tmp.path().join("x32/dxgi.dll")).unwrap();
+        assert!(check_dxvk_dir(tmp.path()).unwrap_err().contains("x32/dxgi.dll"));
+    }
 }
