@@ -10,7 +10,7 @@
 /** Block styles; must equal the Rust `BlockStyle` enum (check-deck.mjs syncs them). */
 export const STYLES = Object.freeze([
   'readout', 'ring', 'tanks', 'shield', 'lamps', 'quantum', 'text',
-  'switch', 'segmented', 'key', 'guarded', 'lamp',
+  'switch', 'segmented', 'key', 'guarded', 'lamp', 'contract',
 ]);
 
 /** The style of a block: its own, else the default of its kind (as Rust `effective_style`). */
@@ -155,6 +155,43 @@ function level(id, env) {
 
 const FACES = ['front', 'back', 'left', 'right'];
 
+/** From this many seconds on the time left of a contract counts as low. */
+export const CONTRACT_LOW_SECONDS = 120;
+
+/**
+ * View model of the tracked contract. `contract` is what the server sent:
+ * `undefined` before its first message, `null` when the player tracks none
+ * (which only a live game can tell). `now` is the server's clock in ms: the
+ * time left is counted down here, the server sends only the end time.
+ */
+export function contractView({ contract, live, now, t }) {
+  const empty = {
+    title: '', giver: '', objective: '', updating: false, progress: null, ratio: null, time: '', timeState: 'neutral',
+  };
+  if (!contract) {
+    const none = contract === null && live;
+    return { ...empty, state: none ? 'neutral' : 'nodata', message: t(none ? 'deck.contract.none' : 'deck.ui.nodata') };
+  }
+  const d = contract.details;
+  if (!d) return { ...empty, state: 'neutral', message: t('deck.contract.loading') };
+
+  const total = d.objectives_total || 0;
+  const done = Math.min(d.objectives_completed || 0, total);
+  const left = d.ends_at_unix_ms == null ? null : Math.max(0, Math.ceil((d.ends_at_unix_ms - now) / 1000));
+  return {
+    state: 'neutral',
+    message: '',
+    title: d.title || t('deck.contract.untitled'),
+    giver: d.giver || '',
+    objective: d.objective || '',
+    updating: contract.updating === true,
+    progress: total > 0 ? `${done} / ${total}` : null,
+    ratio: total > 0 ? done / total : null,
+    time: left == null ? t('deck.contract.no_limit') : formatEta(left),
+    timeState: left != null && left <= CONTRACT_LOW_SECONDS ? 'fault' : 'neutral',
+  };
+}
+
 /** Instrument view model of a block, or `null` for styles the plain `blockView` fields cover. */
 export function instrumentView(block, env) {
   const props = block.props || {};
@@ -223,6 +260,8 @@ export function instrumentView(block, env) {
     }
     case 'text':
       return { text: textOf(fv) };
+    case 'contract':
+      return contractView(env);
     case 'segmented':
       return { ...segmentedView(field, fv?.state ?? null, env.t), text: textOf(fv) };
     default:

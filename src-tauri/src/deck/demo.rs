@@ -57,7 +57,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let mock = MockServer::builder()
-            .frames(demo_frames())
+            .frames(demo_frames(chrono::Utc::now().timestamp_millis()))
             .interval(FRAME_INTERVAL)
             .after_frames(AfterFrames::EndStream)
             .passphrase(PASSPHRASE)

@@ -67,6 +67,8 @@
 .deck-inst__lamp-label,
 .deck-inst__qt-eta-label,
 .deck-inst__qt-meter-label,
+.deck-inst__ct-label,
+.deck-inst__ct-updating,
 .deck-inst__seg-item {
   font-family: var(--font-label);
   font-weight: 600;
@@ -757,6 +759,88 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
   font-weight: 500;
 }
 
+/*
+ * contract: a card for a whole page. Title and objective wrap (they can be
+ * long) and end in an ellipsis; progress and time left stay at the bottom.
+ */
+.deck-inst--contract { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+.deck-inst__ct-message {
+  align-self: center;
+  justify-self: center;
+  color: var(--steel);
+  font-family: var(--font-sans);
+  font-size: 1.2rem; font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+  text-align: center;
+}
+.deck-inst__ct-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-column-gap: 24px;
+  grid-row-gap: 12px;
+  min-height: 0;
+}
+.deck-inst__ct-title,
+.deck-inst__ct-objective > .deck-inst__ct-value {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+}
+.deck-inst__ct-title {
+  grid-column: 1 / -1;
+  font-size: 1.4rem; font-size: clamp(1.4rem, 3.4vw, 2.6rem);
+  font-weight: 650;
+  -webkit-line-clamp: 2;
+}
+.deck-inst__ct-label {
+  display: block;
+  color: var(--steel);
+  font-size: var(--font-xs);
+}
+.deck-inst__ct-giver { grid-column: 1; grid-row: 2; min-width: 0; }
+.deck-inst__ct-giver > .deck-inst__ct-value {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: var(--font-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-inst__ct-updating {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  color: var(--attention);
+  font-size: var(--font-xs);
+}
+.deck-inst__ct-objective {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: center;
+  min-height: 0;
+}
+.deck-inst__ct-objective > .deck-inst__ct-value {
+  margin-top: 4px;
+  font-size: 1.1rem; font-size: clamp(1.1rem, 2.6vw, 2rem);
+  -webkit-line-clamp: 4;
+}
+.deck-inst__ct-progress { grid-column: 1; grid-row: 4; align-self: end; min-width: 0; }
+.deck-inst__ct-time { grid-column: 2; grid-row: 4; align-self: end; min-width: 0; text-align: right; }
+.deck-inst__ct-progress > .deck-inst__ct-value,
+.deck-inst__ct-time > .deck-inst__ct-value {
+  display: block;
+  overflow: hidden;
+  font-size: 1.3rem; font-size: clamp(1.3rem, 3.4vw, 2.6rem);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-inst__ct-progress > .deck-inst__tape { margin-top: 6px; }
+.deck-inst__ct-time[data-state='fault'] > .deck-inst__ct-value { color: var(--fault); }
+
 /* segmented: the mode selector, the current mode marked (selected = brass). */
 /* The current mode always shows in full; its neighbours give way. */
 .deck-inst__seg {
@@ -1105,6 +1189,8 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
   /* The mode selectors' group (master/operator mode) leads every page, so
      the mode buttons keep their place when the page changes. */
   [data-modes='true'] { order: -1; }
+  /* Narrow but tall: room for one more line of a long contract title. */
+  .deck-inst__ct-title { -webkit-line-clamp: 3; }
 }
 
 @keyframes deck-spin { to { transform: rotate(1turn); } }

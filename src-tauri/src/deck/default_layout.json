@@ -197,6 +197,13 @@
         {"id": "scan.scan", "kind": "trigger", "x": 1, "y": 3, "w": 1, "h": 1, "props": {"action": "v_scanning_trigger_scan", "hold": true, "label_key": "deck.block.scan"}},
         {"id": "scan.atc_request", "kind": "trigger", "x": 2, "y": 3, "w": 1, "h": 1, "props": {"action": "v_atc_request", "label_key": "deck.block.atc_request"}}
       ]
+    },
+    {
+      "name": "CONTRACT",
+      "title_key": "deck.page.contract",
+      "blocks": [
+        {"id": "contract.tracked", "kind": "value", "x": 0, "y": 0, "w": 6, "h": 4, "props": {"label_key": "deck.block.contract", "style": "contract"}}
+      ]
     }
   ]
 }

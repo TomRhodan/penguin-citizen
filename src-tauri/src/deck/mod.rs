@@ -2,6 +2,7 @@
 
 pub mod actions;
 pub mod context;
+pub mod contract;
 pub mod fields;
 pub mod layout;
 

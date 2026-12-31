@@ -296,7 +296,7 @@ async fn hello_then_fields_and_context_arrive() {
     let hello = recv(&mut ws, WAIT).await.unwrap();
     assert_eq!(hello["type"], "hello");
     assert_eq!(hello["actions_enabled"], true);
-    assert_eq!(hello["layout"]["pages"].as_array().unwrap().len(), 6);
+    assert_eq!(hello["layout"]["pages"].as_array().unwrap().len(), 7);
     assert!(hello["fields"].as_array().unwrap().iter().any(|f| f["id"] == "heart_rate"));
     // the allowlist may still be on its way; a newer hello then follows
     let mut hello = hello;
