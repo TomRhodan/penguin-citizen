@@ -21,67 +21,18 @@ pub async fn backup_profile(
     let id = now.format("%Y-%m-%dT%H-%M-%S").to_string();
     let bdir = backup_version_dir(&v)?;
     let target = bdir.join(&id);
+    let is_new = !target.exists();
     fs::create_dir_all(&target).map_err(|e| format!("Failed to create backup dir: {}", e))?;
 
     let expanded = expand_tilde(&gp);
     let user_base = get_sc_base_path(&expanded)?.join(&v).join("user/client/0");
-    let pdir = user_base.join("Profiles/default");
-    let mut fs_list = vec![];
-    let mut hashes = HashMap::new();
-    for f in &["actionmaps.xml", "attributes.xml", "profile.xml"] {
-        let src = pdir.join(f);
-        if src.exists() {
-            if let Some(h) = hash_file(&src) { hashes.insert(f.to_string(), h); }
-            if let Err(e) = fs::copy(&src, target.join(f)) {
-                log::warn!("Failed to backup {}: {}", f, e);
-            } else {
-                fs_list.push(f.to_string());
-            }
+    let ProfileCopy { files: fs_list, hashes, failed } = copy_profile_files(&user_base, &target);
+    if !failed.is_empty() {
+        // An incomplete backup must not look like a usable one
+        if is_new {
+            let _ = fs::remove_dir_all(&target);
         }
-    }
-
-    // Backup Controls/Mappings
-    if let Some(controls_dir) = find_dir_case_insensitive(&user_base, &["Controls/Mappings", "controls/mappings", "controls/Mappings"]) {
-        let target_controls = target.join("controls_mappings");
-        fs::create_dir_all(&target_controls).map_err(|e| format!("Failed to create controls backup dir: {}", e))?;
-        if let Ok(entries) = fs::read_dir(&controls_dir) {
-            for e in entries.flatten() {
-                let path = e.path();
-                if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("xml")) {
-                    if let Some(name) = path.file_name() {
-                        let key = format!("controls_mappings/{}", name.to_string_lossy());
-                        if let Some(h) = hash_file(&path) { hashes.insert(key.clone(), h); }
-                        if let Err(e) = fs::copy(&path, target_controls.join(name)) {
-                            log::warn!("Failed to backup {}: {}", key, e);
-                        } else {
-                            fs_list.push(key);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Backup CustomCharacters
-    if let Some(chars_dir) = find_dir_case_insensitive(&user_base, &["CustomCharacters", "customcharacters"]) {
-        let target_chars = target.join("custom_characters");
-        fs::create_dir_all(&target_chars).map_err(|e| format!("Failed to create chars backup dir: {}", e))?;
-        if let Ok(entries) = fs::read_dir(&chars_dir) {
-            for e in entries.flatten() {
-                let path = e.path();
-                if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("chf")) {
-                    if let Some(name) = path.file_name() {
-                        let key = format!("custom_characters/{}", name.to_string_lossy());
-                        if let Some(h) = hash_file(&path) { hashes.insert(key.clone(), h); }
-                        if let Err(e) = fs::copy(&path, target_chars.join(name)) {
-                            log::warn!("Failed to backup {}: {}", key, e);
-                        } else {
-                            fs_list.push(key);
-                        }
-                    }
-                }
-            }
-        }
+        return Err(format!("Could not copy: {}", failed.join(", ")));
     }
 
     // Derive device_map from the backed-up actionmaps.xml
@@ -111,6 +62,74 @@ pub async fn backup_profile(
 
     Ok(info)
 }
+
+/// Result of copying the live profile files into a backup folder.
+struct ProfileCopy {
+    /// Copied files, relative to the backup folder
+    files: Vec<String>,
+    /// Hashes of the copied files
+    hashes: HashMap<String, String>,
+    /// Files that exist but could not be copied
+    failed: Vec<String>,
+}
+
+/// Copies `src` to `dest`. A failed copy leaves an existing `dest` untouched.
+fn copy_replacing(src: &Path, dest: &Path) -> std::io::Result<()> {
+    let mut tmp = dest.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = PathBuf::from(tmp);
+    let result = fs::copy(src, &tmp).and_then(|_| fs::rename(&tmp, dest));
+    if result.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    result
+}
+
+/// Copies the base files, the controls mappings and the custom characters from
+/// the live folder `user_base` into the backup folder `target`.
+fn copy_profile_files(user_base: &Path, target: &Path) -> ProfileCopy {
+    let mut copy = ProfileCopy { files: vec![], hashes: HashMap::new(), failed: vec![] };
+    let mut add = |src: &Path, key: String| {
+        match copy_replacing(src, &target.join(&key)) {
+            Ok(()) => {
+                if let Some(h) = hash_file(src) { copy.hashes.insert(key.clone(), h); }
+                copy.files.push(key);
+            }
+            Err(e) => {
+                log::warn!("Failed to backup {}: {}", key, e);
+                copy.failed.push(key);
+            }
+        }
+    };
+
+    for f in &["actionmaps.xml", "attributes.xml", "profile.xml"] {
+        let src = user_base.join("Profiles/default").join(f);
+        if src.exists() {
+            add(&src, f.to_string());
+        }
+    }
+
+    let folders: [(&[&str], &str, &str); 2] = [
+        (&["Controls/Mappings", "controls/mappings", "controls/Mappings"], "controls_mappings", "xml"),
+        (&["CustomCharacters", "customcharacters"], "custom_characters", "chf"),
+    ];
+    for (names, folder, extension) in folders {
+        let Some(dir) = find_dir_case_insensitive(user_base, names) else { continue };
+        if let Err(e) = fs::create_dir_all(target.join(folder)) {
+            // The copies below fail too and are reported
+            log::warn!("Failed to create {}: {}", folder, e);
+        }
+        for path in fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()) {
+            if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case(extension)) {
+                if let Some(name) = path.file_name() {
+                    add(&path, format!("{}/{}", folder, name.to_string_lossy()));
+                }
+            }
+        }
+    }
+    copy
+}
+
 /// Copies the base profile files of a backup into the live profile folder.
 /// The live telemetry settings are kept (see `restore_attributes`). Returns the
 /// names of the files that could not be restored.
@@ -1401,56 +1420,12 @@ pub async fn update_backup_from_sc(
 
     let expanded = expand_tilde(&gp);
     let user_base = get_sc_base_path(&expanded)?.join(&v).join("user/client/0");
-    let pdir = user_base.join("Profiles/default");
-
-    let mut fs_list = vec![];
-    let mut hashes = HashMap::new();
-
-    // 1. Base files
-    for f in &["actionmaps.xml", "attributes.xml", "profile.xml"] {
-        let src = pdir.join(f);
-        if src.exists() {
-            if let Some(h) = hash_file(&src) { hashes.insert(f.to_string(), h); }
-            fs::copy(&src, target.join(f)).ok();
-            fs_list.push(f.to_string());
-        }
-    }
-
-    // 2. Controls/Mappings
-    if let Some(controls_dir) = find_dir_case_insensitive(&user_base, &["Controls/Mappings", "controls/mappings", "controls/Mappings"]) {
-        let target_controls = target.join("controls_mappings");
-        fs::create_dir_all(&target_controls).ok();
-        if let Ok(entries) = fs::read_dir(&controls_dir) {
-            for e in entries.flatten() {
-                let path = e.path();
-                if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("xml")) {
-                    if let Some(name) = path.file_name() {
-                        let key = format!("controls_mappings/{}", name.to_string_lossy());
-                        if let Some(h) = hash_file(&path) { hashes.insert(key.clone(), h); }
-                        fs::copy(&path, target_controls.join(name)).ok();
-                        fs_list.push(key);
-                    }
-                }
-            }
-        }
-    }
-
-    // 3. CustomCharacters
-    if let Some(chars_dir) = find_dir_case_insensitive(&user_base, &["CustomCharacters", "customcharacters"]) {
-        let target_chars = target.join("custom_characters");
-        fs::create_dir_all(&target_chars).ok();
-        if let Ok(entries) = fs::read_dir(&chars_dir) {
-            for e in entries.flatten() {
-                let path = e.path();
-                if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("chf")) {
-                    if let Some(name) = path.file_name() {
-                        let key = format!("custom_characters/{}", name.to_string_lossy());
-                        if let Some(h) = hash_file(&path) { hashes.insert(key.clone(), h); }
-                        fs::copy(&path, target_chars.join(name)).ok();
-                        fs_list.push(key);
-                    }
-                }
-            }
+    let ProfileCopy { files: mut fs_list, mut hashes, failed } = copy_profile_files(&user_base, &target);
+    // The backup still holds the older version of a file that could not be copied
+    for file in failed.iter().filter(|f| info.files.contains(f)) {
+        fs_list.push(file.clone());
+        if let Some(hash) = info.file_hashes.get(file) {
+            hashes.insert(file.clone(), hash.clone());
         }
     }
 
@@ -1484,6 +1459,9 @@ pub async fn update_backup_from_sc(
     fs::write(&meta_path, serde_json::to_string_pretty(&info).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
 
+    if !failed.is_empty() {
+        return Err(format!("Could not copy: {}", failed.join(", ")));
+    }
     log::info!("Updated profile {} from current SC files", bid);
     Ok(())
 }
@@ -1491,6 +1469,31 @@ pub async fn update_backup_from_sc(
 #[cfg(test)]
 mod restore_tests {
     use super::*;
+
+    #[test]
+    fn a_file_that_cannot_be_copied_is_reported_and_the_old_copy_is_kept() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (live, target) = (tmp.path().join("live"), tmp.path().join("backup"));
+        fs::create_dir_all(live.join("Profiles/default")).unwrap();
+        fs::create_dir_all(live.join("Controls/Mappings")).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        fs::write(live.join("Profiles/default/profile.xml"), "new").unwrap();
+        // A folder with the name of the file: exists, but cannot be copied
+        fs::create_dir(live.join("Profiles/default/attributes.xml")).unwrap();
+        fs::write(target.join("attributes.xml"), "old").unwrap();
+        fs::write(live.join("Controls/Mappings/stick.XML"), "stick").unwrap();
+        fs::write(live.join("Controls/Mappings/notes.txt"), "no").unwrap();
+
+        let mut copy = copy_profile_files(&live, &target);
+        copy.files.sort();
+        assert_eq!(copy.files, ["controls_mappings/stick.XML", "profile.xml"]);
+        assert_eq!(copy.failed, ["attributes.xml"]);
+        assert_eq!(copy.hashes.len(), 2);
+        assert_eq!(fs::read_to_string(target.join("attributes.xml")).unwrap(), "old");
+        assert_eq!(fs::read_to_string(target.join("profile.xml")).unwrap(), "new");
+        assert!(!target.join("attributes.xml.tmp").exists());
+        assert!(!target.join("controls_mappings/notes.txt").exists());
+    }
 
     #[test]
     fn a_restored_backup_does_not_bring_telemetry_back() {
