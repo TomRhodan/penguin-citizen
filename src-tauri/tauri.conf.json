@@ -1,6 +1,6 @@
 {
   "productName": "Penguin Citizen",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "identifier": "com.penguincitizen.launcher",
   "bundle": {
     "active": true,

@@ -65,18 +65,18 @@ const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 // runtime hydrator replaces them with the real bytes from the GitHub
 // API on page load.
 export const FALLBACK = {
-  version: '0.7.0',
+  version: '0.7.1',
   assets: {
     deb: {
-      url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.0/Penguin.Citizen_0.7.0_amd64.deb',
+      url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.1/Penguin.Citizen_0.7.1_amd64.deb',
       size: 13_940_426,
     },
     appimage: {
-      url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.0/Penguin.Citizen_0.7.0_amd64.AppImage',
+      url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.1/Penguin.Citizen_0.7.1_amd64.AppImage',
       size: 87_419_384,
     },
     portable: {
-      url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.0/penguin-citizen_0.7.0_amd64_portable.tar.gz',
+      url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.1/penguin-citizen_0.7.1_amd64_portable.tar.gz',
       size: 103_572_257,
     },
   },

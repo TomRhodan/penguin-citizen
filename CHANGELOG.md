@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Thanks to @MagnanGG for all changes with a number in this section.
+## [0.7.1] - 2026-12-31
+
+Thanks to @MagnanGG for all changes with a number in this release.
 
 ### Added
 - **The app asks before closing while the game runs** — Closing the window also ends the RSI Launcher and Star Citizen if they were started from the app. It now asks first. (#27)
