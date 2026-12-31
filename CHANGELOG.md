@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Thanks to @MagnanGG for all changes in this section.
+
+### Added
+- **The app asks before closing while the game runs** — Closing the window also ends the RSI Launcher and Star Citizen if they were started from the app. It now asks first. (#27)
+
+### Changed
+- **Sizes, numbers and dates follow the app language** — German and French use a decimal comma, and French shows Ko/Mo/Go. (#35)
+- **Clearer French wording** — Small corrections after a second full review. (#34)
+
+### Fixed
+- **Settings survive a full disk** — If the disk was full or the app was killed while `config.json` was being written, all launch profiles and settings were lost and the first setup appeared again. The old file now stays in place until the new one is complete. (#23)
+- **Running the setup again keeps your launch profiles** — If the game folder was missing at the start, for example because its drive was not mounted, finishing the setup replaced all profiles and settings with defaults. (#25)
+- **Launch no longer ends a game that was started another way** — If Star Citizen is already running, for example from a desktop shortcut, Launch now says so instead of killing it. "Quit game" and closing the app can also no longer hit another program that got the same process number. (#26)
+- **Backups report files that could not be copied** — Creating or updating a backup claimed success even when files were missing. An incomplete new backup is now removed, and an import stops before changing anything if its safety backup fails. (#29)
+- **The buttons in the Language tab respond again** — Install, Update and Remove did nothing once the dates of the translations had loaded. (#22)
+- **The translation update at launch works** — It failed every time and then said that everything was up to date. (#28)
+- **Updating a translation no longer adds `g_language` lines to `USER.cfg`** — Duplicates from earlier updates are removed with the next one. (#24)
+- **A lowercase `user.cfg` is recognised** — The app showed no settings and created a second `USER.cfg` next to it. (#30)
+- **DXVK is only installed when it is safe** — The installation now stops while the launcher or the game runs, and an archive without the expected files no longer counts as installed. (#32)
+- **Deleting a game version warns about linked versions** — If other versions use its `Data.p4k` through a link, the confirmation names them. (#31)
+- **Remaining English texts are translated** — The install path check, backup contents, the Compare tab and labels for screen readers were always in English. (#35)
+- **Community figures no longer overlap their labels on the Play page.** (#33)
+
+### Build
+- **494 backend tests passing**, `cargo clippy --tests --all-targets -- -D warnings` clean.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added
