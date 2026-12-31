@@ -281,6 +281,7 @@
   "storage.deleteDesc": "Supprime de votre disque tout le dossier de cette version du jeu pour libérer de l’espace. Cette action est irréversible. Tous les réglages du jeu et le fichier Data.p4k de <strong>{{version}}</strong> seront définitivement supprimés.",
   "storage.deleteButton": "Supprimer {{version}}",
   "storage.deleteConfirm": "Voulez-vous vraiment supprimer la version {{version}} du jeu ? Le dossier et toutes les données du jeu seront définitivement supprimés.",
+  "storage.deleteLinked": "Le Data.p4k de {{version}} sert aussi à : {{versions}}. Le jeu ne pourra plus s’y lancer.",
   "storage.deleteTitle": "Supprimer la version du jeu",
   "dataP4k.copyTitle": "Copier Data.p4k",
   "dataP4k.fromTo": "De <strong>{{source}}</strong> vers <strong>{{target}}</strong>",

@@ -187,6 +187,25 @@ export async function createP4kPlaceholders(version) {
 // ── Version Management ──
 
 /**
+ * Lists the versions whose Data.p4k is a link into the folder of `version`.
+ * They lose their game data when that folder is deleted.
+ *
+ * @param {string} version - Version name whose folder is the link target
+ * @param {Object} config - App config with the install path
+ * @returns {Promise<string[]>} Names of the linked versions
+ */
+async function versionsLinkedTo(version, config) {
+  if (!config?.install_path) return [];
+  // Read again: a link may have been created since the page was loaded
+  const versions = await invoke('detect_sc_versions', { gp: config.install_path })
+    .catch(() => getState().scVersions || []);
+  return versions
+    .filter((v) => v.version !== version && v.data_p4k_is_symlink
+      && (v.data_p4k_symlink_target || '').split('/').at(-2) === version)
+    .map((v) => v.version);
+}
+
+/**
  * Deletes a complete SC environment (folder + all data) after double confirmation.
  * Resets the active version if the deleted version was active.
  *
@@ -198,7 +217,12 @@ export async function deleteScVersion(version, callbacks = {}) {
 
   const { config, activeScVersion } = getState();
 
-  const confirmed = await confirm(t('environments:storage.deleteConfirm', { version }), {
+  let message = t('environments:storage.deleteConfirm', { version });
+  const linked = await versionsLinkedTo(version, config);
+  if (linked.length) {
+    message += `\n\n${t('environments:storage.deleteLinked', { versions: linked.join(', '), version })}`;
+  }
+  const confirmed = await confirm(message, {
     title: t('environments:storage.deleteTitle'),
     kind: 'warning',
   });

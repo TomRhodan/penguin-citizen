@@ -281,6 +281,7 @@
   "storage.deleteDesc": "Delete this entire game version folder from your hard drive to free up space. This action cannot be undone. All game settings and the Data.p4k file for <strong>{{version}}</strong> will be permanently removed.",
   "storage.deleteButton": "Delete {{version}}",
   "storage.deleteConfirm": "Are you absolutely sure you want to delete the game version {{version}}? This will permanently remove the folder and all game data.",
+  "storage.deleteLinked": "The Data.p4k of {{version}} is also used by: {{versions}}. The game will no longer start there.",
   "storage.deleteTitle": "Delete game version",
   "dataP4k.copyTitle": "Copy Data.p4k",
   "dataP4k.fromTo": "From <strong>{{source}}</strong> to <strong>{{target}}</strong>",
