@@ -49,6 +49,8 @@ let currentStep = 1;
 let installMode = 'full';
 /** @type {Object|null} Result of the existing installation check */
 let detectedInstallation = null;
+/** @type {string[]} Names of the runners found at the selected path */
+let foundRunners = [];
 /** @type {number|null} Debounce timer for path validation */
 let validateTimer = null;
 
@@ -69,6 +71,56 @@ export function renderSetup(container, { defaultPath: defPath, onComplete }) {
   currentStep = 1;
 
   renderDisclaimerStep(container, { onComplete });
+}
+
+/**
+ * Builds the config that the wizard saves.
+ *
+ * The wizard also appears when the configured folder is missing, e.g. because
+ * its drive is not mounted. The launch profiles and settings from before are
+ * then kept and only the values chosen here change.
+ *
+ * @param {string} mode - Installation mode: 'full' or 'quick'
+ * @returns {Promise<Object>} Config for `save_config`
+ */
+async function buildConfig(mode) {
+  const existing = await invoke('load_config');
+  // Only an installation that was found decides about the runner
+  const detected = detectedInstallation?.launcher_exe_exists ? foundRunners[0] : undefined;
+  // After a reset only the GitHub token is left, which `save_config` keeps itself.
+  if (existing?.install_path) {
+    const state = existing.launch_working_state;
+    const runner = foundRunners.includes(state.runner_name) ? state.runner_name : detected ?? state.runner_name;
+    return {
+      ...existing,
+      install_path: currentPath,
+      launch_working_state: { ...state, runner_name: runner },
+      install_mode: mode,
+    };
+  }
+
+  // Default configuration with sensible presets
+  return {
+    install_path: currentPath,
+    launch_working_state: {
+      runner_name: detected ?? '',
+      performance: {
+        esync: true,
+        fsync: true,
+        dxvk_async: true,
+        mangohud: false,
+        dxvk_hud: false,
+        wayland: true,
+        hdr: false,
+        fsr: false,
+        primary_monitor: null,
+      },
+    },
+    github_token: null,
+    log_level: 'info',
+    auto_backup_on_launch: null,
+    install_mode: mode,
+  };
 }
 
 /**
@@ -230,12 +282,10 @@ function renderDirectoryStep(container, { onComplete }) {
 
     try {
       // Step 1: Check if runners already exist at the selected path
-      let existingRunnerName = null;
+      foundRunners = [];
       try {
         const scanResult = await invoke('scan_runners', { basePath: currentPath });
-        if (scanResult.runners && scanResult.runners.length > 0) {
-          existingRunnerName = scanResult.runners[0].name;
-        }
+        foundRunners = (scanResult.runners ?? []).map((runner) => runner.name);
       } catch (e) {
         // Ignore scan errors - no problem if no runners are found
       }
@@ -244,7 +294,7 @@ function renderDirectoryStep(container, { onComplete }) {
       const existingConfig = {
         install_path: currentPath,
         launch_working_state: {
-          runner_name: existingRunnerName ?? '',
+          runner_name: foundRunners[0] ?? '',
           performance: {},
         },
       };
@@ -271,30 +321,7 @@ function renderDirectoryStep(container, { onComplete }) {
 
       await invoke('create_install_directory', { path: currentPath });
 
-      // Save default configuration with sensible presets
-      await invoke('save_config', {
-        config: {
-          install_path: currentPath,
-          launch_working_state: {
-            runner_name: '',
-            performance: {
-              esync: true,
-              fsync: true,
-              dxvk_async: true,
-              mangohud: false,
-              dxvk_hud: false,
-              wayland: true,
-              hdr: false,
-              fsr: false,
-              primary_monitor: null,
-            },
-          },
-          github_token: null,
-          log_level: 'info',
-          auto_backup_on_launch: null,
-          install_mode: 'full',
-        },
-      });
+      await invoke('save_config', { config: await buildConfig('full') });
 
       // Setup complete - invoke callback to switch to the main view
       onComplete();
@@ -473,29 +500,7 @@ function showInstallModeModal(container, { onComplete, continueBtn }) {
       await invoke('create_install_directory', { path: currentPath });
 
       // Save config with detected runner and selected installation mode
-      await invoke('save_config', {
-        config: {
-          install_path: currentPath,
-          launch_working_state: {
-            runner_name: detectedInstallation.runner_name ?? '',
-            performance: {
-              esync: true,
-              fsync: true,
-              dxvk_async: true,
-              mangohud: false,
-              dxvk_hud: false,
-              wayland: true,
-              hdr: false,
-              fsr: false,
-              primary_monitor: null,
-            },
-          },
-          github_token: null,
-          log_level: 'info',
-          auto_backup_on_launch: null,
-          install_mode: installMode,
-        },
-      });
+      await invoke('save_config', { config: await buildConfig(installMode) });
 
       modal.remove();
       onComplete();
