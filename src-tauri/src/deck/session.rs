@@ -1018,7 +1018,7 @@ mod tests {
             ..TelemetryStreamResponse::default()
         };
         let dir = tempfile::tempdir().unwrap();
-        let (hub, senders, _session) = hub(&dir);
+        let (hub, senders, session) = hub(&dir);
         let send = |f: TelemetryStreamResponse| {
             // as the SDK does it: the contract first, then the frame
             senders.contract.send_if_modified(|c| c.absorb(&f));
@@ -1044,6 +1044,10 @@ mod tests {
         assert!(next_contract(&mut handle).await.is_some());
         let mut second = hub.connect(Transport::Local);
         assert!(next_contract(&mut second).await.is_some());
+
+        // Telemetry switched off: no old contract stays behind.
+        session.send_replace(None);
+        assert_eq!(next_contract(&mut second).await, None);
     }
 
     #[test]

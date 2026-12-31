@@ -840,6 +840,14 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
 }
 .deck-inst__ct-progress > .deck-inst__tape { margin-top: 6px; }
 .deck-inst__ct-time[data-state='fault'] > .deck-inst__ct-value { color: var(--fault); }
+/* Phones in landscape: little height, so smaller texts and fewer lines. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .deck-inst__ct-body { grid-row-gap: 6px; }
+  .deck-inst__ct-title { font-size: 1.3rem; }
+  .deck-inst__ct-objective > .deck-inst__ct-value { font-size: 1.1rem; -webkit-line-clamp: 2; }
+  .deck-inst__ct-progress > .deck-inst__ct-value,
+  .deck-inst__ct-time > .deck-inst__ct-value { font-size: 1.3rem; }
+}
 
 /* segmented: the mode selector, the current mode marked (selected = brass). */
 /* The current mode always shows in full; its neighbours give way. */
@@ -1189,8 +1197,9 @@ button.deck-block__face:focus:not(:focus-visible) { outline: none; }
   /* The mode selectors' group (master/operator mode) leads every page, so
      the mode buttons keep their place when the page changes. */
   [data-modes='true'] { order: -1; }
-  /* Narrow but tall: room for one more line of a long contract title. */
+  /* Narrow but tall: room for more lines of a long contract. */
   .deck-inst__ct-title { -webkit-line-clamp: 3; }
+  .deck-inst__ct-objective > .deck-inst__ct-value { -webkit-line-clamp: 8; }
 }
 
 @keyframes deck-spin { to { transform: rotate(1turn); } }
