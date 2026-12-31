@@ -87,7 +87,10 @@ pub(crate) fn lock_idle_prefix() -> Result<PrefixLock, String> {
 /// Stores the PID of the running game process together with the installation path.
 /// Needed to terminate the process later (stop_game) and
 /// clean up the associated wineserver.
-pub(crate) static GAME_PID: Mutex<Option<(u32, String)>> = Mutex::new(None);
+///
+/// The PID is `None` once the started process has ended while the session goes
+/// on in the prefix: the system may give the number to another program then.
+pub(crate) static GAME_PID: Mutex<Option<(Option<u32>, String)>> = Mutex::new(None);
 
 /// Directory of the runner the last launch used.
 ///

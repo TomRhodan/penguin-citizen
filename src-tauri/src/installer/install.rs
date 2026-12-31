@@ -854,7 +854,7 @@ pub async fn run_installation(app: AppHandle, config: AppConfig) -> Result<(), S
     let pid = child.id();
 
     // Store PID so the launch page and stop_game know a process is running
-    *GAME_PID.lock().unwrap_or_else(|e| e.into_inner()) = Some((pid, install_path.clone()));
+    *GAME_PID.lock().unwrap_or_else(|e| e.into_inner()) = Some((Some(pid), install_path.clone()));
 
     let _ = app.emit("launch-started", "RSI Launcher process started");
     let _ = app.emit("launch-log", &format!("> RSI Launcher started (PID: {})", pid));
