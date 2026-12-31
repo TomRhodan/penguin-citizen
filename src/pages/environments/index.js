@@ -32,7 +32,6 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { confirm, showDiff, showNotification, prompt, resetApplyTargetSkip } from '../../utils/dialogs.js';
 import { logError } from '../../utils/error-handler.js';
 import { escapeHtml } from '../../utils.js';
@@ -1152,53 +1151,6 @@ function attachProfilesEventListeners() {
   // Compare-with-SC tab listeners
   attachCompareEventListeners(rerenderFromState);
 }
-
-// ==================== App Close Blocker ====================
-
-/**
- * Initializes a window close blocker that prevents closing the app
- * while a Data.p4k copy operation is in progress.
- */
-async function initCloseBlocker() {
-  try {
-    const appWindow = getCurrentWindow();
-
-    appWindow.onCloseRequested(async (event) => {
-      // Without this, Tauri destroys the window after this handler, even if the
-      // backend keeps it open. The backend ends the app when it may close.
-      event.preventDefault();
-      const { copyingVersion, config } = getState();
-      if (copyingVersion) {
-        const confirmed = await confirm(
-          t('environments:closeBlocker.copyInProgress', { version: copyingVersion.version }),
-          { title: t('environments:closeBlocker.title'), kind: 'warning', okLabel: t('environments:closeBlocker.okLabel'), cancelLabel: t('environments:closeBlocker.cancelLabel') }
-        );
-
-        if (confirmed) {
-          try {
-            await invoke('abort_copy_data_p4k');
-            showNotification(t('environments:notification.copyCancelledAndDeleted'), 'info');
-          } catch (e) {
-            console.error('Failed to abort copy:', e);
-          }
-
-          setState({ copyingVersion: null });
-
-          const scVersions = await invoke('detect_sc_versions', { gp: config.install_path });
-          setState({ scVersions });
-          renderEnvironments(document.getElementById('content'));
-
-          await appWindow.close();
-        }
-      }
-    });
-  } catch (e) {
-    console.warn('Close blocker not available:', e);
-  }
-}
-
-// Initialize close blocker when module loads
-initCloseBlocker();
 
 // ==================== Entry Point ====================
 

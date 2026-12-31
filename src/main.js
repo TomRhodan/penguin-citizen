@@ -87,23 +87,36 @@ document.getElementById('btn-close').addEventListener('click', () => {
   appWindow.close();
 });
 
-// The backend does not close the window while the launcher or the game runs,
-// because closing ends them too. Ask first.
+// The backend does not close the window while a Data.p4k is copied or the
+// launcher or the game runs, because closing ends them too. Ask first, and stop
+// nothing before every question is answered with yes.
 let askingToClose = false;
-listen('close-while-running', async () => {
+listen('close-while-busy', async ({ payload }) => {
   if (askingToClose) return;
   askingToClose = true;
   try {
-    const quit = await confirm(t('dialogs:closeRunning.message'), {
-      title: t('play:start.running'),
-      kind: 'warning',
-      okLabel: t('play:start.stop'),
-    });
-    if (quit) {
-      // Fails when the game has ended in the meantime
-      await invoke('stop_game').catch(() => {});
-      await appWindow.close();
+    if (payload.copying_to) {
+      const stopCopy = await confirm(t('environments:closeBlocker.copyInProgress', { version: payload.copying_to }), {
+        title: t('environments:closeBlocker.title'),
+        kind: 'warning',
+        okLabel: t('environments:closeBlocker.okLabel'),
+        cancelLabel: t('environments:closeBlocker.cancelLabel'),
+      });
+      if (!stopCopy) return;
     }
+    if (payload.game_running) {
+      const quit = await confirm(t('dialogs:closeRunning.message'), {
+        title: t('play:start.running'),
+        kind: 'warning',
+        okLabel: t('play:start.stop'),
+      });
+      if (!quit) return;
+    }
+    // Does nothing when the copy has finished in the meantime
+    if (payload.copying_to) await invoke('abort_copy_data_p4k');
+    // Fails when the game has ended in the meantime
+    if (payload.game_running) await invoke('stop_game').catch(() => {});
+    await appWindow.close();
   } catch (err) {
     console.error('Closing failed:', err);
   } finally {

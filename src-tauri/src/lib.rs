@@ -829,11 +829,17 @@ pub fn run() {
                 if !should_exit_on_close(window.label()) {
                     return;
                 }
-                // Closing also ends the launcher and the game, so the frontend
-                // asks first. It stops them and closes again after a yes.
-                if installer::is_game_running() {
+                // Closing also ends the launcher and the game and stops a running
+                // Data.p4k copy, so the frontend asks first. It stops them and
+                // closes again after a yes.
+                let game_running = installer::is_game_running();
+                let copying_to = sc_config::p4k::running_copy();
+                if game_running || copying_to.is_some() {
                     api.prevent_close();
-                    let _ = window.emit("close-while-running", ());
+                    let _ = window.emit("close-while-busy", serde_json::json!({
+                        "game_running": game_running,
+                        "copying_to": copying_to,
+                    }));
                     return;
                 }
                 // Kill all child processes (game, wineserver) to prevent orphans

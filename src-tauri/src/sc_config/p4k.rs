@@ -215,7 +215,7 @@ async fn copy_in_background(
     version: String,
     app_handle: tauri::AppHandle,
 ) -> Result<(), String> {
-    let running = RunningCopy::start()?;
+    let running = RunningCopy::start(&version)?;
     let start_time = std::time::Instant::now();
     tokio::task::spawn_blocking(move || {
         // Held by the thread itself: abort waits until the files are cleaned up.
@@ -239,17 +239,24 @@ async fn copy_in_background(
 
 /// Set to stop the running copy; checked before every chunk.
 static COPY_CANCEL: AtomicBool = AtomicBool::new(false);
-/// Whether a copy is running. Only one may run at a time.
-static COPY_RUNNING: AtomicBool = AtomicBool::new(false);
+/// Target version of the running copy. Only one may run at a time.
+static COPY_RUNNING: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Version that a `Data.p4k` is being copied to right now, if any.
+pub(crate) fn running_copy() -> Option<String> {
+    COPY_RUNNING.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
 
 /// Marks a copy as running until it is dropped.
 struct RunningCopy;
 
 impl RunningCopy {
-    fn start() -> Result<Self, String> {
-        if COPY_RUNNING.swap(true, Ordering::SeqCst) {
+    fn start(version: &str) -> Result<Self, String> {
+        let mut copy = COPY_RUNNING.lock().unwrap_or_else(|e| e.into_inner());
+        if copy.is_some() {
             return Err("copy_running: another Data.p4k copy is still running".to_string());
         }
+        *copy = Some(version.to_string());
         COPY_CANCEL.store(false, Ordering::SeqCst);
         Ok(Self)
     }
@@ -257,7 +264,7 @@ impl RunningCopy {
 
 impl Drop for RunningCopy {
     fn drop(&mut self) {
-        COPY_RUNNING.store(false, Ordering::SeqCst);
+        *COPY_RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 }
 
@@ -316,7 +323,7 @@ fn copy_with_progress(
 #[tauri::command]
 pub async fn abort_copy_data_p4k() -> Result<(), String> {
     for _ in 0..600 {
-        if !COPY_RUNNING.load(Ordering::SeqCst) {
+        if running_copy().is_none() {
             return Ok(());
         }
         COPY_CANCEL.store(true, Ordering::SeqCst);
@@ -893,13 +900,15 @@ mod tests {
     async fn abort_stops_a_running_copy_and_nothing_else() {
         // Nothing runs: nothing happens.
         abort_copy_data_p4k().await.unwrap();
+        assert_eq!(running_copy(), None);
 
         let dir = tempdir().unwrap();
         let (src, dst) = (dir.path().join("LIVE/Data.p4k"), dir.path().join("PTU/Data.p4k"));
         make_p4k(&src, b"new");
         make_p4k(&dst, b"old");
-        let running = RunningCopy::start().unwrap();
-        assert!(RunningCopy::start().is_err_and(|e| e.starts_with("copy_running")));
+        let running = RunningCopy::start("PTU").unwrap();
+        assert_eq!(running_copy().as_deref(), Some("PTU"));
+        assert!(RunningCopy::start("EPTU").is_err_and(|e| e.starts_with("copy_running")));
         let (s, d) = (src.clone(), dst.clone());
         let copy = std::thread::spawn(move || {
             let _running = running;
@@ -912,10 +921,11 @@ mod tests {
         });
         abort_copy_data_p4k().await.unwrap();
         assert!(only_data_p4k_in(dst.parent().unwrap()), "cleaned up before abort returns");
+        assert_eq!(running_copy(), None, "closing the app is possible again");
         assert_eq!(copy.join().unwrap().unwrap_err(), "cancelled");
         assert_eq!(std::fs::read(&dst).unwrap(), b"old");
         // A cancelled copy does not cancel the next one.
-        let _next = RunningCopy::start().unwrap();
+        let _next = RunningCopy::start("PTU").unwrap();
         assert!(!COPY_CANCEL.load(Ordering::SeqCst));
     }
 }

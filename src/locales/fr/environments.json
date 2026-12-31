@@ -362,7 +362,6 @@
   "notification.dataP4kCopied": "Data.p4k copié avec succès !",
   "notification.copyFailed": "Échec de la copie : {{error}}",
   "notification.copyCancelled": "Copie annulée",
-  "notification.copyCancelledAndDeleted": "Copie annulée, le fichier partiellement copié a été supprimé.",
   "notification.dataP4kForVersion": "Data.p4k copié pour {{version}} !",
   "notification.creatingFolder": "Création du dossier pour {{version}}…",
   "notification.folderCreated": "Dossier de la version {{version}} créé.",

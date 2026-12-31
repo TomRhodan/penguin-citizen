@@ -362,7 +362,6 @@
   "notification.dataP4kCopied": "Data.p4k erfolgreich kopiert!",
   "notification.copyFailed": "Kopieren fehlgeschlagen: {{error}}",
   "notification.copyCancelled": "Kopiervorgang abgebrochen",
-  "notification.copyCancelledAndDeleted": "Kopiervorgang abgebrochen, die halb kopierte Datei wurde gelöscht.",
   "notification.dataP4kForVersion": "Data.p4k für {{version}} kopiert!",
   "notification.creatingFolder": "Ordner für {{version}} wird erstellt...",
   "notification.folderCreated": "Versionsordner {{version}} erfolgreich erstellt.",

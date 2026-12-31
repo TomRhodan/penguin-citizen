@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Thanks to @MagnanGG for all changes in this section.
+Thanks to @MagnanGG for all changes with a number in this section.
 
 ### Added
 - **The app asks before closing while the game runs** — Closing the window also ends the RSI Launcher and Star Citizen if they were started from the app. It now asks first. (#27)
@@ -28,6 +28,7 @@ Thanks to @MagnanGG for all changes in this section.
 - **DXVK is only installed when it is safe** — The installation now stops while the launcher or the game runs, and an archive without the expected files no longer counts as installed. (#32)
 - **Deleting a game version warns about linked versions** — If other versions use its `Data.p4k` through a link, the confirmation names them. (#31)
 - **Remaining English texts are translated** — The install path check, backup contents, the Compare tab and labels for screen readers were always in English. (#35)
+- **The app asks before closing while a `Data.p4k` is being copied** — The question existed, but the app closed at once and ended the copy.
 - **Community figures no longer overlap their labels on the Play page.** (#33)
 
 ### Build
