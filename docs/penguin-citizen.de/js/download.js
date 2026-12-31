@@ -61,7 +61,7 @@ export function writeCache(storage, payload, nowMs) {
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
 // Hardcoded fallback. Update at release time only if the URL pattern changes.
-// Sizes are those of the v0.7.0 artifacts; for a newer release the
+// Sizes are those of the v0.7.1 artifacts; for a newer release the
 // runtime hydrator replaces them with the real bytes from the GitHub
 // API on page load.
 export const FALLBACK = {
@@ -69,15 +69,15 @@ export const FALLBACK = {
   assets: {
     deb: {
       url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.1/Penguin.Citizen_0.7.1_amd64.deb',
-      size: 13_940_426,
+      size: 13_942_488,
     },
     appimage: {
       url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.1/Penguin.Citizen_0.7.1_amd64.AppImage',
-      size: 87_419_384,
+      size: 87_435_768,
     },
     portable: {
       url: 'https://github.com/TomRhodan/penguin-citizen/releases/download/v0.7.1/penguin-citizen_0.7.1_amd64_portable.tar.gz',
-      size: 103_572_257,
+      size: 103_574_749,
     },
   },
 };
