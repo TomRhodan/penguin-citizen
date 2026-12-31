@@ -30,7 +30,7 @@ use std::fs;
 use std::io::Write;
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
+use std::path::{ Path, PathBuf };
 
 use crate::error::AppError;
 
@@ -52,14 +52,76 @@ fn looks_like_connector(s: &str) -> bool {
 /// Config and cache files may contain sensitive data (e.g. GitHub tokens),
 /// so they must not be world-readable. This replaces plain `fs::write()`
 /// for all files in `~/.config/penguin-citizen/`.
+///
+/// The content goes to a temporary file that then replaces the target, so a
+/// full disk or a crash leaves the previous file as it was.
 fn write_private(path: impl AsRef<Path>, content: &str) -> std::io::Result<()> {
+    let target = follow_links(path.as_ref())?;
+    // A name of its own for every write: two writes at the same time, also from
+    // a second open app, must not end up in the same file.
+    let mut temp = target.clone().into_os_string();
+    temp.push(format!(".{}.tmp", uuid::Uuid::new_v4()));
+    let temp = PathBuf::from(temp);
+
     let mut file = fs::OpenOptions::new()
         .write(true)
-        .create(true)
-        .truncate(true)
+        .create_new(true)
         .mode(0o600)
-        .open(path)?;
-    file.write_all(content.as_bytes())
+        .open(&temp)?;
+    let result = file
+        .write_all(content.as_bytes())
+        // Without this, a power loss after the rename can leave an empty file.
+        .and_then(|()| file.sync_all())
+        .and_then(|()| fs::rename(&temp, &target));
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
+}
+
+/// Returns the file that `path` finally points to, which may not exist yet.
+///
+/// Renaming onto a symlink would replace the link itself, e.g. one into a
+/// dotfiles folder.
+fn follow_links(path: &Path) -> std::io::Result<PathBuf> {
+    let mut target = path.to_path_buf();
+    // Same limit as the kernel
+    for _ in 0..40 {
+        let Ok(link) = fs::read_link(&target) else {
+            return Ok(target);
+        };
+        // An absolute link replaces the whole path here
+        target = target.parent().unwrap_or(Path::new("")).join(link);
+    }
+    Err(std::io::Error::from_raw_os_error(libc::ELOOP))
+}
+
+/// Removes the temporary files that [`write_private`] leaves next to `path` when
+/// the app is killed during a write. They can contain the GitHub token.
+///
+/// Younger files stay, another open app may still be writing them.
+fn remove_leftovers(path: &Path) {
+    const MIN_AGE: std::time::Duration = std::time::Duration::from_secs(60);
+    let Ok(target) = follow_links(path) else { return };
+    let (Some(dir), Some(name)) = (target.parent(), target.file_name().and_then(|n| n.to_str())) else {
+        return;
+    };
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let is_leftover = entry
+            .file_name()
+            .to_str()
+            .and_then(|n| n.strip_prefix(name)?.strip_prefix('.')?.strip_suffix(".tmp"))
+            .is_some_and(|id| uuid::Uuid::try_parse(id).is_ok());
+        let is_old = || {
+            let modified = entry.metadata().and_then(|m| m.modified()).ok();
+            modified.and_then(|m| m.elapsed().ok()).is_some_and(|age| age >= MIN_AGE)
+        };
+        if is_leftover && is_old() {
+            if let Err(e) = fs::remove_file(entry.path()) {
+                log::warn!("[config] Failed to remove {}: {}", entry.path().display(), e);
+            }
+        }
+    }
 }
 
 /// A custom environment variable that is set when launching Star Citizen.
@@ -1168,111 +1230,120 @@ pub async fn save_config(config: AppConfig) -> Result<(), AppError> {
 /// Loads the configuration from the JSON file.
 ///
 /// Returns `None` if the file does not exist or cannot be read.
-/// If the runner sources are empty, the default sources are inserted and
-/// immediately written back to the file so they are available on the next load.
+/// See [`load_config_from`] for what is written back.
 #[tauri::command]
 pub async fn load_config() -> Result<Option<AppConfig>, AppError> {
     tokio::task
-        ::spawn_blocking(move || {
-            let path = match config_file_path() {
-                Some(p) => p,
-                None => {
-                    return None;
-                }
-            };
-            let contents = match fs::read_to_string(&path) {
-                Ok(c) => c,
-                Err(e) => {
-                    eprintln!("[config] Failed to read config file {}: {}", path, e);
-                    return None;
-                }
-            };
-
-            // Parse to a generic JSON value first so we can detect and migrate
-            // pre-v2 schemas (top-level `performance` + `selected_runner`)
-            // before the strict AppConfig deserialization runs.
-            let mut raw: serde_json::Value = match serde_json::from_str(&contents) {
-                Ok(v) => v,
-                Err(e) => {
-                    eprintln!("[config] Failed to parse config JSON: {}", e);
-                    return None;
-                }
-            };
-
-            // Determine runners directory for migration's auto-pick of an
-            // installed runner when the legacy config has no `selected_runner`.
-            let install_path_str = raw
-                .get("install_path")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
-            let runners_dir = if install_path_str.is_empty() {
-                std::path::PathBuf::new()
-            } else {
-                Path::new(&expand_tilde(&install_path_str)).join("runners")
-            };
-
-            migrate_v1_to_v2(&mut raw, &runners_dir);
-
-            let config: AppConfig = match serde_json::from_value(raw) {
-                Ok(c) => c,
-                Err(e) => {
-                    eprintln!("[config] Failed to deserialize migrated config: {}", e);
-                    return None;
-                }
-            };
-
-            // If no runner sources are configured, insert defaults
-            // and write to file immediately so they are persistently available
-            let defaults = AppConfig::default();
-            let mut config = if config.runner_sources.is_empty() {
-                AppConfig {
-                    runner_sources: defaults.runner_sources.clone(),
-                    ..config
-                }
-            } else {
-                config
-            };
-
-            // Restore launch-profile invariants (≥1 profile, valid active id).
-            ensure_default_profile(&mut config);
-
-            // Migrate stale primary_monitor values: older app versions stored
-            // the display model name (e.g. "LG HDR 4K") instead of the DRM
-            // connector (e.g. "DP-1"). Wine/Proton ignore the bogus value, so
-            // replace it with the primary connector if a mismatch is detected.
-            let stale = config
-                .launch_working_state
-                .performance
-                .primary_monitor
-                .as_ref()
-                .map(|s| !s.is_empty() && (s.contains(char::is_whitespace) || !looks_like_connector(s)))
-                .unwrap_or(false);
-            if stale {
-                let monitors = crate::system_check::detect_monitors_sync();
-                if !monitors.is_empty() {
-                    let saved = config.launch_working_state.performance.primary_monitor.clone().unwrap_or_default();
-                    let still_valid = monitors.iter().any(|m| m.name == saved);
-                    if !still_valid {
-                        let primary = monitors.iter().find(|m| m.primary).unwrap_or(&monitors[0]);
-                        log::warn!(
-                            "[config] Migrating primary_monitor {:?} -> {:?} (not a valid DRM connector)",
-                            saved,
-                            primary.name
-                        );
-                        config.launch_working_state.performance.primary_monitor = Some(primary.name.clone());
-                    }
-                }
-            }
-
-            // Persist if anything changed (runner_sources or primary_monitor migration)
-            if let Ok(json) = serde_json::to_string_pretty(&config) {
-                let _ = write_private(&path, &json);
-            }
-
-            Some(config)
-        }).await
+        ::spawn_blocking(move || load_config_from(Path::new(&config_file_path()?))).await
         .map_err(|e| AppError::Task(e.to_string()))
+}
+
+/// Loads the configuration from `path` and brings it up to date.
+///
+/// If the runner sources are empty, the default sources are inserted. Changes
+/// like this are written back so they are available on the next load. If that
+/// fails, the loaded configuration is returned all the same.
+fn load_config_from(path: &Path) -> Option<AppConfig> {
+    remove_leftovers(path);
+    let contents = match fs::read_to_string(path) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("[config] Failed to read config file {}: {}", path.display(), e);
+            return None;
+        }
+    };
+
+    // Parse to a generic JSON value first so we can detect and migrate
+    // pre-v2 schemas (top-level `performance` + `selected_runner`)
+    // before the strict AppConfig deserialization runs.
+    let mut raw: serde_json::Value = match serde_json::from_str(&contents) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("[config] Failed to parse config JSON: {}", e);
+            return None;
+        }
+    };
+
+    let stored = raw.clone();
+
+    // Determine runners directory for migration's auto-pick of an
+    // installed runner when the legacy config has no `selected_runner`.
+    let install_path_str = raw
+        .get("install_path")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let runners_dir = if install_path_str.is_empty() {
+        std::path::PathBuf::new()
+    } else {
+        Path::new(&expand_tilde(&install_path_str)).join("runners")
+    };
+
+    migrate_v1_to_v2(&mut raw, &runners_dir);
+
+    let config: AppConfig = match serde_json::from_value(raw) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("[config] Failed to deserialize migrated config: {}", e);
+            return None;
+        }
+    };
+
+    // If no runner sources are configured, insert defaults
+    // and write to file immediately so they are persistently available
+    let defaults = AppConfig::default();
+    let mut config = if config.runner_sources.is_empty() {
+        AppConfig {
+            runner_sources: defaults.runner_sources.clone(),
+            ..config
+        }
+    } else {
+        config
+    };
+
+    // Restore launch-profile invariants (≥1 profile, valid active id).
+    ensure_default_profile(&mut config);
+
+    // Migrate stale primary_monitor values: older app versions stored
+    // the display model name (e.g. "LG HDR 4K") instead of the DRM
+    // connector (e.g. "DP-1"). Wine/Proton ignore the bogus value, so
+    // replace it with the primary connector if a mismatch is detected.
+    let stale = config
+        .launch_working_state
+        .performance
+        .primary_monitor
+        .as_ref()
+        .map(|s| !s.is_empty() && (s.contains(char::is_whitespace) || !looks_like_connector(s)))
+        .unwrap_or(false);
+    if stale {
+        let monitors = crate::system_check::detect_monitors_sync();
+        if !monitors.is_empty() {
+            let saved = config.launch_working_state.performance.primary_monitor.clone().unwrap_or_default();
+            let still_valid = monitors.iter().any(|m| m.name == saved);
+            if !still_valid {
+                let primary = monitors.iter().find(|m| m.primary).unwrap_or(&monitors[0]);
+                log::warn!(
+                    "[config] Migrating primary_monitor {:?} -> {:?} (not a valid DRM connector)",
+                    saved,
+                    primary.name
+                );
+                config.launch_working_state.performance.primary_monitor = Some(primary.name.clone());
+            }
+        }
+    }
+
+    // Persist if anything changed (new defaults, migrations, profile invariants).
+    // Both sides are compared as parsed JSON, so formatting does not count.
+    if let Ok(json) = serde_json::to_string_pretty(&config) {
+        let changed = serde_json::from_str::<serde_json::Value>(&json).ok() != Some(stored);
+        if changed {
+            if let Err(e) = write_private(path, &json) {
+                log::error!("[config] Failed to save the updated config {}: {}", path.display(), e);
+            }
+        }
+    }
+
+    Some(config)
 }
 
 /// Resets the entire application to its initial state.
@@ -1324,7 +1395,9 @@ pub async fn reset_app() -> Result<(), AppError> {
             if let Some(parent) = Path::new(&config_path).parent() {
                 let _ = fs::create_dir_all(parent);
             }
-            let _ = write_private(&config_path, &json);
+            if let Err(e) = write_private(&config_path, &json) {
+                log::error!("[config] Failed to keep the GitHub token after the reset: {}", e);
+            }
         }
     }
 
@@ -2160,5 +2233,150 @@ mod tests {
         assert!(!text.contains("secret") && text.contains("/x") && text.contains("unknown"), "{text}");
         std::fs::write(&file, "broken secret").unwrap();
         assert!(forget_legacy_passphrase(&file).is_err());
+    }
+
+    // ── Writing and reloading config.json ─────────────────────────────────
+
+    /// A config with two launch profiles, and an active id that `load_config_from`
+    /// has to correct when `valid_active_id` is false.
+    fn two_profile_config(valid_active_id: bool) -> AppConfig {
+        let profiles = vec![make_profile("First", "r1"), make_profile("Second", "r2")];
+        AppConfig {
+            install_path: "/games/sc".into(),
+            active_launch_profile_id: if valid_active_id { profiles[1].id.clone() } else { "gone".into() },
+            launch_profiles: profiles,
+            ..AppConfig::default()
+        }
+    }
+
+    /// Names of all files in `dir`.
+    fn file_names(dir: &Path) -> Vec<String> {
+        fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect()
+    }
+
+    #[test]
+    fn a_full_disk_keeps_the_old_config() {
+        // The size limit counts for the whole process, so the test starts itself
+        // again and the part up to `return` runs in a process of its own.
+        const DIR: &str = "PENGUIN_TEST_FULL_DISK_DIR";
+        if let Some(dir) = std::env::var_os(DIR) {
+            // SAFETY: plain libc calls with valid arguments; writes past the
+            // limit then fail half-way instead of ending the process.
+            unsafe {
+                libc::signal(libc::SIGXFSZ, libc::SIG_IGN);
+                let limit = libc::rlimit { rlim_cur: 1024, rlim_max: 1024 };
+                assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &limit), 0);
+            }
+            let file = Path::new(&dir).join("config.json");
+            let loaded = load_config_from(&file).expect("still loaded when saving fails");
+            assert_eq!(loaded.active_launch_profile_id, loaded.launch_profiles[0].id);
+            assert!(write_private(&file, &"x".repeat(4096)).is_err(), "the limit must apply");
+            return;
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("config.json");
+        let before = serde_json::to_string_pretty(&two_profile_config(false)).unwrap();
+        assert!(before.len() > 1024);
+        fs::write(&file, &before).unwrap();
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "config::tests::a_full_disk_keeps_the_old_config"])
+            .env(DIR, tmp.path())
+            .output()
+            .unwrap();
+        let output = String::from_utf8_lossy(&child.stdout);
+        assert!(child.status.success() && output.contains("1 passed"), "{output}");
+        assert_eq!(fs::read_to_string(&file).unwrap(), before);
+        assert_eq!(file_names(tmp.path()), ["config.json"]);
+    }
+
+    #[test]
+    fn loading_writes_only_real_changes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("config.json");
+        // Other formatting than the app's own is not a change.
+        let compact = serde_json::to_string(&two_profile_config(true)).unwrap();
+        fs::write(&file, &compact).unwrap();
+        assert_eq!(load_config_from(&file).unwrap().launch_profiles.len(), 2);
+        assert_eq!(fs::read_to_string(&file).unwrap(), compact);
+
+        // A migration is saved, or the new profile would get another id every time.
+        fs::write(&file, r#"{"install_path":"/games/sc","selected_runner":"r1","performance":{}}"#).unwrap();
+        let first = load_config_from(&file).unwrap();
+        let saved = fs::read_to_string(&file).unwrap();
+        assert!(saved.contains(&first.active_launch_profile_id));
+        let inode = fs::metadata(&file).unwrap().ino();
+        assert_eq!(load_config_from(&file).unwrap().launch_profiles, first.launch_profiles);
+        assert_eq!(fs::metadata(&file).unwrap().ino(), inode, "written again without a change");
+    }
+
+    #[test]
+    fn writing_through_a_symlink_keeps_the_link() {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::create_dir_all(tmp.path().join("dotfiles")).unwrap();
+        let real = tmp.path().join("dotfiles/config.json");
+        let link = tmp.path().join("config.json");
+        std::os::unix::fs::symlink("dotfiles/config.json", &link).unwrap();
+        // The first write finds a link to a missing file, the second one an
+        // existing file that others can read.
+        for content in ["one", "two"] {
+            write_private(&link, content).unwrap();
+            assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+            assert_eq!(fs::read_to_string(&real).unwrap(), content);
+            assert_eq!(fs::metadata(&real).unwrap().mode() & 0o777, 0o600);
+            fs::set_permissions(&real, std::os::unix::fs::PermissionsExt::from_mode(0o644)).unwrap();
+        }
+        assert_eq!(file_names(&tmp.path().join("dotfiles")), ["config.json"]);
+
+        let circle = tmp.path().join("circle");
+        std::os::unix::fs::symlink("circle", &circle).unwrap();
+        assert!(write_private(&circle, "x").is_err());
+    }
+
+    #[test]
+    fn loading_removes_only_old_leftovers() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("config.json");
+        fs::write(&file, serde_json::to_string(&two_profile_config(true)).unwrap()).unwrap();
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(120);
+        let add = |name: &str, is_old: bool| {
+            let f = fs::File::create(tmp.path().join(name)).unwrap();
+            if is_old {
+                f.set_modified(old).unwrap();
+            }
+        };
+        let id = uuid::Uuid::new_v4();
+        let being_written = format!("config.json.{}.tmp", uuid::Uuid::new_v4());
+        add(&format!("config.json.{id}.tmp"), true);
+        add(&being_written, false);
+        // Files that are not ours, however old they are
+        let foreign = ["config.json.bak", "config.json.mine.tmp", "deck.json.tmp"];
+        foreign.iter().for_each(|name| add(name, true));
+
+        load_config_from(&file).unwrap();
+        let mut left = file_names(tmp.path());
+        left.sort();
+        let mut expected = vec!["config.json", &being_written];
+        expected.extend(foreign);
+        expected.sort();
+        assert_eq!(left, expected);
+    }
+
+    #[test]
+    fn simultaneous_writes_never_mix() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("config.json");
+        let contents = ["a".repeat(200_000), "b".repeat(100_000)];
+        write_private(&file, &contents[0]).unwrap();
+        std::thread::scope(|scope| {
+            let writers = contents.each_ref().map(|content| {
+                scope.spawn(|| (0..30).for_each(|_| write_private(&file, content).unwrap()))
+            });
+            while writers.iter().any(|w| !w.is_finished()) {
+                let seen = fs::read_to_string(&file).unwrap();
+                assert!(contents.contains(&seen), "read a mix of {} bytes", seen.len());
+            }
+        });
+        assert_eq!(file_names(tmp.path()), ["config.json"]);
     }
 }
