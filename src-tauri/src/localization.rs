@@ -318,7 +318,8 @@ fn build_download_url(source_repo: &str, language_code: &str, version: &str, var
 ///
 /// Star Citizen reads the variables `g_language` and `g_languageAudio`
 /// from USER.cfg at startup to determine the display language and audio language.
-/// This function updates existing entries or adds new ones.
+/// This function updates existing entries or adds new ones, and drops
+/// duplicates so that each variable is set exactly once.
 /// The audio language is always set to English, as only English
 /// voice output is available.
 fn update_user_cfg_language(
@@ -343,17 +344,20 @@ fn update_user_cfg_language(
     let mut found_lang = false;
     let mut found_audio = false;
 
-    // Find and overwrite existing entries
-    for line in lines.iter_mut() {
-        let trimmed = line.trim();
-        if trimmed.starts_with("g_language") && trimmed.contains('=') {
-            *line = format!("g_language = {}", language_code);
-            found_lang = true;
-        } else if trimmed.starts_with("g_languageAudio") && trimmed.contains('=') {
-            *line = "g_languageAudio = english".to_string();
-            found_audio = true;
+    // Overwrite the first entry of each variable and drop any further ones
+    lines.retain_mut(|line| {
+        match cfg_line_key(line) {
+            Some("g_language") => {
+                *line = format!("g_language = {}", language_code);
+                !std::mem::replace(&mut found_lang, true)
+            }
+            Some("g_languageAudio") => {
+                *line = "g_languageAudio = english".to_string();
+                !std::mem::replace(&mut found_audio, true)
+            }
+            _ => true,
         }
-    }
+    });
 
     // If the entries do not exist yet, append them at the end of the file
     if !found_lang {
@@ -392,19 +396,18 @@ fn remove_user_cfg_language(game_path: &str, version: &str) -> Result<(), String
     // Keep all lines that do NOT set g_language or g_languageAudio
     let lines: Vec<&str> = content
         .lines()
-        .filter(|line| {
-            let trimmed = line.trim();
-            !(
-                (trimmed.starts_with("g_language") && trimmed.contains('=')) ||
-                (trimmed.starts_with("g_languageAudio") && trimmed.contains('='))
-            )
-        })
+        .filter(|line| !matches!(cfg_line_key(line), Some("g_language" | "g_languageAudio")))
         .collect();
 
     let result = lines.join("\n");
     let result = if result.ends_with('\n') { result } else { format!("{}\n", result) };
 
     fs::write(&cfg_path, result).map_err(|e| format!("Failed to write USER.cfg: {}", e))
+}
+
+/// Returns the key of a `key = value` line, or `None` if the line has no `=`.
+fn cfg_line_key(line: &str) -> Option<&str> {
+    line.split_once('=').map(|(key, _)| key.trim())
 }
 
 /// Reads a single configuration value from the contents of a USER.cfg file.
@@ -1178,7 +1181,81 @@ async fn apply_blueprints(
 
 #[cfg(test)]
 mod tests {
-    use super::LocalizationMeta;
+    use super::{remove_user_cfg_language, sc_base_dir, update_user_cfg_language, LocalizationMeta};
+    use std::fs;
+
+    const LANG: &str = "french_(france)";
+
+    /// Runs `action` on a temporary game folder whose USER.cfg holds `before`
+    /// (`None` = no file) and returns the USER.cfg content afterwards.
+    fn cfg_after(before: Option<&str>, action: impl Fn(&str)) -> String {
+        let tmp = tempfile::tempdir().unwrap();
+        let game_path = tmp.path().to_str().unwrap();
+        let dir = sc_base_dir(game_path, "LIVE").unwrap();
+        fs::create_dir_all(&dir).unwrap();
+        if let Some(content) = before {
+            fs::write(dir.join("USER.cfg"), content).unwrap();
+        }
+        action(game_path);
+        fs::read_to_string(dir.join("USER.cfg")).unwrap()
+    }
+
+    fn update(game_path: &str) {
+        update_user_cfg_language(game_path, "LIVE", LANG).unwrap();
+    }
+
+    fn remove(game_path: &str) {
+        remove_user_cfg_language(game_path, "LIVE").unwrap();
+    }
+
+    #[test]
+    fn language_lines_are_written_to_a_missing_or_empty_user_cfg() {
+        let expected = "g_language = french_(france)\ng_languageAudio = english\n";
+        assert_eq!(cfg_after(None, update), expected);
+        assert_eq!(cfg_after(Some(""), update), expected);
+    }
+
+    #[test]
+    fn repeated_updates_do_not_add_language_lines() {
+        let expected = "r_vsync = 0\ng_language = french_(france)\ng_languageAudio = english\n";
+        let after = cfg_after(Some("r_vsync = 0"), |game_path| {
+            for _ in 0..3 {
+                update(game_path);
+            }
+        });
+        assert_eq!(after, expected);
+    }
+
+    #[test]
+    fn update_cleans_up_duplicate_language_lines() {
+        let before = "r_vsync = 0\ng_language = german_(germany)\ng_language = german_(germany)\n\
+            g_languageAudio = english\nr_ssdo = 1\ng_languageAudio=english\n";
+        assert_eq!(
+            cfg_after(Some(before), update),
+            "r_vsync = 0\ng_language = french_(france)\ng_languageAudio = english\nr_ssdo = 1\n"
+        );
+    }
+
+    #[test]
+    fn update_keeps_all_other_lines_in_order() {
+        let before = "; g_language = old\n\n  r_vsync = 0 ; note\ng_languageAudio=german\n\
+            g_languageTest = 1\n-- g_languageAudio = old\ng_language=german_(germany)\ng_language\n";
+        assert_eq!(
+            cfg_after(Some(before), update),
+            "; g_language = old\n\n  r_vsync = 0 ; note\ng_languageAudio = english\n\
+            g_languageTest = 1\n-- g_languageAudio = old\ng_language = french_(france)\ng_language\n"
+        );
+    }
+
+    #[test]
+    fn remove_drops_only_the_two_language_keys() {
+        let before = "r_vsync = 0\ng_language = a\ng_language=b\ng_languageAudio = english\n\
+            g_languageTest = 1\n; g_language = old\n";
+        assert_eq!(
+            cfg_after(Some(before), remove),
+            "r_vsync = 0\ng_languageTest = 1\n; g_language = old\n"
+        );
+    }
 
     #[test]
     fn meta_from_before_the_blueprint_flag_reads_as_without_blueprints() {
