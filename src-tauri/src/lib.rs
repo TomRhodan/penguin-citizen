@@ -38,7 +38,7 @@
 //! The application saves the window's position, size and scale factor on close
 //! and restores them on the next start, so the user can seamlessly continue working.
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
@@ -822,11 +822,18 @@ pub fn run() {
         // The detour via `get_webview_window()` is needed because the event handler
         // only receives a Window reference, but we need a WebviewWindow.
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { .. } = event {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if let Some(ww) = window.app_handle().get_webview_window(window.label()) {
                     save_window_state_from(&ww);
                 }
                 if !should_exit_on_close(window.label()) {
+                    return;
+                }
+                // Closing also ends the launcher and the game, so the frontend
+                // asks first. It stops them and closes again after a yes.
+                if installer::is_game_running() {
+                    api.prevent_close();
+                    let _ = window.emit("close-while-running", ());
                     return;
                 }
                 // Kill all child processes (game, wineserver) to prevent orphans

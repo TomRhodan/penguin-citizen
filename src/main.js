@@ -30,10 +30,12 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { router } from './router.js';
 import { initScreenshotBot } from './utils/screenshot-bot.js';
 import { applyUiScale } from './pages/settings.js';
-import { initI18n, translateStaticHtml } from './i18n.js';
+import { confirm } from './utils/dialogs.js';
+import { initI18n, t, translateStaticHtml } from './i18n.js';
 
 // Reference to the current Tauri window for minimize/maximize/close
 const appWindow = getCurrentWindow();
@@ -83,6 +85,30 @@ document.getElementById('btn-maximize').addEventListener('click', () => {
 
 document.getElementById('btn-close').addEventListener('click', () => {
   appWindow.close();
+});
+
+// The backend does not close the window while the launcher or the game runs,
+// because closing ends them too. Ask first.
+let askingToClose = false;
+listen('close-while-running', async () => {
+  if (askingToClose) return;
+  askingToClose = true;
+  try {
+    const quit = await confirm(t('dialogs:closeRunning.message'), {
+      title: t('play:start.running'),
+      kind: 'warning',
+      okLabel: t('play:start.stop'),
+    });
+    if (quit) {
+      // Fails when the game has ended in the meantime
+      await invoke('stop_game').catch(() => {});
+      await appWindow.close();
+    }
+  } catch (err) {
+    console.error('Closing failed:', err);
+  } finally {
+    askingToClose = false;
+  }
 });
 
 // Wiki link: Opens the Star Citizen LUG Wiki page in the default browser
