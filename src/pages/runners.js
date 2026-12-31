@@ -1911,6 +1911,8 @@ async function installDxvk(downloadUrl, version, container) {
     await invoke('install_dxvk', { downloadUrl, version, basePath: config.install_path });
   } catch (err) {
     if (statusEl) statusEl.textContent = t('runners:error.prefix', { message: err });
+    // The page is drawn again below, which removes the status text
+    showNotification(t('runners:error.prefix', { message: err }), 'error');
   }
 
   if (unlistenDxvkProgress) { unlistenDxvkProgress(); unlistenDxvkProgress = null; }
