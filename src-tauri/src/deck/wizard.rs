@@ -93,7 +93,7 @@ fn fresh_passphrase() -> String {
 }
 
 /// Whether a profile backup really holds `attributes.xml` when the channel has
-/// one: `backup_profile` only warns when a copy fails and still returns `Ok`.
+/// one: the wizard must not change it without a copy.
 fn backup_complete(files: &[String], attributes_exists: bool) -> Result<(), String> {
     if attributes_exists && !files.iter().any(|f| f == "attributes.xml") {
         Err("attributes.xml was not copied into the backup".to_string())

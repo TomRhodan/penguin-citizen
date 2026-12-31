@@ -597,7 +597,9 @@ pub async fn import_from_version(gp: String, source_version: String, target_vers
     // Save existing settings before they get overwritten by import
     let target_profiles = target_base.join("Profiles/default");
     if target_profiles.join("actionmaps.xml").exists() {
-        let _ = super::profiles::backup_profile(gp.clone(), target_version.clone(), Some("pre-import".into()), Some(format!("Before import from {}", source_version))).await;
+        super::profiles::backup_profile(gp.clone(), target_version.clone(), Some("pre-import".into()), Some(format!("Before import from {}", source_version)))
+            .await
+            .map_err(|e| format!("Backup failed, nothing was imported: {}", e))?;
     }
 
     // Copy profiles
