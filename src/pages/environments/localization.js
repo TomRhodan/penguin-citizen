@@ -95,11 +95,12 @@ export async function loadLocalizationData() {
   invoke('fetch_remote_language_info', { forceRefresh: false })
     .then(info => {
       setState({ remoteLanguageInfo: info || [] });
-      // Re-render only the localization tab content if visible
+      // Show the new dates if the localization tab is visible. Replacing its
+      // HTML alone would leave the install, update and remove buttons without
+      // their click handlers.
       const { activeProfileTab } = getState();
-      const tabEl = document.querySelector('.localization-tab');
-      if (tabEl && activeProfileTab === 'localization') {
-        tabEl.innerHTML = `${renderLocalizationStatus()}${renderLanguageSelector()}`;
+      if (document.querySelector('.localization-tab') && activeProfileTab === 'localization') {
+        window.rerenderFromState?.();
       }
     })
     .catch(err => logError(err, 'environments:load_actionmaps'));
