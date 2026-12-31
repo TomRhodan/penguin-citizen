@@ -25,7 +25,7 @@
 //! Supported languages: German, French, Spanish, Italian, and Portuguese.
 //! The translation files come from community repositories on GitHub.
 
-use crate::sc_config::{ expand_tilde, sc_base_dir };
+use crate::sc_config::{ expand_tilde, sc_base_dir, user_cfg_path };
 use crate::util::http_client;
 use chrono::Local;
 use serde::{ Deserialize, Serialize };
@@ -327,7 +327,7 @@ fn update_user_cfg_language(
     version: &str,
     language_code: &str
 ) -> Result<(), String> {
-    let cfg_path = sc_base_dir(game_path, version)?.join("USER.cfg");
+    let cfg_path = user_cfg_path(&sc_base_dir(game_path, version)?);
 
     // Read existing file or start with empty content
     let content = if cfg_path.exists() {
@@ -383,7 +383,7 @@ fn update_user_cfg_language(
 /// Filters out all lines that set `g_language` or `g_languageAudio`,
 /// so that Star Citizen uses the default language (English) again.
 fn remove_user_cfg_language(game_path: &str, version: &str) -> Result<(), String> {
-    let cfg_path = sc_base_dir(game_path, version)?.join("USER.cfg");
+    let cfg_path = user_cfg_path(&sc_base_dir(game_path, version)?);
 
     if !cfg_path.exists() {
         return Ok(());
@@ -777,7 +777,7 @@ pub async fn get_localization_status(
     let expanded = expand_tilde(&game_path);
 
     // Read USER.cfg to determine the current language settings
-    let cfg_path = sc_base_dir(&expanded, &version)?.join("USER.cfg");
+    let cfg_path = user_cfg_path(&sc_base_dir(&expanded, &version)?);
     let (cfg_language, cfg_language_audio) = if cfg_path.exists() {
         let content = fs::read_to_string(&cfg_path).unwrap_or_default();
         (parse_cfg_value(&content, "g_language"), parse_cfg_value(&content, "g_languageAudio"))
@@ -1106,7 +1106,7 @@ pub async fn remove_localization(game_path: String, version: String) -> Result<(
         meta.language_code
     } else {
         // Fallback: read from USER.cfg
-        let cfg_path = sc_base_dir(&expanded, &version)?.join("USER.cfg");
+        let cfg_path = user_cfg_path(&sc_base_dir(&expanded, &version)?);
         if cfg_path.exists() {
             let content = fs::read_to_string(&cfg_path).unwrap_or_default();
             parse_cfg_value(&content, "g_language").ok_or_else(||

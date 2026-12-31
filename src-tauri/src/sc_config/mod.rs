@@ -406,6 +406,22 @@ pub fn sc_base_dir(gp: &str, v: &str) -> Result<PathBuf, String> {
     Ok(Path::new(gp).join("drive_c/Program Files/Roberts Space Industries/StarCitizen").join(v))
 }
 
+/// Path of the `USER.cfg` in a version folder. Windows ignores the case of file
+/// names, so an existing `user.cfg` is the same file for the game and is used
+/// instead of creating a second one next to it.
+pub(crate) fn user_cfg_path(version_dir: &Path) -> PathBuf {
+    let default = version_dir.join("USER.cfg");
+    if default.exists() {
+        return default;
+    }
+    fs::read_dir(version_dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .find(|e| e.file_name().eq_ignore_ascii_case("USER.cfg"))
+        .map_or(default, |e| e.path())
+}
+
 /// Returns the path to the Data.p4k archive file, if it exists.
 pub(super) fn sc_p4k_path(gp: &str, v: &str) -> Result<PathBuf, String> {
     let p = sc_base_dir(gp, v)?.join("Data.p4k");
