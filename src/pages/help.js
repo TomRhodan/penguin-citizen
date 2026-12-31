@@ -32,6 +32,7 @@ import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml, escapeAttr } from '../utils.js';
 import { busyErrorText, nameList } from '../utils/install-path.js';
 import { t } from '../i18n.js';
+import { formatBytes } from '../utils/format.js';
 import { go } from '../utils/nav.js';
 import { resetWizard } from './installation.js';
 import { checkDetailText, fixMessageText } from '../utils/system-check.js';
@@ -43,10 +44,7 @@ let config = null;
 const SECTIONS = ['system', 'shader', 'repair', 'display', 'more'];
 
 function fmtBytes(bytes) {
-  if (!bytes) return '—';
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+  return bytes ? formatBytes(bytes, 2) : '—';
 }
 
 function pin(kind, text) {

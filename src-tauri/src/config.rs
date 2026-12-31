@@ -740,8 +740,9 @@ pub struct PathValidation {
     pub free_space_gb: u64,
     /// Whether at least 100 GB of free space is available
     pub space_sufficient: bool,
-    /// Human-readable message for the UI display
-    pub message: String,
+    /// Existing folder that was checked (the path itself or its nearest parent),
+    /// empty without a path
+    pub location: String,
     /// Files and folders at the path that do not belong to an installation
     pub foreign_entries: Vec<String>,
     /// Other programs in the Wine environment at the path
@@ -970,19 +971,12 @@ fn evaluate_install_path(
     existing_install: bool,
 ) -> PathValidation {
     let space_sufficient = free_space_gb >= 100;
-    let (valid, message) = if !writable {
-        (false, format!("No write permission on {}", location))
-    } else if !space_sufficient && !existing_install {
-        (false, format!("{} GB free (100 GB required) at {}", free_space_gb, location))
-    } else {
-        (true, format!("{} GB free at {}", free_space_gb, location))
-    };
     PathValidation {
-        valid,
+        valid: writable && (space_sufficient || existing_install),
         writable,
         free_space_gb,
         space_sufficient,
-        message,
+        location: location.to_string(),
         foreign_entries: Vec::new(),
         other_programs: Vec::new(),
         suggested_path: None,
@@ -1005,7 +999,7 @@ pub async fn validate_install_path(path: String) -> Result<PathValidation, AppEr
                     writable: false,
                     free_space_gb: 0,
                     space_sufficient: false,
-                    message: "Path cannot be empty".into(),
+                    location: String::new(),
                     foreign_entries: Vec::new(),
                     other_programs: Vec::new(),
                     suggested_path: None,

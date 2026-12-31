@@ -33,7 +33,8 @@ import { escapeHtml } from '../../utils.js';
 import { confirm, showNotification } from '../../utils/dialogs.js';
 import { logError } from '../../utils/error-handler.js';
 import { getState, setState } from './state.js';
-import { debugLog, formatFileSize } from './utils.js';
+import { formatBytes, formatDateTime, formatDay } from '../../utils/format.js';
+import { debugLog } from './utils.js';
 
 // ── Storage Tab Rendering ──
 
@@ -53,9 +54,9 @@ function renderShareDataP4kSection(activeVersion, scVersions) {
   const others = scVersions.filter(v => v.version !== activeVersion);
   if (others.length === 0) return '';
 
-  const sizeStr = active.data_p4k_size != null ? formatFileSize(active.data_p4k_size) : '?';
+  const sizeStr = active.data_p4k_size != null ? formatBytes(active.data_p4k_size) : '?';
   const dateStr = active.data_p4k_mtime != null
-    ? new Date(active.data_p4k_mtime * 1000).toLocaleDateString()
+    ? formatDay(active.data_p4k_mtime * 1000)
     : '?';
 
   const targetOptions = others.map(v => {
@@ -64,7 +65,7 @@ function renderShareDataP4kSection(activeVersion, scVersions) {
       if (v.data_p4k_is_symlink && v.data_p4k_symlink_target) {
         badge = t('environments:storage.targetSymlink', { source: escapeHtml(v.data_p4k_symlink_target) });
       } else {
-        badge = t('environments:storage.targetExists', { size: v.data_p4k_size != null ? formatFileSize(v.data_p4k_size) : '?' });
+        badge = t('environments:storage.targetExists', { size: v.data_p4k_size != null ? formatBytes(v.data_p4k_size) : '?' });
       }
     }
     return `<option value="${escapeHtml(v.version)}" data-has-p4k="${v.has_data_p4k !== false ? '1' : '0'}" data-size="${v.data_p4k_size ?? ''}" data-mtime="${v.data_p4k_mtime ?? ''}">${escapeHtml(v.version)} — ${badge}</option>`;
@@ -482,8 +483,8 @@ function p4kErrorText(err) {
   const space = /^no_space: (\d+) bytes needed, (\d+) bytes free/.exec(text);
   if (space) {
     return t('environments:dataP4k.error.noSpace', {
-      needed: formatFileSize(Number(space[1])),
-      free: formatFileSize(Number(space[2])),
+      needed: formatBytes(Number(space[1])),
+      free: formatBytes(Number(space[2])),
     });
   }
   if (text.startsWith('same_file')) return t('environments:dataP4k.error.sameFile');
@@ -514,7 +515,7 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
       version: sourceVersion
     });
   } catch (e) {
-    showNotification(`Error: ${e}`, 'error');
+    showNotification(t('environments:notification.copyFailed', { error: e }), 'error');
     return;
   }
 
@@ -530,7 +531,7 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
       <div class="modal-body">
         <div class="copy-progress-info">
           <p>${t('environments:dataP4k.fromTo', { source: escapeHtml(sourceVersion), target: escapeHtml(targetVersion) })}</p>
-          <p>${t('environments:dataP4k.size', { size: formatFileSize(sizeBytes) })}</p>
+          <p>${t('environments:dataP4k.size', { size: formatBytes(sizeBytes) })}</p>
         </div>
         <div class="progress-bar-container" style="display: none;">
           <div class="progress-bar" id="copy-progress-bar">
@@ -548,7 +549,7 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
           </div>
         </div>
         <p class="progress-text" id="copy-progress-text" style="display: none;">
-          ${t('environments:dataP4k.copied', { copied: `<span id="copied-bytes">0</span>`, total: `<span id="total-bytes">${formatFileSize(sizeBytes)}</span>` })}
+          ${t('environments:dataP4k.copied', { copied: `<span id="copied-bytes">0</span>`, total: `<span id="total-bytes">${formatBytes(sizeBytes)}</span>` })}
         </p>
       </div>
       <div class="modal-footer">
@@ -636,11 +637,10 @@ export async function showDataP4kCopyProgressModal(sourceVersion, targetVersion,
 
       progressBar.style.width = percent + '%';
       progressPercent.textContent = percent + '%';
-      copiedBytesEl.textContent = formatFileSize(copied_bytes);
+      copiedBytesEl.textContent = formatBytes(copied_bytes);
 
       if (speed_bps > 0) {
-        const speedMB = (speed_bps / (1024 * 1024)).toFixed(1);
-        speedEl.textContent = speedMB + ' MB/s';
+        speedEl.textContent = `${formatBytes(speed_bps)}/s`;
         etaEl.textContent = calculateEta(speed_bps, copied_bytes);
       }
     });
@@ -764,8 +764,8 @@ export async function linkDataP4k(sourceVersion, targetVersion, replaceExisting,
  * @returns {Promise<boolean>} true if the user confirmed
  */
 export async function confirmReplaceDataP4k(targetVersion, sizeBytes, mtimeMs) {
-  const sizeStr = formatFileSize(sizeBytes);
-  const dateStr = mtimeMs ? new Date(mtimeMs).toLocaleString() : '?';
+  const sizeStr = formatBytes(sizeBytes);
+  const dateStr = mtimeMs ? formatDateTime(mtimeMs) : '?';
   return await confirm(
     t('environments:storage.replaceMsg', { version: targetVersion, size: sizeStr, date: dateStr }),
     {

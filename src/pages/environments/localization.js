@@ -31,7 +31,8 @@ import { escapeHtml } from '../../utils.js';
 import { showNotification } from '../../utils/dialogs.js';
 import { logError } from '../../utils/error-handler.js';
 import { getState, setState } from './state.js';
-import { debugLog, formatFileSize, formatCommitDate } from './utils.js';
+import { formatBytes } from '../../utils/format.js';
+import { debugLog, formatCommitDate } from './utils.js';
 
 // ── Localization Data Loading ──
 
@@ -144,8 +145,8 @@ export function renderLocalizationStatus() {
     `;
   }
 
-  const langName = status.language_name || status.language_code || 'Unknown';
-  const sizeStr = status.file_size ? formatFileSize(status.file_size) : 'Unknown';
+  const langName = status.language_name || status.language_code || t('environments:localization.unknown');
+  const sizeStr = status.file_size ? formatBytes(status.file_size) : t('environments:localization.unknown');
   const shortSha = status.commit_sha ? status.commit_sha.substring(0, 7) : null;
   const commitDateStr = status.commit_date ? formatCommitDate(status.commit_date) : null;
 

@@ -33,7 +33,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { confirm, showNotification } from '../utils/dialogs.js';
 import { escapeHtml } from '../utils.js';
 import { logError } from '../utils/error-handler.js';
-import { busyErrorText, nameList } from '../utils/install-path.js';
+import { busyErrorText, nameList, pathValidationText } from '../utils/install-path.js';
 import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateStaticHtml } from '../i18n.js';
 import { renderCockpitTab } from './settings/cockpit-tab.js';
 
@@ -331,7 +331,7 @@ async function saveInstallPath(input) {
   try {
     const validation = await invoke('validate_install_path', { path: installPath });
     if (!validation.valid) {
-      if (note) { note.textContent = validation.message; note.hidden = false; }
+      if (note) { note.textContent = pathValidationText(validation); note.hidden = false; }
       input.setAttribute('aria-invalid', 'true');
       return;
     }

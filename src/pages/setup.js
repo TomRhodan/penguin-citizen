@@ -32,7 +32,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import madeByCommunityUrl from '../assets/logos/MadeByTheCommunity_White.png';
 import { escapeHtml } from '../utils.js';
-import { appendSubfolderHint } from '../utils/install-path.js';
+import { appendSubfolderHint, pathValidationText } from '../utils/install-path.js';
 import { t } from '../i18n.js';
 
 /** @type {string} Default installation path (suggested by the backend) */
@@ -373,7 +373,7 @@ async function validateSetupPath() {
       msgEl.className = `path-validation-msg ${lowSpace ? 'validation-warn' : 'validation-pass'}`;
       msgEl.textContent = lowSpace
         ? t('installation:validation.lowSpaceExisting', { free: result.free_space_gb })
-        : result.message;
+        : pathValidationText(result);
       appendSubfolderHint(msgEl, result, (path) => {
         currentPath = path;
         document.getElementById('setup-path-input').value = path;
@@ -383,7 +383,7 @@ async function validateSetupPath() {
       if (continueHint) continueHint.style.display = 'none';
     } else {
       msgEl.className = 'path-validation-msg validation-fail';
-      msgEl.textContent = result.message;
+      msgEl.textContent = pathValidationText(result);
       continueBtn.disabled = true;
       if (continueHint) continueHint.style.display = '';
     }

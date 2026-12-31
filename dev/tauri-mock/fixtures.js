@@ -235,7 +235,7 @@ export const fixtures = {
   delete_repair_backup: [],
   restore_sc_data: null,
 
-  validate_install_path: { valid: true, writable: true, free_space_gb: 412, space_sufficient: true, message: 'Pfad ist gültig. 412 GB frei.', foreign_entries: [], other_programs: [], suggested_path: null },
+  validate_install_path: { valid: true, writable: true, free_space_gb: 412, space_sufficient: true, location: '/home/pilot/Games', foreign_entries: [], other_programs: [], suggested_path: null },
   // ── Wine & DXVK page ──
   load_runner_cache: { runners: [], cached_at: 0 },
   save_runner_cache: null,

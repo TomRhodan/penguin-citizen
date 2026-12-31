@@ -335,7 +335,7 @@ export function renderChangesPanel(files) {
       ${sorted.map(f => `
         <div class="profile-file-status${f.status === 'modified' ? ' file-clickable' : ''}"${f.status === 'modified' ? ` data-file="${escapeHtml(f.file)}"` : ''}>
           <span class="file-name">${escapeHtml(f.file)}</span>
-          <span class="status-badge status-${f.status}">${f.status}</span>
+          <span class="status-badge status-${f.status}">${t(`environments:changes.status.${f.status}`, { defaultValue: f.status })}</span>
         </div>
       `).join('')}
     </div>`;
@@ -347,7 +347,7 @@ export function renderChangesPanel(files) {
  * Formats the file list of a backup into a human-readable summary.
  * Counts profiles, mappings, and character presets separately.
  * @param {string[]} files - Array of file paths in the backup
- * @returns {string} Summary string (e.g. "2 profiles + 1 mapping")
+ * @returns {string} Summary string (e.g. "2 settings file(s) + 1 control mapping(s)")
  */
 export function formatBackupFiles(files) {
   let profiles = 0, mappings = 0, characters = 0;
@@ -357,10 +357,10 @@ export function formatBackupFiles(files) {
     else profiles++;
   }
   const parts = [];
-  if (profiles > 0) parts.push(`${profiles} profile${profiles !== 1 ? 's' : ''}`);
-  if (mappings > 0) parts.push(`${mappings} mapping${mappings !== 1 ? 's' : ''}`);
-  if (characters > 0) parts.push(`${characters} character${characters !== 1 ? 's' : ''}`);
-  return parts.join(' + ') || '0 files';
+  if (profiles > 0) parts.push(t('environments:import.profileFiles', { count: profiles }));
+  if (mappings > 0) parts.push(t('environments:import.controlMappings', { count: mappings }));
+  if (characters > 0) parts.push(t('environments:import.characterPresets', { count: characters }));
+  return parts.join(' + ') || t('environments:import.profileFiles', { count: 0 });
 }
 
 /**

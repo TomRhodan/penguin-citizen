@@ -34,6 +34,20 @@ export function busyErrorText(err) {
 }
 
 /**
+ * Result of the path validation as text: write permission, then free space.
+ *
+ * @param {Object} result - Result of validate_install_path
+ * @returns {string}
+ */
+export function pathValidationText(result) {
+  const { location: path, free_space_gb: free } = result;
+  if (!path) return t('installation:error.pleaseEnterPath');
+  if (!result.writable) return t('installation:validation.notWritable', { path });
+  if (!result.valid) return t('installation:check.detail.diskspace', { free, path, required: 100 });
+  return t('installation:validation.freeSpace', { free, path });
+}
+
+/**
  * Adds a hint with a one-click subfolder (or the default folder) below the path
  * validation message when the chosen folder already holds other files or the
  * Wine environment of other programs. Using it anyway stays possible.
