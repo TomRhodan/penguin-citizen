@@ -14,7 +14,7 @@ use super::commands::{code, DeckManager};
 use super::settings::DeckSettings;
 use crate::config;
 use crate::sc_config::profiles::backup_profile;
-use crate::sc_config::{backup_version_dir, sc_base_dir};
+use crate::sc_config::{backup_version_dir, sc_base_dir, user_cfg_path};
 use crate::telemetry::commands::demo_active;
 use crate::telemetry::game_settings::{
     adopt_passphrase, apply_to_channel, attributes_path, channel_passphrases, disagreeing_channels, ChannelWrite,
@@ -132,7 +132,7 @@ async fn backup_channel(install: &str, channel: &str, has_attributes: bool) -> R
     .await?;
     backup_complete(&info.files, has_attributes)?;
     let dir = backup_version_dir(channel)?.join(&info.id);
-    backup_user_cfg(&sc_base_dir(install, channel)?.join("USER.cfg"), &dir)?;
+    backup_user_cfg(&user_cfg_path(&sc_base_dir(install, channel)?), &dir)?;
     Ok(info.id)
 }
 
@@ -241,7 +241,7 @@ pub async fn cockpit_wizard_apply(app: AppHandle, rotate: bool, actions: bool) -
     let mut reports = Vec::with_capacity(channels.len());
     for channel in &channels {
         let has_attributes = attributes_path(&install, channel).map(|p| p.is_file()).unwrap_or(false);
-        let has_user_cfg = sc_base_dir(&install, channel).map(|d| d.join("USER.cfg").is_file()).unwrap_or(false);
+        let has_user_cfg = sc_base_dir(&install, channel).map(|d| user_cfg_path(&d).is_file()).unwrap_or(false);
         let backup = if backup_needed(has_attributes, has_user_cfg) {
             backup_channel(&install, channel, has_attributes).await.map(Some)
         } else {

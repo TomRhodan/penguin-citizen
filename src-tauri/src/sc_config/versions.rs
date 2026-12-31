@@ -4,7 +4,7 @@ use super::*;
 /// Returns an empty string if the file does not exist.
 #[tauri::command]
 pub async fn read_user_cfg(gp: String, v: String) -> Result<String, String> {
-    let p = sc_base_dir(&expand_tilde(&gp), &v)?.join("USER.cfg");
+    let p = user_cfg_path(&sc_base_dir(&expand_tilde(&gp), &v)?);
     if !p.exists() {
         return Ok("".into());
     }
@@ -15,7 +15,7 @@ pub async fn read_user_cfg(gp: String, v: String) -> Result<String, String> {
 /// during crashes while writing.
 #[tauri::command]
 pub async fn write_user_cfg(gp: String, v: String, c: String) -> Result<(), String> {
-    let p = sc_base_dir(&expand_tilde(&gp), &v)?.join("USER.cfg");
+    let p = user_cfg_path(&sc_base_dir(&expand_tilde(&gp), &v)?);
     if let Some(parent) = p.parent() {
         fs::create_dir_all(parent).ok();
     }
@@ -85,7 +85,7 @@ fn detect_sc_versions_from_path(base: &Path) -> Result<Vec<ScVersionInfo>, Strin
 
                 // Check profiles path
                 let profiles_path = path.join("user/client/0/Profiles/default");
-                let has_usercfg = path.join("USER.cfg").exists();
+                let has_usercfg = user_cfg_path(&path).exists();
                 let has_attributes = profiles_path.join("attributes.xml").exists();
                 let has_actionmaps = profiles_path.join("actionmaps.xml").exists();
                 let has_exported_layouts = path.join("user/client/0/controls/mappings").is_dir();
@@ -662,7 +662,7 @@ pub async fn import_from_version(gp: String, source_version: String, target_vers
 #[tauri::command]
 pub async fn read_live_sc_settings(gp: String, v: String) -> Result<ScLiveSettings, String> {
     let base = sc_base_dir(&expand_tilde(&gp), &v)?;
-    let user_cfg_path = base.join("USER.cfg");
+    let user_cfg_path = user_cfg_path(&base);
     let attrs_path = base.join("user/client/0/Profiles/default/attributes.xml");
     let actionmaps_path = base.join("user/client/0/Profiles/default/actionmaps.xml");
 

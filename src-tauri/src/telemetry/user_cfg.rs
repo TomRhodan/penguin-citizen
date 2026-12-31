@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use crate::sc_config::{sc_base_dir, validate_version};
+use crate::sc_config::{sc_base_dir, user_cfg_path, validate_version};
 
 const KEY_ENABLED: &str = "server.game.telemetry.enabled";
 const KEY_PASSPHRASE: &str = "server.game.telemetry.passphrase";
@@ -128,7 +128,7 @@ pub(crate) fn write_user_cfg(
     create: bool,
     transform: impl Fn(&str) -> String,
 ) -> Result<(), String> {
-    let cfg_path = sc_base_dir(install_path, channel)?.join("USER.cfg");
+    let cfg_path = user_cfg_path(&sc_base_dir(install_path, channel)?);
     let existing = match fs::read_to_string(&cfg_path) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !create => return Ok(()),
@@ -206,6 +206,23 @@ mod tests {
         assert!(out.contains("server.game.telemetry.passphrase = new"));
         assert!(out.contains("r.graphicsRenderer = 1\r\n"));
         assert!(!out.replace("\r\n", "").contains('\n'), "CRLF must be kept");
+    }
+
+    #[test]
+    fn a_lowercase_user_cfg_is_used_instead_of_a_second_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let install = tmp.path().to_str().unwrap();
+        let live = sc_base_dir(install, "LIVE").unwrap();
+        fs::create_dir_all(&live).unwrap();
+        fs::write(live.join("user.cfg"), "r_vsync = 0\n").unwrap();
+
+        write_user_cfg(install, "LIVE", true, |c| format!("{c}new = 1\n")).unwrap();
+        assert_eq!(fs::read_to_string(live.join("user.cfg")).unwrap(), "r_vsync = 0\nnew = 1\n");
+        assert_eq!(fs::read_dir(&live).unwrap().count(), 1);
+
+        // With both files, USER.cfg stays the one that is used
+        fs::write(live.join("USER.cfg"), "").unwrap();
+        assert_eq!(user_cfg_path(&live), live.join("USER.cfg"));
     }
 
     #[test]
