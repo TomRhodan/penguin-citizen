@@ -270,6 +270,7 @@ async function checkAndUpdateLocalization() {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
   let updated = 0;
+  let failed = false;
   for (const { version, status } of installed) {
     const langName = status.language_name || status.language_code || '?';
     let needsUpdate = false;
@@ -282,9 +283,12 @@ async function checkAndUpdateLocalization() {
     showOverlay(t('play:launch.notification.localizationUpdating', { langName, version }));
     try {
       const languages = await invoke('get_available_languages', { version });
-      const source = languages.find(
+      const sameSource = languages.filter(
         (l) => l.language_code === status.language_code && l.source_label === status.source_label
-      ) || languages.find((l) => l.language_code === status.language_code);
+      );
+      const source = sameSource.find((l) => (l.variant || null) === (status.variant || null))
+        || sameSource[0]
+        || languages.find((l) => l.language_code === status.language_code);
       if (source) {
         await invoke('install_localization', {
           gamePath: path,
@@ -293,12 +297,18 @@ async function checkAndUpdateLocalization() {
           sourceRepo: source.source_repo,
           languageName: source.language_name,
           sourceLabel: source.source_label,
+          // An update keeps what was installed, as in the Language tab
+          variant: source.variant || null,
+          injectBlueprints: !!status.blueprints,
+          uiLanguage: navigator.language || 'en',
         });
         S.log.push(`[Localization] Updated ${langName} for ${version}`);
         updated++;
       }
     } catch (e) {
       S.log.push(`[Localization] Update failed for ${version}: ${e}`);
+      failed = true;
+      showNotification(t('environments:notification.installFailed', { error: e }), 'error');
     }
   }
 
@@ -306,7 +316,7 @@ async function checkAndUpdateLocalization() {
     showOverlay(t('play:launch.notification.localizationUpdated', { count: updated }));
     S.locUpdate = null;
     await new Promise((r) => setTimeout(r, 1200));
-  } else {
+  } else if (!failed) {
     showOverlay(t('play:launch.notification.localizationUpToDate'));
     await new Promise((r) => setTimeout(r, 800));
   }
