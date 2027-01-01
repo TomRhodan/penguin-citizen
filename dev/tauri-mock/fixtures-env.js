@@ -340,8 +340,15 @@ export const envFixtures = {
   // Localization
   get_localization_labels: localizationLabels,
   fetch_remote_language_info: [
-    { source_repo: 'rjcncpt/StarCitizen-Deutsch-INI', language_code: 'de_de', commit_sha: 'a1b2c3d', commit_date: '2026-11-30', fetched_at: '2026-12-20T11:30:00Z', variant: null },
-  ],
+    ['rjcncpt/StarCitizen-Deutsch-INI', 'german_(germany)', 'a1b2c3d', '2026-11-30', 'hybrid'],
+    ['rjcncpt/StarCitizen-Deutsch-INI', 'german_(germany)', 'a1b2c3d', '2026-11-30', 'full'],
+    ['Dymerz/StarCitizen-Localization', 'french_(france)', 'b2c3d4e', '2026-11-20', null],
+    ['Dymerz/StarCitizen-Localization', 'spanish_(spain)', 'c3d4e5f', '2026-10-04', null],
+    ['Dymerz/StarCitizen-Localization', 'italian_(italy)', 'd4e5f6a', '2026-09-16', null],
+    ['Dymerz/StarCitizen-Localization', 'portuguese_(brazil)', 'e5f6a7b', '2026-12-10', null],
+  ].map(([source_repo, language_code, commit_sha, commit_date, variant]) => ({
+    source_repo, language_code, commit_sha, commit_date, variant, fetched_at: '2026-12-20T11:30:00Z',
+  })),
   install_localization: { success: true, message: 'Übersetzung installiert', bytes: 2_400_000 },
   remove_localization: null,
   check_blueprints_source: ({ version }) => ({

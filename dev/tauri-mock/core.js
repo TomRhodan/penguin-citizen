@@ -8,14 +8,27 @@
  *
  * Scenario switches via the URL query: ?mock=fresh (nothing installed),
  * ?mock=running (game running), ?mock=problems (missing shader cache,
- * outdated translation, degraded server).
+ * outdated translation, degraded server), ?mock=screenshots (everything fine,
+ * no update notice; used by scripts/screenshots.mjs).
  */
 import { fixtures } from './fixtures.js';
 
 const scenario = new URLSearchParams(location.search).get('mock') || 'default';
 const warned = new Set();
 
+// Calls without an answer yet; scripts/screenshots.mjs waits until there are none.
+window.__mockPending = 0;
+
 export async function invoke(cmd, args = {}) {
+  window.__mockPending += 1;
+  try {
+    return await answer(cmd, args);
+  } finally {
+    window.__mockPending -= 1;
+  }
+}
+
+async function answer(cmd, args) {
   await new Promise((r) => setTimeout(r, 60));
   const entry = fixtures[cmd];
   if (entry === undefined) {

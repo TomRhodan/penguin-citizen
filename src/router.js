@@ -56,8 +56,8 @@ const routes = {
 };
 
 /**
- * Former page ids, kept so links from older code paths (and muscle memory
- * in the screenshot bot) still land in the right place.
+ * Former page ids, kept so links from older code paths still land in the
+ * right place.
  */
 const ALIASES = {
   dashboard: { page: 'play' },

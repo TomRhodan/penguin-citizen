@@ -39,11 +39,7 @@
 //! and restores them on the next start, so the user can seamlessly continue working.
 
 use tauri::{Emitter, Manager};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
-
-// Global flag to store if the app was started with --screenshots
-static IS_SCREENSHOT_MODE: AtomicBool = AtomicBool::new(false);
 
 /// XWayland compensation factor, computed once at startup from Xft.dpi.
 /// Used by save/restore_window_state to normalize sizes across environments.
@@ -215,11 +211,6 @@ fn get_log_file_path() -> String {
         .join("debug.log")
         .to_string_lossy()
         .to_string()
-}
-
-#[tauri::command]
-fn is_screenshot_mode() -> bool {
-    IS_SCREENSHOT_MODE.load(Ordering::Relaxed)
 }
 
 /// Returns display and scaling information for debugging scaling issues.
@@ -536,13 +527,6 @@ pub fn run() {
         log::info!("XWayland detected: applying compensation={:.2}", compensation);
     }
 
-    // Screenshot mode is only available in development builds (tauri dev).
-    // In release builds (AppImage, .deb) the env var is intentionally ignored.
-    if cfg!(debug_assertions) && std::env::var("PENGUIN_CITIZEN_SCREENSHOTS").map(|v| v == "1").unwrap_or(false) {
-        IS_SCREENSHOT_MODE.store(true, Ordering::Relaxed);
-        log::info!("Screenshot mode enabled via environment variable");
-    }
-
     tauri::Builder
         ::default()
         // Dialog plugin: enables native file picker dialogs
@@ -815,10 +799,7 @@ pub fn run() {
                 app_update::check_app_update,
 
                 // Utilities
-                util::open_browser,
-                util::capture_app_window,
-                util::save_screenshot,
-                is_screenshot_mode
+                util::open_browser
             ]
         )
         // Window event handler: save window state on close,

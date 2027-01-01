@@ -32,7 +32,6 @@ import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { router } from './router.js';
-import { initScreenshotBot } from './utils/screenshot-bot.js';
 import { applyUiScale } from './pages/settings.js';
 import { confirm } from './utils/dialogs.js';
 import { initI18n, t, translateStaticHtml } from './i18n.js';
@@ -245,6 +244,3 @@ initI18n().then(() => {
     applyUiScale(userScale, window.__xwaylandCompensation);
   } catch {}
 })();
-
-// Initialize screenshot bot (only active if --screenshots flag is set)
-initScreenshotBot();

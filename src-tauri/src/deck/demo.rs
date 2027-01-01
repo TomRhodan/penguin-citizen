@@ -71,3 +71,46 @@ pub fn start(app: &AppHandle) {
             .start_with_endpoint(app.clone(), &addr, PASSPHRASE);
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use sc_telemetry_client::stream::{channels, ConnectionStatus};
+    use tokio::sync::watch;
+    use tokio::time::timeout;
+
+    use super::*;
+    use crate::deck::demo_frames::{Phase, SCRIPT};
+    use crate::deck::session::{DeckHub, Transport};
+    use crate::deck::settings::DeckSettingsStore;
+
+    /// Writes what the deck receives in the middle of the demo's combat to the
+    /// file named in `PENGUIN_DECK_DUMP`. `npm run screenshots` runs this to
+    /// show the real page with real messages, without the app or the game.
+    #[tokio::test(start_paused = true)]
+    #[ignore = "writes a file for scripts/screenshots.mjs"]
+    async fn dump_messages_for_screenshots() {
+        let path = std::env::var("PENGUIN_DECK_DUMP").expect("PENGUIN_DECK_DUMP names the output file");
+        let before: usize = SCRIPT.iter().take_while(|(phase, _)| *phase != Phase::PilotCombat).map(|(_, len)| len).sum();
+        let frames = demo_frames(chrono::Utc::now().timestamp_millis());
+        let (senders, receivers) = channels();
+        for frame in &frames[..=before + 85] {
+            senders.contract.send_if_modified(|c| c.absorb(frame));
+        }
+        senders.frames.send_replace(Some(frames[before + 85].clone()));
+        senders.actions.send_replace(Some(Arc::from(demo_actions())));
+        senders.status.send_replace(ConnectionStatus::Connected);
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(DeckSettingsStore::open(dir.path().join("deck.json")));
+        store.update(|s| s.actions_enabled = true).unwrap();
+        let (_session, session) = watch::channel(Some(receivers));
+        let mut client = DeckHub::new(session, store, default_layout()).connect(Transport::Local);
+        let mut messages = Vec::new();
+        while let Ok(Some(msg)) = timeout(Duration::from_secs(1), client.from_session.recv()).await {
+            messages.push(msg);
+        }
+        std::fs::write(path, serde_json::to_string(&messages).unwrap()).unwrap();
+    }
+}

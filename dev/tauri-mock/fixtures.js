@@ -65,8 +65,8 @@ function dirty(c) {
 }
 
 const versions = [
-  { version: 'LIVE', path: '/home/pilot/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE', has_usercfg: true, has_attributes: true, has_actionmaps: true, has_exported_layouts: true, has_custom_characters: false },
-  { version: 'PTU', path: '/home/pilot/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/PTU', has_usercfg: true, has_attributes: true, has_actionmaps: false, has_exported_layouts: false, has_custom_characters: false },
+  { version: 'LIVE', path: '/home/pilot/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE', has_usercfg: true, has_attributes: true, has_actionmaps: true, has_exported_layouts: true, has_custom_characters: false, has_data_p4k: true, data_p4k_size: 148_237_516_800, data_p4k_mtime: 1_797_445_200 },
+  { version: 'PTU', path: '/home/pilot/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/PTU', has_usercfg: true, has_attributes: true, has_actionmaps: false, has_exported_layouts: false, has_custom_characters: false, has_data_p4k: true, data_p4k_size: 146_102_394_880, data_p4k_mtime: 1_797_624_300 },
 ];
 
 const deck = {
@@ -106,8 +106,9 @@ const installedRunners = [
 export const fixtures = {
   ...envFixtures,
   app_log: null,
-  is_screenshot_mode: false,
-  check_app_update: (_a, s) => (store(s).check_for_updates
+  get_display_info: { tauri_scale_factor: 1, gdk_backend: 'wayland', is_xwayland: false, expected_scale: 1, xft_dpi: 96, monitors: [] },
+  import_lug_helper_sources: { imported: 0, message: 'Runner-Quellen sind aktuell.' },
+  check_app_update: (_a, s) => (store(s).check_for_updates && s !== 'screenshots'
     ? { version: '9.9.9', url: 'https://github.com/TomRhodan/penguin-citizen/releases' }
     : null),
   get_system_locale: 'de',
@@ -172,13 +173,23 @@ export const fixtures = {
   check_gamemode_installed: true,
   check_shader_cache_exists: (_a, s) => s !== 'problems',
   get_localization_status: (_a, s) => ({
-    installed: true, language_code: 'de_de', language_name: 'Deutsch', source_label: 'Community (rjcncpt)',
-    installed_at: '2026-12-01T18:00:00Z', file_size: 2_400_000, cfg_language: 'german_(germany)', cfg_language_audio: 'english',
+    installed: true, language_code: 'german_(germany)', language_name: 'Deutsch', source_label: 'rjcncpt — Hybrid',
+    installed_at: '2026-12-01 18:00:00', file_size: 12_100_000, cfg_language: 'german_(germany)', cfg_language_audio: 'english',
     commit_sha: 'a1b2c3d', commit_date: '2026-11-30', source_repo: 'rjcncpt/StarCitizen-Deutsch-INI', repo_url: 'https://github.com/rjcncpt/StarCitizen-Deutsch-INI',
-    variant: null, blueprints: false, _scenario: s,
+    variant: 'hybrid', blueprints: false, _scenario: s,
   }),
   check_localization_update: (_a, s) => ({ update_available: s === 'problems', local_commit_sha: 'a1b2c3d', remote_commit_sha: s === 'problems' ? 'f9e8d7c' : 'a1b2c3d', remote_commit_date: '2026-12-18' }),
-  get_available_languages: [{ code: 'de_de', name: 'Deutsch', source_label: 'Community (rjcncpt)' }],
+  // Same list as all_language_sources() in src-tauri/src/localization.rs.
+  get_available_languages: [
+    ['german_(germany)', 'Deutsch', 'DE', 'rjcncpt/StarCitizen-Deutsch-INI', 'rjcncpt — Hybrid', 'hybrid'],
+    ['german_(germany)', 'Deutsch+', 'DE', 'rjcncpt/StarCitizen-Deutsch-INI', 'rjcncpt — Volle Übersetzung', 'full'],
+    ['french_(france)', 'Français', 'FR', 'Dymerz/StarCitizen-Localization', 'Community Localization', null],
+    ['spanish_(spain)', 'Español', 'ES', 'Dymerz/StarCitizen-Localization', 'Community Localization', null],
+    ['italian_(italy)', 'Italiano', 'IT', 'Dymerz/StarCitizen-Localization', 'Community Localization', null],
+    ['portuguese_(brazil)', 'Português', 'BR', 'Dymerz/StarCitizen-Localization', 'Community Localization', null],
+  ].map(([language_code, language_name, flag, source_repo, source_label, variant]) => ({
+    language_code, language_name, flag, source_repo, source_label, variant, repo_url: `https://github.com/${source_repo}`,
+  })),
   get_shader_cache_info: [
     { sc_version: 'LIVE', sc_cache_path: '/home/pilot/.../shaders/LIVE', sc_cache_size_bytes: 1_840_000_000, sc_cache_version: '4.5.0', dxvk_cache_path: '/home/pilot/.../StarCitizen.dxvk-cache', dxvk_cache_size_bytes: 92_000_000, dxvk_cache_modified: '2026-12-19T21:00:00Z', game_build_date: '2026-12-16', is_stale: false, recommendation: 'ok', recommendation_message: 'Cache passt zur Spielversion.' },
     { sc_version: 'PTU', sc_cache_path: '/home/pilot/.../shaders/PTU', sc_cache_size_bytes: 620_000_000, sc_cache_version: '4.4.2', dxvk_cache_path: null, dxvk_cache_size_bytes: 0, dxvk_cache_modified: null, game_build_date: '2026-12-18', is_stale: true, recommendation: 'stale', recommendation_message: 'Cache ist älter als die Spielversion.' },
@@ -191,7 +202,13 @@ export const fixtures = {
     { name: 'Arena Commander', status: 'operational' },
   ], error: null }),
   fetch_community_stats: { stats: { funds: '$1,041,812,330', funds_raw: 1041812330, fans: '6,702,118', fans_raw: 6702118, vehicles: '297', vehicles_raw: 297 }, error: null },
-  fetch_community_stats_history: [],
+  fetch_community_stats_history: {
+    data_points: Array.from({ length: 30 }, (_, i) => ({
+      funds: 1041812330 - (29 - i) * 290_000 - (i % 4) * 60_000, fans: 6702118 - (29 - i) * 640 - (i % 3) * 150,
+      timestamp: new Date(Date.now() - (29 - i) * 86_400_000).toISOString(),
+    })),
+    error: null,
+  },
   cockpit_get_state: (_a, s) => ({
     setup_done: true, demo: false, profile_id: 'p-default', profile_name: 'Default Wayland',
     enabled: true, actions_enabled: true, game_running: s === 'running', pending_restart: false,
@@ -213,10 +230,11 @@ export const fixtures = {
     const line = (key, text, args = {}) => ({ key, args, text });
     const check = (id, status, fixable, ...details) => ({ id, status, fixable, details, detail: details.map((d) => d.text).join('\n') });
     const map = s === 'problems' ? 65530 : 1048576;
+    const clean = s === 'screenshots';
     return {
-      all_passed: s !== 'problems', has_warnings: true,
+      all_passed: s !== 'problems', has_warnings: !clean,
       checks: [
-        check('memory', 'warn', false,
+        clean ? check('memory', 'pass', false, line('memorySummary', '32 GiB RAM, 32 GiB zram, 16 GiB swap', { ram: 32, zram: 32, swap: 16 })) : check('memory', 'warn', false,
           line('memorySummary', '32 GiB RAM, 16 GiB zram, 8 GiB swap', { ram: 32, zram: 16, swap: 8 }),
           line('memorySwapRecommended', 'At least 16 GiB swap is recommended to avoid out-of-memory crashes.', { size: 16 })),
         check('avx', 'pass', false, line('avxOk', 'CPU supports AVX instructions')),
@@ -224,7 +242,7 @@ export const fixtures = {
           line('mapcount', `Current: ${map} (required: 1048576)`, { current: map, required: 1048576 })),
         check('filelimit', 'pass', false, line('filelimit', 'Hard limit: 524288 (required: 524288)', { current: 524288, required: 524288 })),
         check('vulkan', 'pass', false, line('vulkanInfo', 'vulkaninfo found')),
-        check('joystick', 'warn', true, line('joystickMissing', 'No hidraw udev rules found.')),
+        clean ? check('joystick', 'pass', false, line('joystickOk', 'udev rules found', { path: '/etc/udev/rules.d/40-starcitizen-joystick-uaccess.rules' })) : check('joystick', 'warn', true, line('joystickMissing', 'No hidraw udev rules found.')),
         check('diskspace', 'pass', false,
           line('diskspace', '412 GB free at /home/pilot/Games (required: 100 GB)', { free: 412, path: '/home/pilot/Games', required: 100 })),
       ],

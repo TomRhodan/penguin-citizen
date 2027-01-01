@@ -19,8 +19,6 @@
 use std::io;
 use std::path::Path;
 use std::sync::OnceLock;
-use tauri::Window;
-use base64::{Engine as _, engine::general_purpose};
 
 /// Global HTTP client with connection pooling, User-Agent, and timeouts.
 ///
@@ -267,105 +265,6 @@ pub(crate) async fn download_winetricks(tmp_dir: &std::path::Path) -> Result<std
     log::info!("Winetricks {} downloaded and verified (SHA-256 OK)", WINETRICKS_TAG);
 
     Ok(winetricks_path)
-}
-
-/// Validates a screenshot filename to prevent path traversal.
-/// Accepted are a plain filename (no slashes, no `..`) and a plain filename
-/// in the one subfolder the website uses, `handbook/`.
-fn validate_screenshot_filename(filename: &str) -> Result<(), String> {
-    let filename = filename.strip_prefix("handbook/").unwrap_or(filename);
-    if filename.is_empty()
-        || filename.contains('/')
-        || filename.contains('\\')
-        || filename.contains("..")
-    {
-        return Err("Invalid filename: must not contain path separators or '..'".into());
-    }
-    Ok(())
-}
-
-/// Robustly captures the current active window to a file using system tools.
-/// Automatically detects project root to avoid rebuild loops during development.
-#[tauri::command]
-pub async fn capture_app_window(window: Window, filename: String) -> Result<(), String> {
-    validate_screenshot_filename(&filename)?;
-
-    let mut project_root = std::env::current_dir().map_err(|e| format!("Failed to get current dir: {}", e))?;
-
-    // If we are in src-tauri, we must go up to reach the project root
-    if project_root.ends_with("src-tauri") {
-        project_root.pop();
-    }
-
-    let target_path = project_root
-        .join("docs/penguin-citizen.de/assets/screenshots")
-        .join(&filename);
-
-    log::info!("Capturing window to: {:?}", target_path);
-
-    // Ensure directory exists
-    if let Some(parent) = target_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        // Focus the window before taking the screenshot to ensure it's on top
-        let _ = window.set_focus();
-        
-        // Short delay to ensure UI has finished rendering and focus is set
-        std::thread::sleep(std::time::Duration::from_millis(500));
-
-        let path_str = target_path.to_str()
-            .ok_or_else(|| "Screenshot path contains invalid UTF-8".to_string())?;
-
-        // KDE Spectacle: -a (active window), -b (background), -n (non-interactive), -o (output)
-        if let Ok(status) = std::process::Command::new("spectacle")
-            .args(["-a", "-b", "-n", "-o", path_str])
-            .status()
-        {
-            if status.success() { return Ok(()); }
-        }
-
-        // Fallback: GNOME Screenshot
-        if let Ok(status) = std::process::Command::new("gnome-screenshot")
-            .args(["-w", "-f", path_str])
-            .status()
-        {
-            if status.success() { return Ok(()); }
-        }
-
-        // Fallback: Grim (Wayland Generic)
-        if let Ok(status) = std::process::Command::new("grim")
-            .args([path_str])
-            .status()
-        {
-            if status.success() { return Ok(()); }
-        }
-
-        Err("No screenshot tool found. Please install spectacle or gnome-screenshot.".into())
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    {
-        Err("Only Linux supported.".into())
-    }
-}
-
-/// Robustly saves a base64 encoded image (Fallback).
-#[tauri::command]
-pub async fn save_screenshot(base64_data: String, filename: String) -> Result<(), String> {
-    validate_screenshot_filename(&filename)?;
-
-    let mut project_root = std::env::current_dir().map_err(|e| e.to_string())?;
-    if project_root.ends_with("src-tauri") { project_root.pop(); }
-
-    let target_path = project_root.join("docs/penguin-citizen.de/assets/screenshots").join(&filename);
-    let data = base64_data.split(',').next_back().ok_or("Invalid image data")?;
-    let decoded = general_purpose::STANDARD.decode(data).map_err(|e| e.to_string())?;
-    
-    std::fs::write(target_path, decoded).map_err(|e| e.to_string())?;
-    Ok(())
 }
 
 /// XDG Desktop Entry field codes that get substituted at launch time.
@@ -1027,27 +926,6 @@ mod tests {
 
         let extracted = std::fs::read_to_string(dst.join("subdir/nested.txt")).unwrap();
         assert_eq!(extracted, "nested file");
-    }
-
-    // ── validate_screenshot_filename ──
-
-    #[test]
-    fn screenshot_filename_valid() {
-        assert!(validate_screenshot_filename("screenshot.png").is_ok());
-        assert!(validate_screenshot_filename("my-shot_01.jpg").is_ok());
-        assert!(validate_screenshot_filename("handbook/keybindings.png").is_ok());
-    }
-
-    #[test]
-    fn screenshot_filename_rejects_traversal() {
-        assert!(validate_screenshot_filename("../etc/passwd").is_err());
-        assert!(validate_screenshot_filename("foo/bar.png").is_err());
-        assert!(validate_screenshot_filename("foo\\bar.png").is_err());
-        assert!(validate_screenshot_filename("").is_err());
-        assert!(validate_screenshot_filename("handbook/").is_err());
-        assert!(validate_screenshot_filename("handbook/../x.png").is_err());
-        assert!(validate_screenshot_filename("handbook/a/b.png").is_err());
-        assert!(validate_screenshot_filename("other/x.png").is_err());
     }
 
     // ── http_client ──

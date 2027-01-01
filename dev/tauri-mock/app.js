@@ -1,3 +1,5 @@
 /* Dev-only stand-in for @tauri-apps/api/app (see core.js). */
-export async function getVersion() { return '0.5.16-mock'; }
+import { version } from '../../package.json';
+
+export async function getVersion() { return version; }
 export async function getName() { return 'Penguin Citizen'; }
