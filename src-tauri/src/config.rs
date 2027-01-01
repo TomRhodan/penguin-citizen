@@ -345,6 +345,24 @@ pub(crate) fn show_system_runners() -> bool {
         .unwrap_or_else(|_| default_show_system_runners())
 }
 
+fn default_check_for_updates() -> bool {
+    true
+}
+
+/// Reads `check_for_updates` straight from the config file. A missing or
+/// unreadable config means the default (look for updates).
+pub(crate) fn check_for_updates() -> bool {
+    config_file_path().map_or(default_check_for_updates(), |path| check_for_updates_in(Path::new(&path)))
+}
+
+fn check_for_updates_in(path: &Path) -> bool {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .and_then(|config| config.get("check_for_updates")?.as_bool())
+        .unwrap_or_else(default_check_for_updates)
+}
+
 pub(crate) fn default_schema_version() -> u32 {
     2
 }
@@ -419,6 +437,9 @@ pub struct AppConfig {
     /// compatibility tools) are listed alongside the installed ones.
     #[serde(default = "default_show_system_runners")]
     pub show_system_runners: bool,
+    /// Whether the app looks for a newer release of itself at the start.
+    #[serde(default = "default_check_for_updates")]
+    pub check_for_updates: bool,
     /// Installation mode: "full" = complete installation with all steps,
     /// "quick" = quick installation without optional steps
     pub install_mode: String,
@@ -455,6 +476,7 @@ impl Default for AppConfig {
             auto_backup_on_launch: None,
             runner_sources: vec![],
             show_system_runners: default_show_system_runners(),
+            check_for_updates: default_check_for_updates(),
             install_mode: "full".to_string(),
             ui_scale: 1.0,
             language: None,
@@ -1864,6 +1886,7 @@ mod tests {
                 enabled: true,
             }],
             show_system_runners: false,
+            check_for_updates: false,
             install_mode: "quick".into(),
             ui_scale: 1.25,
             language: Some("de".into()),
@@ -1887,9 +1910,27 @@ mod tests {
         assert_eq!(restored.runner_sources.len(), 1);
         assert_eq!(restored.runner_sources[0].name, "LUG");
         assert!(!restored.show_system_runners);
+        assert!(!restored.check_for_updates);
         assert_eq!(restored.install_mode, "quick");
         assert_eq!(restored.ui_scale, 1.25);
         assert_eq!(restored.language, Some("de".into()));
+    }
+
+    #[test]
+    fn update_check_is_on_until_switched_off() {
+        assert!(serde_json::from_str::<AppConfig>("{}").unwrap().check_for_updates);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        assert!(check_for_updates_in(&path), "no config yet");
+        for (text, expected) in [
+            ("{}", true),
+            (r#"{"check_for_updates": true}"#, true),
+            (r#"{"check_for_updates": false}"#, false),
+            ("not json", true),
+        ] {
+            fs::write(&path, text).unwrap();
+            assert_eq!(check_for_updates_in(&path), expected, "{text}");
+        }
     }
 
     #[test]

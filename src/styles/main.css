@@ -314,6 +314,15 @@ code, kbd, samp {
   font-family: var(--font-mono);
 }
 
+.update-notice {
+  padding: 2px var(--s3) 0;
+  font-size: var(--font-xs);
+  color: var(--accent);
+  text-decoration: none;
+}
+.update-notice[hidden] { display: none; }
+.update-notice:hover { color: var(--accent-hover); text-decoration: underline; }
+
 #content {
   flex: 1;
   overflow-y: auto;

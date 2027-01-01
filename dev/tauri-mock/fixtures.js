@@ -43,6 +43,7 @@ const config = (scenario) => ({
     { name: 'GloriousEggroll', api_url: 'https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases', filter: null, enabled: true },
   ],
   show_system_runners: true,
+  check_for_updates: true,
   install_mode: 'standard',
   ui_scale: 1.0,
   language: 'de',
@@ -106,6 +107,9 @@ export const fixtures = {
   ...envFixtures,
   app_log: null,
   is_screenshot_mode: false,
+  check_app_update: (_a, s) => (store(s).check_for_updates
+    ? { version: '9.9.9', url: 'https://github.com/TomRhodan/penguin-citizen/releases' }
+    : null),
   get_system_locale: 'de',
   load_config: (_a, s) => clone(store(s)),
   save_config: ({ config: c }) => { stored = clone(c); return null; },

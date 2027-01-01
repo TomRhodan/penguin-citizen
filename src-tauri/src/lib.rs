@@ -55,6 +55,7 @@ pub(crate) mod error;
 mod telemetry;
 mod deck;
 mod util;
+mod app_update;
 mod config;
 mod dashboard;
 mod dxvk;
@@ -810,6 +811,9 @@ pub fn run() {
                 dashboard::fetch_community_stats,
                 dashboard::fetch_community_stats_history,
                 
+                // Notice about a newer version of the app
+                app_update::check_app_update,
+
                 // Utilities
                 util::open_browser,
                 util::capture_app_window,

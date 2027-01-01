@@ -36,6 +36,7 @@ import { initScreenshotBot } from './utils/screenshot-bot.js';
 import { applyUiScale } from './pages/settings.js';
 import { confirm } from './utils/dialogs.js';
 import { initI18n, t, translateStaticHtml } from './i18n.js';
+import { initUpdateNotice } from './utils/app-update.js';
 
 // Reference to the current Tauri window for minimize/maximize/close
 const appWindow = getCurrentWindow();
@@ -223,6 +224,7 @@ initI18n().then(() => {
   translateStaticHtml();
   // Initialize router - checks setup status and loads the first page
   router.init();
+  initUpdateNotice();
 });
 
 // Log display info and apply UI scale (combined to share display info)

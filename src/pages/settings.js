@@ -36,6 +36,7 @@ import { logError } from '../utils/error-handler.js';
 import { busyErrorText, nameList, pathValidationText } from '../utils/install-path.js';
 import { t, changeLanguage, getCurrentLanguage, SUPPORTED_LANGUAGES, translateStaticHtml } from '../i18n.js';
 import { renderCockpitTab } from './settings/cockpit-tab.js';
+import { refreshUpdateNotice } from '../utils/app-update.js';
 
 /** @type {Object|null} Current application configuration, loaded during rendering */
 let config = null;
@@ -209,6 +210,17 @@ function renderAppSettings() {
               <option value="">${t('settings:label.languageAuto')}</option>
               ${SUPPORTED_LANGUAGES.map(l => `<option value="${l.code}" ${(config?.language || '') === l.code ? 'selected' : ''}>${l.name}</option>`).join('')}
             </select>
+          </div>
+        </div>
+        <!-- Notice about a newer version, shown next to the version number -->
+        <div class="setting-row">
+          <span class="setting-label" data-tooltip="${t('settings:label.updateCheckTooltip')}" data-tooltip-pos="right">${t('settings:label.updateCheck')}</span>
+          <div class="setting-input">
+            <label class="switch">
+              <input type="checkbox" id="setting-update-check" aria-label="${t('settings:label.updateCheck')}" ${config?.check_for_updates === false ? '' : 'checked'} />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>${t('settings:label.updateCheckHint')}</span>
+            </label>
           </div>
         </div>
         <!-- GitHub token: Optional, only needed for rate limit issues -->
@@ -402,6 +414,12 @@ function attachSettingsEventListeners() {
     } catch (err) {
       console.error('Language switch failed:', err);
     }
+  });
+
+  document.getElementById('setting-update-check')?.addEventListener('change', async (e) => {
+    const box = e.target;
+    if (await saveField({ check_for_updates: box.checked }, box)) refreshUpdateNotice();
+    else box.checked = !box.checked;
   });
 
   // Attach token event listeners separately
