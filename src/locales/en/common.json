@@ -28,7 +28,7 @@
   "status.saved": "Saved",
   "status.checking": "Checking …",
   "update.available": "available",
-  "update.open": "Open the release page",
+  "update.open": "Open the page of this version",
   "size.b": "{{n}} B",
   "size.kb": "{{n}} KB",
   "size.mb": "{{n}} MB",

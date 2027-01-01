@@ -28,7 +28,7 @@
   "status.saved": "Gespeichert",
   "status.checking": "Wird geprüft …",
   "update.available": "verfügbar",
-  "update.open": "Release-Seite öffnen",
+  "update.open": "Seite dieser Version öffnen",
   "size.b": "{{n}} B",
   "size.kb": "{{n}} KB",
   "size.mb": "{{n}} MB",

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The tracked contract on the tablet and in the Cockpit window** — A new page "Contract" shows the title, contract giver, current objective, completed objectives and time left. It opens only from its tab. Thanks to @MagnanGG. (#36, #37)
+- **The app says when a new version is available** — A notice below the version number opens the page of the new version. Nothing is downloaded, and Settings → App has a switch to turn the check off. Thanks to @MagnanGG. (#38, #39)
+- **The notice follows the AUR package** — If the app was installed from the AUR, it compares the package version with the AUR instead of GitHub. Pure package updates such as `0.7.1-2` are reported too, and a new release only once its package is there.
+
 ## [0.7.1] - 2026-12-31
 
 Thanks to @MagnanGG for all changes with a number in this release.

@@ -16,7 +16,7 @@
   "label.languageTooltip": "Langue d’affichage de l’application",
   "label.languageAuto": "Auto (système)",
   "label.updateCheck": "Nouvelles versions",
-  "label.updateCheckTooltip": "Demande à GitHub la dernière version de Penguin Citizen à chaque démarrage. Rien n’est téléchargé ni installé.",
+  "label.updateCheckTooltip": "Demande à GitHub la dernière version de Penguin Citizen à chaque démarrage, ou à l’AUR si vous utilisez le paquet AUR. Rien n’est téléchargé ni installé.",
   "label.updateCheckHint": "Me prévenir quand une nouvelle version existe",
   "label.githubToken": "Jeton GitHub",
   "label.githubTokenTooltip": "Penguin Citizen télécharge les runners Wine et DXVK depuis GitHub. Sans jeton, GitHub autorise 60 requêtes par heure et par adresse IP. Cela suffit pour un usage normal - un jeton n’est utile que si vous atteignez cette limite, par exemple en développement ou quand plusieurs personnes partagent la même adresse IP.",

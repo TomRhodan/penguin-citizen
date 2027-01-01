@@ -16,7 +16,7 @@
   "label.languageTooltip": "Anzeigesprache der Anwendung",
   "label.languageAuto": "Auto (System)",
   "label.updateCheck": "Neue Versionen",
-  "label.updateCheckTooltip": "Fragt bei jedem Start bei GitHub nach der neuesten Version von Penguin Citizen. Es wird nichts heruntergeladen oder installiert.",
+  "label.updateCheckTooltip": "Fragt bei jedem Start bei GitHub nach der neuesten Version von Penguin Citizen, beim AUR-Paket stattdessen im AUR. Es wird nichts heruntergeladen oder installiert.",
   "label.updateCheckHint": "Hinweis zeigen, wenn es eine neue Version gibt",
   "label.githubToken": "GitHub-Token",
   "label.githubTokenTooltip": "Penguin Citizen lädt Wine Runner und DXVK von GitHub herunter. Ohne Token erlaubt GitHub 60 Anfragen/Stunde pro IP. Das reicht für normale Nutzung - ein Token ist nur nötig bei Rate-Limits, z.B. bei der Entwicklung oder wenn viele Nutzer eine IP teilen.",

@@ -18,14 +18,15 @@
 
 /**
  * Notice about a newer version of Penguin Citizen, next to the version number
- * in the sidebar. It opens the release page and installs nothing.
+ * in the sidebar. It opens the release page (or the AUR page for the AUR
+ * package) and installs nothing.
  *
  * @module utils/app-update
  */
 
 import { invoke } from '@tauri-apps/api/core';
 
-/** @type {string|null} Release page of the version the notice names */
+/** @type {string|null} Release or AUR page of the version the notice names */
 let releaseUrl = null;
 /** Number of the newest check; an older one that ends later is ignored. */
 let latestCheck = 0;
