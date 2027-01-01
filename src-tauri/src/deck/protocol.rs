@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use super::actions::{AllowedAction, PressStatus};
 use super::context::GameContext;
+use super::contract::ContractInfo;
 use super::fields::FieldValue;
 use super::layout::{field_ids, Layout};
 use crate::telemetry::TelemetryStatus;
@@ -101,6 +102,13 @@ pub enum ServerMsg {
         page: Option<String>,
         context: GameContext,
     },
+    /// The tracked contract, `None` when the player tracks none. Sent after
+    /// every `hello` and when it changes. `now_unix_ms` is this computer's
+    /// clock, so the countdown is right on a device whose clock is not.
+    Contract {
+        contract: Option<ContractInfo>,
+        now_unix_ms: i64,
+    },
     ActionResult {
         press_id: String,
         status: PressStatus,
@@ -139,6 +147,11 @@ impl fmt::Debug for ServerMsg {
                 .debug_struct("Context")
                 .field("page", page)
                 .field("context", context)
+                .finish(),
+            Self::Contract { contract, now_unix_ms } => f
+                .debug_struct("Contract")
+                .field("contract", contract)
+                .field("now_unix_ms", now_unix_ms)
                 .finish(),
             Self::ActionResult { press_id, status } => f
                 .debug_struct("ActionResult")

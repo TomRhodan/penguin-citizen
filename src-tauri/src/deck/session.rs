@@ -11,13 +11,14 @@ use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
 use chrono::Utc;
-use sc_telemetry_client::stream::{ActionsReceiver, Receivers};
+use sc_telemetry_client::stream::{ActionsReceiver, ContractReceiver, Receivers};
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio::time::{sleep_until, timeout_at, Instant};
 
 use super::actions::{allowed_from, ActionGateway, AllowedAction, PressStatus};
 use super::context::{context_from_frame, resolve_page, GameContext};
+use super::contract::ContractInfo;
 use super::fields::{read_fields, DeltaTracker, FieldValue};
 use super::layout::{field_ids, Layout};
 use super::pairing::{new_device_token, token_matches, PairError, Pairing, PairingOffer};
@@ -81,6 +82,8 @@ pub struct Feed {
     pub context: GameContext,
     pub page: Option<String>,
     pub actions: Arc<Vec<AllowedAction>>,
+    /// `None` when the player tracks no contract.
+    pub contract: Option<Arc<ContractInfo>>,
 }
 
 impl Default for Feed {
@@ -91,6 +94,7 @@ impl Default for Feed {
             context: GameContext::default(),
             page: None,
             actions: Arc::default(),
+            contract: None,
         }
     }
 }
@@ -408,6 +412,7 @@ async fn pump(
                 feed.send_modify(|f| {
                     f.status = TelemetryStatus::Off;
                     f.actions = Arc::default();
+                    f.contract = None;
                 });
                 if session.changed().await.is_err() {
                     return;
@@ -430,16 +435,18 @@ async fn follow(
         mut frames,
         mut status,
         mut actions,
+        mut contract,
         ..
     } = receivers;
     // A dropped inner sender makes `changed()` fail forever: stop selecting on it.
-    let (mut frames_live, mut status_live, mut actions_live) = (true, true, true);
+    let (mut frames_live, mut status_live, mut actions_live, mut contract_live) = (true, true, true, true);
     let mut conn = map_status(&status.borrow_and_update());
     let mut stale = false;
     let mut pending = frames.borrow_and_update().is_some();
     let mut next_fields = Instant::now();
     let mut last_frame = Instant::now();
     publish_actions(feed, &mut actions);
+    publish_contract(feed, &mut contract);
     publish_status(feed, conn, stale);
 
     loop {
@@ -460,6 +467,10 @@ async fn follow(
             changed = actions.changed(), if actions_live => match changed {
                 Ok(()) => publish_actions(feed, &mut actions),
                 Err(_) => actions_live = false,
+            },
+            changed = contract.changed(), if contract_live => match changed {
+                Ok(()) => publish_contract(feed, &mut contract),
+                Err(_) => contract_live = false,
             },
             changed = frames.changed(), if frames_live && !pending => match changed {
                 Ok(()) => pending = true,
@@ -510,6 +521,17 @@ fn publish_actions(
             return false;
         }
         f.actions = Arc::new(list);
+        true
+    });
+}
+
+fn publish_contract(feed: &watch::Sender<Feed>, contract: &mut ContractReceiver) {
+    let now = contract.borrow_and_update().current().map(|c| Arc::new(ContractInfo::from(c)));
+    feed.send_if_modified(|f| {
+        if f.contract == now {
+            return false;
+        }
+        f.contract = now;
         true
     });
 }
@@ -606,6 +628,7 @@ struct Sent {
     status: Option<TelemetryStatus>,
     actions: Option<Arc<Vec<AllowedAction>>>,
     context: Option<(Option<String>, GameContext)>,
+    contract: Option<Option<Arc<ContractInfo>>>,
 }
 
 struct Session {
@@ -736,7 +759,7 @@ impl Session {
         }
     }
 
-    /// Sends `hello` if needed, then status, changed fields and context.
+    /// Sends `hello` if needed, then status, changed fields, contract and context.
     async fn push(&mut self, feed: &Feed) -> bool {
         if self.sent.actions.as_ref() != Some(&feed.actions) {
             let hello = ServerMsg::Hello {
@@ -755,6 +778,7 @@ impl Session {
                 status: Some(feed.status),
                 actions: Some(feed.actions.clone()),
                 context: None,
+                contract: None,
             };
             self.tracker = DeltaTracker::new();
         } else if self.sent.status != Some(feed.status) {
@@ -766,6 +790,16 @@ impl Session {
         let values = self.tracker.diff((*feed.fields).clone());
         if !values.is_empty() && !self.send(ServerMsg::Fields { values }).await {
             return false;
+        }
+        if self.sent.contract.as_ref() != Some(&feed.contract) {
+            self.sent.contract = Some(feed.contract.clone());
+            let msg = ServerMsg::Contract {
+                contract: feed.contract.as_deref().cloned(),
+                now_unix_ms: Utc::now().timestamp_millis(),
+            };
+            if !self.send(msg).await {
+                return false;
+            }
         }
         let context = (feed.page.clone(), feed.context.clone());
         if self.sent.context.as_ref() != Some(&context) {
@@ -953,6 +987,67 @@ mod tests {
         senders.status.send_replace(ConnectionStatus::Connecting);
         session.send_replace(Some(receivers));
         feed.wait_for(|f| f.status == TelemetryStatus::Waiting).await.unwrap();
+    }
+
+    /// The frame is replaced before the pump samples it, as at 20 frames a second: the
+    /// details come only once and must still reach the client.
+    #[tokio::test(start_paused = true)]
+    async fn contract_reaches_the_client_and_is_cleared() {
+        use sc_telemetry_proto::v1::{ActorContract, ActorState, ContractDetails};
+        async fn next_contract(handle: &mut SessionHandle) -> Option<ContractInfo> {
+            loop {
+                if let ServerMsg::Contract { contract, .. } = handle.from_session.recv().await.unwrap() {
+                    return contract;
+                }
+            }
+        }
+        let frame = |tracked: Option<(u32, Option<&str>)>| TelemetryStreamResponse {
+            actor: Some(ActorFrame {
+                state: Some(ActorState {
+                    tracked_contract: tracked.map(|(revision, title)| ActorContract {
+                        revision,
+                        details: title.map(|t| ContractDetails {
+                            title: t.into(),
+                            ..ContractDetails::default()
+                        }),
+                    }),
+                    ..ActorState::default()
+                }),
+                ..ActorFrame::default()
+            }),
+            ..TelemetryStreamResponse::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let (hub, senders, session) = hub(&dir);
+        let send = |f: TelemetryStreamResponse| {
+            // as the SDK does it: the contract first, then the frame
+            senders.contract.send_if_modified(|c| c.absorb(&f));
+            senders.frames.send_replace(Some(f));
+        };
+        senders.status.send_replace(ConnectionStatus::Connected);
+        let mut handle = hub.connect(Transport::Local);
+        assert_eq!(next_contract(&mut handle).await, None, "sent after hello even without a contract");
+
+        send(frame(Some((1, Some("Cargo Haul")))));
+        send(frame(Some((1, None))));
+        let got = next_contract(&mut handle).await.expect("tracked");
+        assert_eq!(got.details.unwrap().title.as_deref(), Some("Cargo Haul"));
+
+        send(frame(Some((2, None))));
+        assert!(next_contract(&mut handle).await.expect("tracked").updating);
+
+        send(frame(None));
+        assert_eq!(next_contract(&mut handle).await, None);
+
+        // A new client gets the current contract at once.
+        send(frame(Some((3, Some("Bounty")))));
+        assert!(next_contract(&mut handle).await.is_some());
+        let mut second = hub.connect(Transport::Local);
+        assert!(next_contract(&mut second).await.is_some());
+
+        // Telemetry switched off: no old contract stays behind.
+        session.send_replace(None);
+        assert_eq!(next_contract(&mut second).await, None);
     }
 
     #[test]

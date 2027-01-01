@@ -58,6 +58,10 @@ for (const v of variants('src-tauri/src/telemetry/status.rs', 'TelemetryStatus')
 for (const v of variants('src-tauri/src/deck/protocol.rs', 'AuthFailure')) needed.add(`deck.pair.error.${v}`);
 // Keys the JS builds from variables.
 for (const k of ['deck.conn.connecting', 'deck.conn.open', 'deck.conn.closed', 'deck.press.timeout', 'deck.press.lost']) needed.add(k);
+// Texts of the contract card (instruments.js contractView, render.js).
+for (const k of ['none', 'loading', 'updating', 'untitled', 'giver', 'objective', 'progress', 'time_left', 'no_limit']) {
+  needed.add(`deck.contract.${k}`);
+}
 // Wake hints (wake.js reports the kind; app.js shows `deck.wake.hint_${kind}`).
 for (const k of ['deck.wake.hint_ios', 'deck.wake.hint_failed', 'deck.wake.dismiss']) needed.add(k);
 // Short labels of tank columns and shield faces (instruments build
@@ -443,6 +447,27 @@ assert.equal(q({ ...trav, qt_dest: ND }).destination, null);
 assert.equal(q({ qt_state: { text: '---', value: null, state: null } }).mode, 'nodata');
 assert.equal(instrumentView(block('value', { field: 'qt_state', style: 'quantum' }), env({ values: {} })).mode, 'nodata');
 
+// contract
+{
+  const now = 1_800_000_000_000;
+  const details = { title: 'Cargo Haul', giver: 'Covalex', objective: 'Deliver 3/5 boxes', objectives_completed: 1, objectives_total: 4, ends_at_unix_ms: now + 3_725_000 };
+  const cv = (contract, over = {}) => instrumentView(block('value', { style: 'contract' }), env({ live: true, now, contract, ...over }));
+  const card = (over, rest) => cv({ details: { ...details, ...over }, updating: false }, rest);
+  let c = card({});
+  assert.deepEqual([c.message, c.title, c.giver, c.objective, c.progress, c.ratio, c.time, c.timeState], ['', 'Cargo Haul', 'Covalex', 'Deliver 3/5 boxes', '1 / 4', 0.25, '1:02:05', 'neutral']);
+  assert.equal(card({}, { now: now + 1000 }).time, '1:02:04', 'counts down without a new message');
+  assert.deepEqual([card({ ends_at_unix_ms: now + 119_500 }).time, card({ ends_at_unix_ms: now + 119_500 }).timeState], ['2:00', 'fault'], 'little time left');
+  assert.equal(card({ ends_at_unix_ms: now - 5000 }).time, '0:00', 'never below zero');
+  c = card({ ends_at_unix_ms: null, giver: null, objective: null, objectives_completed: 0, objectives_total: 0 });
+  assert.deepEqual([c.time, c.timeState, c.giver, c.objective, c.progress], ['T(deck.contract.no_limit)', 'neutral', '', '', null]);
+  assert.equal(card({ title: null }).title, 'T(deck.contract.untitled)');
+  assert.equal(cv({ details, updating: true }).updating, true);
+  assert.equal(cv({ details: null, updating: false }).message, 'T(deck.contract.loading)');
+  assert.deepEqual([cv(null).message, cv(null).state], ['T(deck.contract.none)', 'neutral']);
+  // Without a live game nobody knows whether a contract is tracked.
+  assert.deepEqual([cv(null, { live: false }).message, cv(undefined).message], ['T(deck.ui.nodata)', 'T(deck.ui.nodata)']);
+}
+
 // segmented
 assert.deepEqual(segmentedView('master_mode', 'SCM', (k) => k).items.map((i) => i.current), [true, false]);
 assert.deepEqual(segmentedView('operator_mode', 'FLIGHT', (k) => k).items.map((i) => i.label), ['deck.mode.SALVAGE', 'deck.mode.FLIGHT', 'deck.mode.COMBAT']);
@@ -562,6 +587,7 @@ const cases = [
   block('trigger', { action: 'v_invoke_ping' }, 'ping'),
   block('trigger', { action: 'v_emergency_exit', style: 'guarded' }, 'exit'),
   block('annunciator', { field: 'ann_hit' }, 'hit'),
+  block('value', { style: 'contract', label_key: 'deck.block.contract' }, 'contract'),
 ];
 const covered = new Set();
 for (const b of cases) {
@@ -585,7 +611,7 @@ for (const b of cases) {
   for (const vals of [{}, noDataFrame]) {
     paintFace(face, blockView(b, env({ values: vals })), env().t);
     const text = visibleText(face);
-    if (['readout', 'ring', 'tanks', 'shield', 'quantum', 'text', 'switch', 'lamp', 'segmented'].includes(style)) {
+    if (['readout', 'ring', 'tanks', 'shield', 'quantum', 'text', 'switch', 'lamp', 'segmented', 'contract'].includes(style)) {
       assert.ok(text.includes('T(deck.ui.nodata)'), `${style}: no-data word, got "${text}"`);
     }
     assert.ok(!/\d\s*%/.test(text), `${style}: no percent without data`);
@@ -637,6 +663,22 @@ assert.equal(paintOf(cases[11], {}).dataset.guarded, 'true');
 face = paintOf(cases[2], full);
 assert.ok(['90 %', '8 %', '20 %', 'T(deck.short.hull)'].every((s) => visibleText(face).includes(s)), visibleText(face));
 assert.deepEqual(allStates(face).sort(), ['attention', 'fault', 'normal']);
+{
+  const b = cases.find((c) => c.id === 'contract');
+  const card = buildFace('contract', b);
+  const before = countNodes(card);
+  const paint = (contract) => {
+    paintFace(card, blockView(b, env({ live: true, now: 0, contract })), env().t);
+    assert.equal(countNodes(card), before, 'contract: paint must not add or remove nodes');
+    return visibleText(card);
+  };
+  const details = { title: 'Cargo Haul', giver: 'Covalex', objective: 'Deliver', objectives_completed: 1, objectives_total: 4, ends_at_unix_ms: 65_000 };
+  let shown = paint({ details, updating: true });
+  assert.ok(['Cargo Haul', 'Covalex', 'Deliver', '1 / 4', '1:05', 'T(deck.contract.updating)'].every((s) => shown.includes(s)), shown);
+  shown = paint({ details: { ...details, giver: null, ends_at_unix_ms: null }, updating: false });
+  assert.ok(shown.includes('T(deck.contract.no_limit)') && !/T\(deck\.contract\.(giver|updating)\)/.test(shown), shown);
+  assert.equal(paint(null).trim(), 'T(deck.contract.none)', 'the card hides without a contract');
+}
 console.log('smoke: render faces OK');
 
 // ---------------------------------------------------------------------------

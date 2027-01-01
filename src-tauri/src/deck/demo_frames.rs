@@ -5,13 +5,15 @@
 //! Phases: on foot → pilot in atmosphere → pilot in space (combat, then quantum
 //! navigation) → crew seat → mining → salvage → scanning → dead → (loop).
 //! Every value is a pure function of the frame index, so the loop is
-//! deterministic and toggles flip at fixed moments.
+//! deterministic and toggles flip at fixed moments. Only the end times of the
+//! tracked contracts are absolute; they start from the time given to
+//! [`demo_frames`], so the short one has run out from the second round on.
 
 use sc_telemetry_proto::v1::{
     vehicle_annunciator::AnnunciatorState, vehicle_door_state::DoorLockState,
-    vehicle_door_state::DoorOpenState, ActorCrewRole, ActorEnvironment, ActorFrame, ActorLocation,
-    ActorLocomotionState, ActorOperatorMode, ActorState, ActorVitals, Availability, GameFrame,
-    GameState, Gauge, LocationName, QuantumTravelState, TelemetryStreamResponse,
+    vehicle_door_state::DoorOpenState, ActorContract, ActorCrewRole, ActorEnvironment, ActorFrame,
+    ActorLocation, ActorLocomotionState, ActorOperatorMode, ActorState, ActorVitals, Availability,
+    ContractDetails, ContractObjective, GameFrame, GameState, Gauge, LocationName, QuantumTravelState, TelemetryStreamResponse,
     VehicleAnnunciator, VehicleComponentDeploymentState as Deploy, VehicleDoorState, VehicleFlight,
     VehicleFlightInstruments, VehicleFlightSettings, VehicleFlightState, VehicleFrame,
     VehicleMasterMode, VehicleMasterModeState, VehiclePowerState, VehicleQuantumTravel,
@@ -54,13 +56,17 @@ pub const SCRIPT: [(Phase, usize); 9] = [
     (Phase::Dead, 100),
 ];
 
-/// The whole loop, frame by frame.
-pub fn demo_frames() -> Vec<TelemetryStreamResponse> {
+/// The whole loop, frame by frame, starting at `start_unix_ms`.
+pub fn demo_frames(start_unix_ms: i64) -> Vec<TelemetryStreamResponse> {
     let mut frames = Vec::new();
     for (phase, len) in SCRIPT {
         for i in 0..len {
             let n = frames.len();
-            frames.push(frame(phase, i, n));
+            let mut frame = frame(phase, i, n);
+            if let Some(state) = frame.actor.as_mut().and_then(|a| a.state.as_mut()) {
+                state.tracked_contract = contract(phase, i, start_unix_ms);
+            }
+            frames.push(frame);
         }
     }
     frames
@@ -207,6 +213,116 @@ fn actor(phase: Phase, i: usize, n: usize) -> ActorFrame {
             breathable_atmosphere: !in_space,
         }),
     }
+}
+
+// ---------------------------------------------------------------------------
+// Tracked contract
+
+const MINUTE_MS: i64 = 60_000;
+
+/// The tracked contract in frame `i` of `phase`. Like the game it sends the
+/// details in one frame per revision only. The phases cover what the page must
+/// show: none, details still missing, a time limit, no limit, no giver, long
+/// texts, an update whose details are late, and little time left.
+fn contract(phase: Phase, i: usize, start_unix_ms: i64) -> Option<ActorContract> {
+    let long_title = "Priority Haul: Refined Ore and Medical Supplies from Aberdeen to Lorville and Everus Harbor";
+    let long_objective =
+        "Collect the remaining cargo at the Aberdeen mining outpost, bring it to the freight \
+        elevator in Lorville, and wait there until the dock workers have confirmed the delivery";
+    // revision, frame that carries the details, title, giver, objective, done, total, end
+    let (revision, details_at, title, giver, objective, done, total, ends_in) = match phase {
+        Phase::OnFoot if i < 60 => return None,
+        Phase::Dead => return None,
+        Phase::OnFoot => (
+            1,
+            100,
+            "Local Delivery",
+            "Covalex Shipping",
+            "Pick up 3 boxes in Lorville",
+            0,
+            3,
+            Some(120),
+        ),
+        Phase::PilotAtmo => (
+            2,
+            0,
+            "Local Delivery",
+            "Covalex Shipping",
+            "Deliver 1/3 boxes to Everus Harbor",
+            1,
+            3,
+            Some(120),
+        ),
+        Phase::PilotCombat | Phase::PilotQuantum => (
+            3,
+            0,
+            "Bounty: Known Offender",
+            "Hurston Security",
+            "Neutralize the target near Daymar",
+            1,
+            2,
+            None,
+        ),
+        Phase::CrewSeat => (
+            4,
+            0,
+            "Distress Call",
+            "",
+            "Reach the stranded ship",
+            0,
+            1,
+            None,
+        ),
+        Phase::Mining => (
+            5,
+            0,
+            long_title,
+            "Hurston Dynamics",
+            long_objective,
+            2,
+            12,
+            Some(26 * 60),
+        ),
+        // the new objective comes late: the old details stay until then
+        Phase::Salvage => (
+            6,
+            120,
+            long_title,
+            "Hurston Dynamics",
+            "Return to Lorville",
+            11,
+            12,
+            Some(26 * 60),
+        ),
+        // starts after 136 s of the loop: about a minute and a half left
+        Phase::Scanning => (
+            7,
+            0,
+            "Search and Rescue",
+            "Crusader Security",
+            "Find the missing crew",
+            1,
+            2,
+            Some(4),
+        ),
+    };
+    let details = ContractDetails {
+        contract_id: format!("demo_{revision}"),
+        title: title.to_owned(),
+        giver_name: giver.to_owned(),
+        current_objective: Some(ContractObjective {
+            text: objective.to_owned(),
+        }),
+        objectives_completed: done,
+        objectives_total: total,
+        ends_at_unix_ms: ends_in.map(|minutes| start_unix_ms + minutes * MINUTE_MS),
+    };
+    // Combat and quantum share a revision: its details came at the start of combat.
+    let sends = i == details_at && phase != Phase::PilotQuantum;
+    Some(ActorContract {
+        revision,
+        details: sends.then_some(details),
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -556,11 +672,38 @@ mod tests {
         assert!(eta.last().unwrap() >= &0.0 && *dist.last().unwrap() >= 0.0);
     }
 
+    /// Every case of the contract page shows up when the SDK's latch reads the loop.
+    #[test]
+    fn contracts_cover_every_case() {
+        use crate::deck::contract::ContractInfo;
+        let mut latch = sc_telemetry_client::ContractLatch::default();
+        let start = 1_800_000_000_000;
+        let (mut none, mut waiting, mut updating, mut no_limit, mut no_giver, mut low) = Default::default();
+        for (n, frame) in demo_frames(start).iter().enumerate() {
+            latch.absorb(frame);
+            let info = latch.current().map(ContractInfo::from);
+            let Some(info) = info else {
+                none = true;
+                continue;
+            };
+            updating |= info.updating;
+            let Some(details) = info.details else {
+                waiting = true;
+                continue;
+            };
+            no_giver |= details.giver.is_none();
+            no_limit |= details.ends_at_unix_ms.is_none();
+            let now = start + i64::try_from(n).unwrap() * 100;
+            low |= details.ends_at_unix_ms.is_some_and(|end| (1..=120_000).contains(&(end - now)));
+        }
+        assert_eq!([none, waiting, updating, no_limit, no_giver, low], [true; 6]);
+    }
+
     #[test]
     fn an_annunciator_reaches_fault() {
         // `blocks.js` LAMPS: MAJOR_ON / MAJOR_FLASHING are the fault states.
         let ids = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"];
-        let hit = demo_frames().iter().any(|f| {
+        let hit = demo_frames(0).iter().any(|f| {
             let v = read_fields(f, &ids);
             ids.iter().any(|id| {
                 v[*id].state.as_deref().is_some_and(|s| s == "MAJOR_ON" || s == "MAJOR_FLASHING")
@@ -571,7 +714,7 @@ mod tests {
 
     #[test]
     fn loop_is_about_three_minutes_and_toggles_move() {
-        let frames = demo_frames();
+        let frames = demo_frames(0);
         let total: usize = SCRIPT.iter().map(|(_, len)| len).sum();
         assert_eq!(frames.len(), total);
         assert!((1_500..=1_900).contains(&total), "{total} frames");

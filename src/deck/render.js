@@ -191,6 +191,29 @@ const BUILD = {
     return { text };
   },
 
+  contract(root) {
+    const message = span('ct-message');
+    const body = span('ct-body');
+    const title = span('ct-title');
+    const pair = (name) => {
+      const wrap = span(`ct-${name}`);
+      const label = span('ct-label');
+      const value = span('ct-value');
+      wrap.append(label, value);
+      return { wrap, label, value };
+    };
+    const giver = pair('giver');
+    const updating = span('ct-updating');
+    const objective = pair('objective');
+    const progress = pair('progress');
+    const track = bar('tape');
+    progress.wrap.append(track.track);
+    const time = pair('time');
+    body.append(title, giver.wrap, updating, objective.wrap, progress.wrap, time.wrap);
+    root.append(message, body);
+    return { message, body, title, giver, updating, objective, progress, track, time };
+  },
+
   segmented(root) {
     const seg = span('seg');
     // At most 3 items (all options, or prev | current | next).
@@ -343,6 +366,26 @@ const PAINT = {
     const empty = !iv || !iv.text; // the view model sends '' for every no-data shape (isNoData)
     setData(root, 'state', empty ? 'nodata' : 'neutral');
     setText(p.text, empty ? nodata : iv.text);
+  },
+
+  contract(p, iv, nodata, root, t) {
+    const row = (r, key, value) => {
+      setHidden(r.wrap, !value);
+      setText(r.label, t(key));
+      setText(r.value, value);
+    };
+    setText(p.message, iv.message);
+    setHidden(p.message, !iv.message);
+    setHidden(p.body, !!iv.message);
+    setText(p.title, iv.title);
+    row(p.giver, 'deck.contract.giver', iv.giver);
+    setText(p.updating, t('deck.contract.updating'));
+    setHidden(p.updating, !iv.updating);
+    row(p.objective, 'deck.contract.objective', iv.objective);
+    row(p.progress, 'deck.contract.progress', iv.progress);
+    paintBar(p.track, iv.ratio);
+    row(p.time, 'deck.contract.time_left', iv.time);
+    setData(p.time.wrap, 'state', iv.timeState);
   },
 
   segmented(p, iv, nodata) {

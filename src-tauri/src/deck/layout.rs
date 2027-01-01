@@ -134,6 +134,8 @@ pub enum BlockStyle {
     Key,
     Guarded,
     Lamp,
+    /// The tracked contract. It is not a catalog field, so the block has none.
+    Contract,
 }
 
 /// The style a block is drawn in: its own, else the default of its kind.
@@ -271,6 +273,7 @@ fn validate_props(block: &Block) -> Result<(), String> {
                 | BlockStyle::Lamps
                 | BlockStyle::Quantum
                 | BlockStyle::Text
+                | BlockStyle::Contract
         ),
         BlockKind::Toggle => style == BlockStyle::Switch,
         BlockKind::Cycle => style == BlockStyle::Segmented,
@@ -312,8 +315,8 @@ fn validate_props(block: &Block) -> Result<(), String> {
                 return Err(format!("field `{}` cannot be cycled", def.id));
             }
         }
-        // Tanks and lamps read only `fields`; every other value has one `field`.
-        BlockKind::Value if matches!(style, BlockStyle::Tanks | BlockStyle::Lamps) => {}
+        // Tanks and lamps read only `fields`, the contract reads none; every other value has one `field`.
+        BlockKind::Value if matches!(style, BlockStyle::Tanks | BlockStyle::Lamps | BlockStyle::Contract) => {}
         BlockKind::Value | BlockKind::Annunciator => {
             field.ok_or_else(needs_field)?;
         }
@@ -417,7 +420,7 @@ mod tests {
         let layout = default_layout();
         assert_eq!(validate(&layout), Ok(()));
         let names: Vec<&str> = layout.pages.iter().map(|p| p.name.as_str()).collect();
-        assert_eq!(names, ["PILOT", "SHIP", "SELF", "MINE", "SALV", "SCAN"]);
+        assert_eq!(names, ["PILOT", "SHIP", "SELF", "MINE", "SALV", "SCAN", "CONTRACT"]);
         assert_eq!(layout.grid, Grid { cols: 6, rows: 4 });
     }
 
@@ -432,6 +435,15 @@ mod tests {
             held_action_names(&layout),
             ["v_invoke_ping", "v_scanning_trigger_scan"]
         );
+    }
+
+    /// The contract page has no contexts: it opens only by its tab.
+    #[test]
+    fn contract_page_is_never_picked_automatically() {
+        let layout = default_layout();
+        let page = layout.pages.iter().find(|p| p.name == "CONTRACT").unwrap();
+        assert!(page.contexts.is_empty() && page.vehicle.is_none());
+        assert_eq!(effective_style(&page.blocks[0]), BlockStyle::Contract);
     }
 
     /// The game action a press of `block` fires, if any.

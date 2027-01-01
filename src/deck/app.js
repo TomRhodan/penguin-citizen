@@ -17,6 +17,7 @@
 
 import { blockView, clampHold, createBlockEl, updateBlockEl } from './blocks.js';
 import { iconSvg } from './icons.js';
+import { effectiveStyle } from './instruments.js';
 import { buildPage } from './page.js';
 import { t, setLanguage } from './i18n.js';
 import {
@@ -33,6 +34,8 @@ import {
 const PENDING_TIMEOUT_MS = 8000;
 /** How long a press result stays on the block. */
 const FLASH_MS = 1600;
+/** How often the contract's countdown is redrawn; twice a second so no second is skipped. */
+const COUNTDOWN_MS = 500;
 
 const isTauri = typeof window.__TAURI_INTERNALS__ !== 'undefined';
 
@@ -48,6 +51,10 @@ const state = {
   status: 'off',
   values: {},
   context: null,
+  /** The tracked contract; `null`: none, `undefined`: not known yet. */
+  contract: undefined,
+  /** Server clock minus this device's clock, in ms. */
+  clockOffset: 0,
   pageView: { page: null, manual: false, serverPage: null },
   /** press_id -> { blockId } */
   pending: new Map(),
@@ -206,6 +213,9 @@ function env() {
     actions: state.actions,
     actionsEnabled: state.actionsEnabled,
     online: online(),
+    live: online() && isLive(state.status),
+    contract: state.contract,
+    now: Date.now() + state.clockOffset,
     t,
   };
 }
@@ -409,6 +419,7 @@ function onMessage(msg) {
       // The server sends `context` right after `hello`; a stale one (e.g. a
       // dead tint) must not survive the resync.
       state.context = null;
+      state.contract = undefined;
       state.pageView = pageAfterHello(state.pageView, pageNames());
       state.pairMode = null;
       state.pairBusy = false;
@@ -423,6 +434,10 @@ function onMessage(msg) {
     case 'context':
       state.context = msg.context;
       state.pageView = applyServerPage(state.pageView, msg.page, pageNames());
+      break;
+    case 'contract':
+      state.contract = msg.contract;
+      state.clockOffset = msg.now_unix_ms - Date.now();
       break;
     case 'action_result':
       onActionResult(msg);
@@ -449,6 +464,12 @@ function onMessage(msg) {
       return;
   }
   scheduleRender();
+}
+
+/** Redraws a running countdown while its page shows. */
+function tickCountdown() {
+  if (state.contract?.details?.ends_at_unix_ms == null) return;
+  if (currentPage()?.blocks.some((b) => effectiveStyle(b) === 'contract')) scheduleRender();
 }
 
 function onState(conn) {
@@ -502,6 +523,7 @@ async function start() {
   transport = await mod.createTransport();
   transport.onMessage(onMessage);
   transport.onState(onState);
+  setInterval(tickCountdown, COUNTDOWN_MS);
 
   if (!isTauri) {
     const { keepAwake, setupFullscreen } = await import('./wake.js');
