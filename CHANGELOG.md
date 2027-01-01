@@ -7,10 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
 ### Added
 - **The tracked contract on the tablet and in the Cockpit window** — A new page "Contract" shows the title, contract giver, current objective, completed objectives and time left. It opens only from its tab. Thanks to @MagnanGG. (#36, #37)
 - **The app says when a new version is available** — A notice below the version number opens the page of the new version. Nothing is downloaded, and Settings → App has a switch to turn the check off. Thanks to @MagnanGG. (#38, #39)
 - **The notice follows the AUR package** — If the app was installed from the AUR, it compares the package version with the AUR instead of GitHub. Pure package updates such as `0.7.1-2` are reported too, and a new release only once its package is there.
+
+### Security
+- **`zbus` updated to 5.19.3** — Fixes a deadlock that could stop a D-Bus service from answering (RUSTSEC-2026-0752).
+
+### Build
+- **`npm run screenshots` takes all pictures of the website and handbook** — It opens the app's pages with invented sample data and the deck with the demo's data in a headless Chromium. Nothing has to be started or clicked, and no private path gets into a picture. It replaces the button "Capture Website Assets" of the development build, which took pictures of the real machine.
+- **505 backend tests passing**, `cargo clippy --tests --all-targets -- -D warnings` clean.
 
 ## [0.7.1] - 2026-12-31
 
